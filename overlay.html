@@ -1511,7 +1511,7 @@ body.sb-custom.style-scoreboard #player-card .pc-stat-val, body.sb-custom.style-
 .over-ball-dot.bye     { background: #2d7a4a; }  /* green */
 .over-ball-dot.legbye  { background: #5a7a2a; }  /* olive */
 
-/* Weekend sponsor — a persistent strap overlaid along the bottom third of the over-summary,
+/* Sponsor — a persistent strap overlaid along the bottom third of the over-summary,
    partnership and AI-commentary panels (never the run-rate worm, which stays untouched).
    Shown/hidden per-panel in nextGraphic() below, not queued as its own slide. Fully
    transparent -- sits directly on whichever panel's own background is already showing.
@@ -2360,10 +2360,10 @@ body.style-neon #sb-marks, body.style-scoreboard #sb-marks {
 <!-- Who is commentating from a phone (pollTalkStrap). -->
 <div id="talk-strap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a4 4 0 0 0 4-4V5a4 4 0 0 0-8 0v6a4 4 0 0 0 4 4zm7-4a1 1 0 1 0-2 0 5 5 0 0 1-10 0 1 1 0 1 0-2 0 7 7 0 0 0 6 6.92V21H8a1 1 0 1 0 0 2h8a1 1 0 1 0 0-2h-3v-3.08A7 7 0 0 0 19 11z"/></svg><div><small>Commentary</small><b id="talk-strap-name"></b></div></div>
 
-<!-- Weekend sponsor — persistent strap along the bottom of the over-summary/partnership/AI
+<!-- Sponsor — persistent strap along the bottom of the over-summary/partnership/AI
      commentary panels (see nextGraphic()). Only shown when a sponsor name is set. -->
 <div id="sponsor-strap">
-  <span class="sponsor-strap-label">Weekend Sponsor</span>
+  <span class="sponsor-strap-label">Sponsored by</span>
   <img id="sponsor-logo" class="sponsor-strap-logo" style="display:none" onerror="this.style.display='none'">
   <span class="sponsor-strap-name" id="sponsor-name-text">—</span>
 </div>
