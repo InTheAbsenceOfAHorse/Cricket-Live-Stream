@@ -528,8 +528,13 @@ func (c *ctx) doPOST() {
 		// hold_ms: the overlay's four/six animation is still on, so the clip is saved now and
 		// the cut waits for the animation to finish.
 		hold := time.Duration(min(max(gi(data, "hold_ms", 0), 0), maxReplayHoldMs)) * time.Millisecond
-		// In the background — don't block the overlay
-		safeGo("replay", func() { obsTriggerReplayHeld(state, reason, hold) })
+		// In the background — don't block the overlay. Counted in before the answer, so a
+		// "replay_done" the overlay reads after this answer is never an older replay's.
+		replayAsked()
+		safeGo("replay", func() {
+			defer replayFinished()
+			obsTriggerReplayHeld(state, reason, hold)
+		})
 		c.json(M{"ok": true, "reason": reason})
 		say("  ▶  Replay queued — reason: %s", reason)
 

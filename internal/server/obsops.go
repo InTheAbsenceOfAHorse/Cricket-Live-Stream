@@ -220,6 +220,27 @@ func obsTriggerReplayHeld(state M, reason string, hold time.Duration) {
 
 var replaySleep = time.Sleep // swappable for tests
 
+// replaysInFlight counts the replays the overlay asked for (POST /replay) that haven't
+// finished. When the last one ends -- back on Main, or given up -- "replay_done" tells the
+// overlay through /commands, which shows the highlight cards that follow a replay then
+// (overlay.html's highlight cards). Two replays close together finish as one: the cards
+// wait for the second, or they'd come up over it.
+var replaysInFlight atomic.Int64
+
+// replayAsked counts a replay in and drops a "replay_done" not yet read: that one was for
+// replays before this, and the overlay would take it for this one's.
+func replayAsked() {
+	replaysInFlight.Add(1)
+	setCommand("replay_done", false)
+}
+
+func replayFinished() {
+	if replaysInFlight.Add(-1) <= 0 {
+		replaysInFlight.Store(0)
+		setCommand("replay_done", true)
+	}
+}
+
 // replayLatest counts replays cutting to the Replay scene: the newest one owns the way back.
 var replayLatest atomic.Int64
 

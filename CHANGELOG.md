@@ -8,6 +8,7 @@ All notable changes to CricketStream Overlay are documented here, most recent fi
 
 - **More sponsors on the strap.** The end-of-over "Sponsored by" strap now shows up to three sponsors side by side: the club's main sponsor, the match sponsor, and one of the club's other sponsors in turn (adult games) or the youth sponsor (youth games, in junior match mode). Set them in **Graphics & sponsors → Sponsored By**. Airtime is counted for every sponsor on the strap.
 - **Player sponsors.** A home player's own sponsor's logo appears in the corner when they come in to bat, come on to bowl, or take part in a wicket in the field. Add the logos in **Pictures → Player sponsors**, named after each player like their photo. Off in junior match mode.
+- **Highlight cards.** After a four's, six's or wicket's replay, the player's card and their sponsor for 3 seconds, saying what they did: the batter with a 4 or a 6; a catch shows the catcher ("Caught by") and then the bowler ("Bowled by"); stumpings, run outs, LBWs and bowled likewise. They wait for the replay to end (the server now tells the overlay when it has), and follow the ball when replays are off. Shown in junior games too. Switch: **Graphics → Highlight cards after a replay**.
 - The control panel's "Weekend sponsor" is now **Sponsored By**, and the weekend sponsor is called the match sponsor.
 
 ## v3.0.0-beta.21 — badges from PlayCricket, and a better-looking clubhouse screen (2026-12-04)

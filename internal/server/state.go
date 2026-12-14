@@ -151,6 +151,10 @@ func DefaultState() M {
 		// A player's own sponsor's logo (player-sponsors/, named like a headshot) when they
 		// come in to bat, start a spell, or take part in a wicket in the field.
 		"graphics_player_sponsor": true,
+		// After a four, a six or a wicket's replay, the player's card (and their sponsor)
+		// with what they did: "Four", "Caught by", "Bowled by" (overlay.html's highlight
+		// cards). Shown in junior games too, by the club's choice.
+		"graphics_highlight_cards": true,
 
 		"home_club_id":  "",
 		"ground_filter": "",

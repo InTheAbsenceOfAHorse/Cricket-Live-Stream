@@ -203,7 +203,17 @@ problem + what to do + pause) or print and `console.Pause()`.
   shorten anything else themselves. A label is kept for the match in `junior_names.json`
   because the logs are keyed by it; clashes get more of the surname, never all of it.
   `overlay_live_browser_test.go` runs the real overlay in Chrome: read the scorebar's
-  boxes, not the page text (the script holds demo names).
+  boxes, not the page text (the script holds demo names). One exception, the club's
+  choice: the **highlight cards** after a replay (a four, a six, a wicket's fielders) stay on
+  in junior mode, with the server's junior labels and a photo or sponsor only if the club
+  added one. The corner player sponsor (`playerSponsorEvents`) stays off.
+- **Highlight cards wait for `replay_done`** (`/commands`, set by `replayFinished` in
+  `obsops.go` when every replay asked for through POST /replay has finished — counted in
+  before the answer, and an unread one dropped at the next ask). The overlay's
+  `triggerReplay(reason, flashKind, onAsked)` says whether a replay was asked for; one that
+  wasn't follows its ball instead, and every card has a time limit in case the signal never
+  comes. A wicket's cards are read from the last-wicket fields when they're due, only once
+  they differ from the frame before the wicket (they lag it, and until then hold the last one).
 - **The graphics delay holds whole frames, in order** (`applyLiveFrame`, `_heldFrames`).
   Everything that follows from a `/live` frame is drawn in `applyLiveFrame`; `poll()` only
   fetches and queues. Draw nothing from a frame in `poll()` itself, or it shows early with
