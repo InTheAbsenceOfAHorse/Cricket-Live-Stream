@@ -489,7 +489,7 @@
 <!-- ── Tabs, by the moment you need them (2026-10 refresh) ── -->
 <nav id="tabbar" role="tablist">
   <button type="button" role="tab" data-tab="match" onclick="showTab('match')">Match day</button>
-  <button type="button" role="tab" data-tab="graphics" onclick="showTab('graphics')">Graphics<span class="long"> &amp; sponsor</span></button>
+  <button type="button" role="tab" data-tab="graphics" onclick="showTab('graphics')">Graphics<span class="long"> &amp; sponsors</span></button>
   <button type="button" role="tab" data-tab="after" onclick="showTab('after')">After<span class="long"> the match</span></button>
   <button type="button" role="tab" data-tab="pictures" onclick="showTab('pictures')">Pictures</button>
   <button type="button" role="tab" data-tab="setup" onclick="showTab('setup')">Setup</button>
@@ -993,6 +993,16 @@
       <label class="toggle"><input type="checkbox" id="graphics_player_card"><span class="track"></span></label>
     </div>
     <div class="toggle-row">
+      <div><div class="toggle-label">Player sponsors</div>
+           <div class="toggle-desc">A home player's own sponsor's logo in the corner when they come in to bat, come on to bowl, or take part in a wicket in the field (a catch, a run out, a stumping). Add the logos in the Pictures tab, named after each player. Off in junior match mode.</div></div>
+      <label class="toggle"><input type="checkbox" id="graphics_player_sponsor"><span class="track"></span></label>
+    </div>
+    <div class="toggle-row">
+      <div><div class="toggle-label">Highlight cards after a replay</div>
+           <div class="toggle-desc">Once a four's, six's or wicket's replay ends, the player's card and their sponsor for 3 seconds, saying what they did: the batter with a 4 or a 6; for a catch the catcher ("Caught by") and then the bowler ("Bowled by"). Shown in junior games too. Without replays, straight after the ball.</div></div>
+      <label class="toggle"><input type="checkbox" id="graphics_highlight_cards"><span class="track"></span></label>
+    </div>
+    <div class="toggle-row">
       <div><div class="toggle-label">Player milestones</div>
            <div class="toggle-desc">Gold graphic at 50 and 100 runs</div></div>
       <label class="toggle"><input type="checkbox" id="graphics_milestones"><span class="track"></span></label>
@@ -1053,14 +1063,22 @@
     </div>
   </div>
   <div class="card">
-    <h2>Weekend sponsor</h2>
+    <h2>Sponsored By</h2>
+    <p class="hint">The "Sponsored by" strap along the over summary, partnership and AI commentary panels at the end of each over (not the run rate chart) shows up to three sponsors side by side: the club's main sponsor, this match's sponsor, and one of the club's other sponsors in turn for an adult game, or the youth sponsor for a youth game (junior match mode). Any left blank is left out; all blank = no strap. Image IDs are logos in the Pictures tab (sponsors/3.png is 3).</p>
     <div class="field">
-      <label>Weekend sponsor name</label>
-      <input type="text" id="sponsor_name" placeholder="e.g. Acme Builders — leave blank to disable">
-      <p class="hint">Shown after the over summary/partnership/AI commentary sequence at the end of each over (not with the run rate chart). Blank = off.</p>
+      <label>Main club sponsor name</label>
+      <input type="text" id="club_sponsor_name" placeholder="e.g. Tamar Motors — on every strap">
     </div>
     <div class="field" style="margin-top:8px;">
-      <label>Weekend sponsor image ID</label>
+      <label>Main club sponsor image ID</label>
+      <input type="text" id="club_sponsor_id" placeholder="e.g. 1 — matches sponsors/1.png">
+    </div>
+    <div class="field" style="margin-top:8px;">
+      <label>Match sponsor name</label>
+      <input type="text" id="sponsor_name" placeholder="e.g. Acme Builders — this match's sponsor">
+    </div>
+    <div class="field" style="margin-top:8px;">
+      <label>Match sponsor image ID</label>
       <input type="text" id="sponsor_id" placeholder="e.g. 3 — matches sponsors/3.png"
              oninput="showSponsorPreview()">
       <div style="display:flex;align-items:center;gap:10px;margin-top:8px;">
@@ -1094,12 +1112,26 @@
                 color:var(--accent);font-size:11px;cursor:pointer;padding:0;">Cancel — keep it as it is</button>
       </div>
       <div id="sponsor-bg-msg" style="font-size:11px;color:var(--text-2);margin-top:5px;"></div>
-      <p class="hint">Upload a logo from this device (PNG, JPEG, WebP or GIF, up to 8 MB) and it's saved on the streaming laptop and used straight away. Or type the ID of an image already in the sponsors/ folder (sponsors/3.png, ...). Optional — the name still shows on its own without one.</p>
+      <p class="hint">Upload a logo from this device (PNG, JPEG, WebP or GIF, up to 8 MB) and it's saved on the streaming laptop and used as the match sponsor's straight away. Or type the ID of an image already in the sponsors/ folder (sponsors/3.png, ...). Optional — the name still shows on its own without one.</p>
+    </div>
+    <div class="field" style="margin-top:8px;">
+      <label>Other club sponsors (adult games)</label>
+      <textarea id="club_sponsors_other" rows="4" placeholder="One a line: name | image ID&#10;Smith &amp; Sons | 4&#10;The Plough Inn | 5"></textarea>
+      <p class="hint">One sponsor a line, the name then <code>|</code> and its image ID (the ID is optional). One of them joins the strap each over, taking turns.</p>
+    </div>
+    <div class="field" style="margin-top:8px;">
+      <label>Youth sponsor name</label>
+      <input type="text" id="youth_sponsor_name" placeholder="e.g. Devon Dairies — youth games only">
+    </div>
+    <div class="field" style="margin-top:8px;">
+      <label>Youth sponsor image ID</label>
+      <input type="text" id="youth_sponsor_id" placeholder="e.g. 6 — matches sponsors/6.png">
+      <p class="hint">Takes the other club sponsors' place on the strap in a youth game (junior match mode, which today's fixture switches on for an age-group side).</p>
     </div>
     <div class="field" style="margin-top:8px;">
       <label>Sponsor airtime today</label>
       <div id="sponsor-airtime" style="font-size:12px;color:var(--text-2);">—</div>
-      <p class="hint">How long the sponsor's strap has been on screen while the stream was live, to pass on to the sponsor. Time on screen before going live isn't counted. If YouTube is connected (Setup), it also estimates viewer-minutes from YouTube's live viewer count. Past days: <code>/sponsor/airtime?date=YYYY-MM-DD</code></p>
+      <p class="hint">How long each sponsor has been on the strap while the stream was live, to pass on to them (each sponsor on a strap is counted for the whole time it's up). Time on screen before going live isn't counted. If YouTube is connected (Setup), it also estimates viewer-minutes from YouTube's live viewer count. Past days: <code>/sponsor/airtime?date=YYYY-MM-DD</code></p>
     </div>
   </div>
   <div class="card">
@@ -1362,9 +1394,21 @@
     <div class="pic-msg" id="pics-headshots-msg"></div>
   </div>
   <div class="card">
+    <h2>Player sponsors</h2>
+    <p class="hint">A player's own sponsor, shown in the corner when they come in to bat, come on to
+      bowl, or take part in a wicket in the field (Player sponsors, in Graphics &amp; sponsors). Name each
+      logo after the player ("John Walker"), or by shirt number, the same as their photo.</p>
+    <div id="pics-player_sponsors-squad"></div>
+    <div class="pic-grid" id="pics-player_sponsors-grid"></div>
+    <div id="pics-player_sponsors-pending"></div>
+    <label class="btn btn-test pic-add">Add sponsor logos…<input type="file" accept="image/png,image/jpeg,image/webp" multiple hidden onchange="stagePictures('player_sponsors', this)"></label>
+    <div class="pic-msg" id="pics-player_sponsors-msg"></div>
+  </div>
+  <div class="card">
     <h2>Sponsor logos</h2>
-    <p class="hint">Every sponsor's logo, kept from week to week. <b>Use this weekend</b> puts one on the
-      sponsor strap (the name and transparent-background tools are in Graphics &amp; sponsor).</p>
+    <p class="hint">Every sponsor's logo, kept from week to week. <b>Use as match sponsor</b> puts one on the
+      strap as this match's sponsor; the club's other sponsors use these by their names' IDs (the names,
+      the other sponsors and the transparent-background tools are in Graphics &amp; sponsors).</p>
     <div class="pic-grid" id="pics-sponsors-grid"></div>
     <label class="btn btn-test pic-add">Add a sponsor logo…<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden onchange="addSponsorPicture(this)"></label>
     <div class="pic-msg" id="pics-sponsors-msg"></div>
@@ -1423,7 +1467,7 @@ async function refreshBadgeStatus() {
     checkBadges(st.home_club_id || '', st.away_club_id || '', st.home_abbrev || 'Home', st.away_abbrev || 'Away');
   } catch (e) {}
 }
-function loadAllPictures() { ['badges', 'headshots', 'sponsors', 'photos'].forEach(loadPictures); }
+function loadAllPictures() { ['badges', 'headshots', 'player_sponsors', 'sponsors', 'photos'].forEach(loadPictures); }
 
 async function uploadPicture(kind, file, name) {
   var r = await apiFetch('/library/upload?kind=' + encodeURIComponent(kp(kind)) + '&name=' + encodeURIComponent(name || ''),
@@ -1447,11 +1491,11 @@ function renderPictures(kind) {
     if (kind === 'badges') addBadgeLook(box, it);
     box.appendChild(nm);
     var tag = it.who === 'home' ? 'Our badge' : it.who === 'away' ? "Today's opposition" :
-      (kind === 'sponsors' && it.name === d.current) ? 'This weekend' : '';
+      (kind === 'sponsors' && it.name === d.current) ? 'Match sponsor' : '';
     if (tag) { var tg = document.createElement('div'); tg.className = 'tag'; tg.textContent = tag; box.appendChild(tg); }
     var acts = document.createElement('div'); acts.className = 'acts';
     function act(label, fn) { var b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = function () { fn(b); }; acts.appendChild(b); return b; }
-    if (kind === 'sponsors' && it.name !== d.current) act('Use this weekend', function () { useSponsor(it.name); });
+    if (kind === 'sponsors' && it.name !== d.current) act('Use as match sponsor', function () { useSponsor(it.name); });
     if (kind !== 'sponsors') act('Rename', function () { startRename(kind, it, box, nm); });
     act('Remove', function (b) {
       if (!b.classList.contains('sure')) {   // a second press to remove, without a pop-up
@@ -1469,7 +1513,7 @@ function renderPictures(kind) {
     grid.appendChild(none);
   }
   if (kind === 'badges') renderBadgeQuick(d);
-  if (kind === 'headshots') renderSquad(d);
+  if (kind === 'headshots' || kind === 'player_sponsors') renderSquad(d, kind);
 }
 
 function startRename(kind, it, box, nm) {
@@ -1617,33 +1661,36 @@ function addBadgeByID(input) {
   document.getElementById('pics-badge-id').value = '';
 }
 
-// Player photos: the squad roster's players, ticked when the scorebar would find a photo.
-function renderSquad(d) {
-  var box = document.getElementById('pics-headshots-squad');
+// Player photos (and player sponsors): the squad roster's players, ticked when the
+// scorebar would find one.
+function renderSquad(d, kind) {
+  kind = kind || 'headshots';
+  var what = kind === 'player_sponsors' ? 'sponsor' : 'photo';
+  var box = document.getElementById('pics-' + kind + '-squad');
   box.textContent = '';
   var squad = d.squad || [];
   if (!squad.length) return;
   var missing = squad.filter(function (p) { return !p.has; }).length;
   var h = document.createElement('div'); h.className = 'hint';
-  h.textContent = 'Squad roster: ' + (missing ? missing + ' of ' + squad.length + ' without a photo.' : 'every player has a photo.');
+  h.textContent = 'Squad roster: ' + (missing ? missing + ' of ' + squad.length + ' without a ' + what + '.' : 'every player has a ' + what + '.');
   box.appendChild(h);
   var list = document.createElement('div'); list.className = 'pic-squad';
   squad.forEach(function (p) {
     var row = document.createElement('div');
     var n = document.createElement('span'); n.textContent = (p.num ? p.num + ' · ' : '') + p.name;
     row.appendChild(n);
-    if (p.has) { var ok = document.createElement('span'); ok.className = 'pic-has'; ok.textContent = '✓ photo'; row.appendChild(ok); }
+    if (p.has) { var ok = document.createElement('span'); ok.className = 'pic-has'; ok.textContent = '✓ ' + what; row.appendChild(ok); }
     else {
       var lab = document.createElement('label');
-      var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Add photo…';
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Add ' + what + '…';
       var f = document.createElement('input'); f.type = 'file'; f.accept = 'image/png,image/jpeg,image/webp'; f.hidden = true;
       b.onclick = function () { f.click(); };
       f.onchange = async function () {
         var file = f.files && f.files[0]; f.value = '';
         if (!file) return;
-        try { await uploadPicture('headshots', file, p.name); picMsg('headshots', 'Photo saved for ' + p.name + '.'); }
-        catch (e) { picMsg('headshots', e.message, true); }
-        loadPictures('headshots');
+        try { await uploadPicture(kind, file, p.name); picMsg(kind, (what === 'photo' ? 'Photo' : 'Sponsor') + ' saved for ' + p.name + '.'); }
+        catch (e) { picMsg(kind, e.message, true); }
+        loadPictures(kind);
       };
       lab.appendChild(b); lab.appendChild(f); row.appendChild(lab);
     }
@@ -1663,7 +1710,7 @@ function stagePictures(kind, input) {
     var row = document.createElement('div'); row.className = 'pic-row';
     var img = document.createElement('img'); img.src = URL.createObjectURL(file); img.alt = '';
     var name = document.createElement('input'); name.value = cleanName(file.name);
-    name.placeholder = kind === 'headshots' ? 'Player\'s name, e.g. John Walker' : 'Name';
+    name.placeholder = (kind === 'headshots' || kind === 'player_sponsors') ? 'Player\'s name, e.g. John Walker' : 'Name';
     row.appendChild(img); row.appendChild(name); box.appendChild(row);
     return {file: file, name: name};
   });
@@ -1692,7 +1739,7 @@ async function addSponsorPicture(input) {
   picMsg('sponsors', 'Uploading…');
   try {
     var d = await uploadPicture('sponsors', file, '');
-    picMsg('sponsors', 'Saved — it\'s this weekend\'s logo now.');
+    picMsg('sponsors', 'Saved — it\'s the match sponsor\'s logo now.');
     var f = document.getElementById('sponsor_id');
     if (f) { f.value = cleanName(d.file); if (typeof showSponsorPreview === 'function') showSponsorPreview(); }
   } catch (e) { picMsg('sponsors', e.message, true); }
@@ -1700,7 +1747,7 @@ async function addSponsorPicture(input) {
 }
 async function useSponsor(id) {
   var r = await apiFetch('/state', {method: 'POST', body: JSON.stringify({sponsor_id: id})});
-  picMsg('sponsors', r.ok ? 'Logo ' + id + ' is on the sponsor strap this weekend.' : 'Could not change it.', !r.ok);
+  picMsg('sponsors', r.ok ? 'Logo ' + id + ' is the match sponsor\'s logo now.' : 'Could not change it.', !r.ok);
   var f = document.getElementById('sponsor_id');
   if (f && r.ok) { f.value = id; if (typeof showSponsorPreview === 'function') showSponsorPreview(); }
   loadPictures('sponsors');
@@ -2987,13 +3034,13 @@ const FIELDS = ['social_handle','home_team','away_team','home_abbrev','away_abbr
   'pcs_output_folder','pcs_bridge_url','pcs_bridge_token','pcs_source','agent_host','match_url','match_notes','replay_folder',
   'obs_host','obs_password','obs_main_scene','obs_replay_scene','camera_rtsp_url','obs_camera_name',
   'camera2_rtsp_url','obs_camera2_name','obs_bowler_scene',
-  'youtube_title_template','youtube_description','youtube_privacy','youtube_category','anthropic_api_key','playcricket_api_key','ground_filter','umpire1_name','umpire2_name','competition_name','pc_match_id','replay_motto','logos_folder','headshots_folder','socials_folder','sponsor_name','sponsor_id','scorebar_style','scorebar_size'];
+  'youtube_title_template','youtube_description','youtube_privacy','youtube_category','anthropic_api_key','playcricket_api_key','ground_filter','umpire1_name','umpire2_name','competition_name','pc_match_id','replay_motto','logos_folder','headshots_folder','socials_folder','sponsor_name','sponsor_id','club_sponsor_name','club_sponsor_id','club_sponsors_other','youth_sponsor_name','youth_sponsor_id','scorebar_style','scorebar_size'];
 const NUM_FIELDS = ['camera_spotter_minutes','max_overs','poll_interval','obs_port','replay_duration','max_clips',
   'camera_over_hold','camera_walkout_hold'];
 const DECIMAL_FIELDS = ['graphics_delay_seconds'];   // numbers that may have a decimal point
 const BOOL_FIELDS = ['demo_mode','junior_mode','graphics_fow','graphics_partnership',
   'graphics_lineup','graphics_boundary_flash','graphics_milestones',
-  'graphics_innings_summary','graphics_commentary_over','graphics_over_summary','graphics_partnership_display','graphics_runrate_trend','graphics_league_table','graphics_win_predictor','graphics_player_card','graphics_voice_commentary','graphics_camera_auto_cut','graphics_delay','graphics_h2h','graphics_club_milestones','break_reel','youtube_chapters','youtube_thumbnail','youtube_highlights','graphics_season_leaders','graphics_rain_radar','camera_spotter','replay_enabled','replay_on_fifty','use_widget','stream_auto_downshift','backup_recording','stream_av_watch','camera_walkout','replay_side_on'];
+  'graphics_innings_summary','graphics_commentary_over','graphics_over_summary','graphics_partnership_display','graphics_runrate_trend','graphics_league_table','graphics_win_predictor','graphics_player_card','graphics_player_sponsor','graphics_highlight_cards','graphics_voice_commentary','graphics_camera_auto_cut','graphics_delay','graphics_h2h','graphics_club_milestones','break_reel','youtube_chapters','youtube_thumbnail','youtube_highlights','graphics_season_leaders','graphics_rain_radar','camera_spotter','replay_enabled','replay_on_fifty','use_widget','stream_auto_downshift','backup_recording','stream_av_watch','camera_walkout','replay_side_on'];
 
 function badgeError(side) {
   document.getElementById('badge-'+side+'-img').style.display = 'none';

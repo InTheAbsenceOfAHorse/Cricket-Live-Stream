@@ -1067,6 +1067,7 @@ body.style-tv #event-flash.six  { --fx-accent: #ff8a1f; --fx-tile: #fff; --fx-ti
    shape where it has one. applyColours() sets --pc-bat and --pc-bat-lift (the batting side's
    colour, and that colour lightened for use on a dark surface). The base is Classic.
 ═══════════════════════════ */
+#highlight-card,
 #player-card, #player-card-right {
   --pc-bat: #2a6496; --pc-bat-lift: #5b9bd5;
   --pc-bg: #e9ebef; --pc-font: Arial, sans-serif;
@@ -1079,35 +1080,49 @@ body.style-tv #event-flash.six  { --fx-accent: #ff8a1f; --fx-tile: #fff; --fx-ti
   padding: 14px 40px 14px 26px;
   background: var(--pc-bg); font-family: var(--pc-font);
 }
+#highlight-card,
 #player-card-right { left: auto; right: 0; padding: 14px 26px 14px 40px; }
+#highlight-card::before,
 #player-card::before, #player-card-right::before {
   content: ''; position: absolute; top: 0; left: 0; right: 0; height: var(--pc-rule-h);
   background: var(--pc-rule);
 }
+#highlight-card .pc-accent,
 #player-card .pc-accent, #player-card-right .pc-accent {
   width: var(--pc-accent-w); background: var(--pc-accent); border-radius: 0;
 }
+#highlight-card .pc-accent,
 #player-card-right .pc-accent { left: auto; right: 0; }
+#highlight-card .pc-headshot,
 #player-card .pc-headshot, #player-card-right .pc-headshot {
   width: 120px; height: 120px; border: 3px solid var(--pc-photo-edge); border-radius: var(--pc-photo-radius);
 }
+#highlight-card .pc-body,
 #player-card .pc-body, #player-card-right .pc-body { min-width: 0; }
+#highlight-card .pc-label,
 #player-card .pc-label, #player-card-right .pc-label { font-size: 13px; letter-spacing: 2.5px; color: var(--pc-label); }
+#highlight-card .pc-name,
 #player-card .pc-name, #player-card-right .pc-name {
   font-size: var(--pc-name-size); font-weight: var(--pc-name-weight); color: var(--pc-name);
   line-height: 1.1; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
+#highlight-card .pc-stats,
 #player-card .pc-stats, #player-card-right .pc-stats { gap: 22px; margin-top: 8px; }
+#highlight-card .pc-stat,
 #player-card .pc-stat, #player-card-right .pc-stat { gap: 3px; }
+#highlight-card .pc-stat-val,
 #player-card .pc-stat-val, #player-card-right .pc-stat-val {
   font-size: var(--pc-val-size); font-weight: var(--pc-val-weight); color: var(--pc-val);
   line-height: 1; font-variant-numeric: tabular-nums;
 }
+#highlight-card .pc-stat-key,
 #player-card .pc-stat-key, #player-card-right .pc-stat-key { font-size: 11px; color: var(--pc-key); white-space: nowrap; }
+#highlight-card .pc-divider,
 #player-card .pc-divider, #player-card-right .pc-divider { height: 40px; background: var(--pc-div); }
 #pc-club .pc-stat-val, #pc-club-right .pc-stat-val { color: var(--pc-apps); }
 
 /* Modern: the dark slab, with the team-colour rule along the top like the bar's. */
+body.style-modern #highlight-card,
 body.style-modern #player-card, body.style-modern #player-card-right {
   --pc-bg: linear-gradient(180deg, #17212f 0%, #0b1119 100%); --pc-font: 'Segoe UI', system-ui, Arial, sans-serif;
   --pc-rule: var(--pc-bat-lift); --pc-rule-h: 3px; --pc-accent-w: 0px;
@@ -1117,6 +1132,7 @@ body.style-modern #player-card, body.style-modern #player-card-right {
 }
 /* Impact: the bar's angled cut and thick team-colour edge, heavy type, and the white plate
    the score sits on, here under the club figure. */
+body.style-impact #highlight-card,
 body.style-impact #player-card, body.style-impact #player-card-right {
   --pc-bg: linear-gradient(180deg, #121a25 0%, #060a10 100%); --pc-font: 'Segoe UI', system-ui, Arial, sans-serif;
   --pc-accent: var(--pc-bat-lift); --pc-accent-w: 10px;
@@ -1125,12 +1141,14 @@ body.style-impact #player-card, body.style-impact #player-card-right {
   --pc-name-size: 46px; --pc-val-weight: 900;
 }
 body.style-impact #player-card { padding-right: 68px; clip-path: polygon(0 0, 100% 0, calc(100% - 30px) 100%, 0 100%); }
+body.style-impact #highlight-card,
 body.style-impact #player-card-right { padding-left: 68px; clip-path: polygon(30px 0, 100% 0, 100% 100%, 0 100%); }
 body.style-impact #pc-club .pc-stat, body.style-impact #pc-club-right .pc-stat {
   background: linear-gradient(180deg, #fff 0%, #dfe4ea 100%); padding: 4px 12px; border-radius: 3px;
 }
 body.style-impact #pc-club .pc-stat-key, body.style-impact #pc-club-right .pc-stat-key { color: #4b5563; }
 /* Minimal: one clean white sheet, a thin team-colour rule, and no dividers at all. */
+body.style-minimal #highlight-card,
 body.style-minimal #player-card, body.style-minimal #player-card-right {
   --pc-bg: linear-gradient(180deg, rgba(252,253,255,0.97) 0%, rgba(238,241,246,0.97) 100%);
   --pc-font: 'Segoe UI', system-ui, Arial, sans-serif;
@@ -1139,6 +1157,7 @@ body.style-minimal #player-card, body.style-minimal #player-card-right {
   --pc-name-weight: 700; --pc-val-weight: 700;
 }
 /* Franchise: purple and gold, condensed capitals, the gold rule and the bar's cut. */
+body.style-franchise #highlight-card,
 body.style-franchise #player-card, body.style-franchise #player-card-right {
   --pc-bg: linear-gradient(180deg, rgba(42,22,104,0.97) 0%, rgba(16,9,52,0.97) 100%);
   --pc-font: 'CS Barlow Condensed', 'Bahnschrift', 'Arial Narrow', sans-serif;
@@ -1148,10 +1167,14 @@ body.style-franchise #player-card, body.style-franchise #player-card-right {
   --pc-name-size: 54px; --pc-name-weight: 800; --pc-val-size: 36px; --pc-val-weight: 800;
 }
 body.style-franchise #player-card { padding-right: 64px; clip-path: polygon(0 0, 100% 0, calc(100% - 26px) 100%, 0 100%); }
+body.style-franchise #highlight-card,
 body.style-franchise #player-card-right { padding-left: 64px; clip-path: polygon(26px 0, 100% 0, 100% 100%, 0 100%); }
+body.style-franchise #highlight-card .pc-label,
 body.style-franchise #player-card .pc-label, body.style-franchise #player-card-right .pc-label { font-size: 16px; }
+body.style-franchise #highlight-card .pc-stat-key,
 body.style-franchise #player-card .pc-stat-key, body.style-franchise #player-card-right .pc-stat-key { font-size: 14px; letter-spacing: 1.2px; }
 /* Neon: black glass, the magenta-to-cyan rule, cyan labels and the score's glowing lime. */
+body.style-neon #highlight-card,
 body.style-neon #player-card, body.style-neon #player-card-right {
   --pc-bg: linear-gradient(180deg, rgba(14,14,24,0.97) 0%, rgba(5,5,9,0.97) 100%);
   --pc-font: 'Bahnschrift', 'CS Barlow Condensed', 'Segoe UI', sans-serif;
@@ -1160,14 +1183,19 @@ body.style-neon #player-card, body.style-neon #player-card-right {
   --pc-key: rgba(255,255,255,0.5); --pc-div: rgba(255,255,255,0.1); --pc-photo-edge: #00e5ff;
   --pc-name-weight: 700; --pc-val-weight: 700;
 }
+body.style-neon #highlight-card::before,
 body.style-neon #player-card::before, body.style-neon #player-card-right::before {
   box-shadow: 0 0 10px rgba(255,43,214,0.7), 0 0 18px rgba(0,229,255,0.45);
 }
+body.style-neon #highlight-card .pc-headshot,
 body.style-neon #player-card .pc-headshot, body.style-neon #player-card-right .pc-headshot { box-shadow: 0 0 12px rgba(0,229,255,0.5); }
+body.style-neon #highlight-card .pc-label,
 body.style-neon #player-card .pc-label, body.style-neon #player-card-right .pc-label { text-shadow: 0 0 8px rgba(0,229,255,0.45); }
+body.style-neon #highlight-card .pc-stat-val,
 body.style-neon #player-card .pc-stat-val, body.style-neon #player-card-right .pc-stat-val { text-shadow: 0 0 10px rgba(212,255,0,0.45); }
 body.style-neon #pc-club .pc-stat-val, body.style-neon #pc-club-right .pc-stat-val { text-shadow: 0 0 10px rgba(255,43,214,0.6); }
 /* Block: flat black, yellow numbers, square corners, and the label as a flat yellow tile. */
+body.style-block #highlight-card,
 body.style-block #player-card, body.style-block #player-card-right {
   --pc-bg: rgba(17,17,17,0.97); --pc-font: 'Segoe UI Black', 'Segoe UI', 'Arial Black', Arial, sans-serif;
   --pc-rule: #ffde00; --pc-rule-h: 4px; --pc-accent-w: 0px;
@@ -1175,12 +1203,14 @@ body.style-block #player-card, body.style-block #player-card-right {
   --pc-key: #c8ccd2; --pc-div: #3a3d42; --pc-photo-edge: #fff; --pc-photo-radius: 0;
   --pc-name-size: 44px; --pc-val-weight: 900;
 }
+body.style-block #highlight-card .pc-label,
 body.style-block #player-card .pc-label, body.style-block #player-card-right .pc-label {
   display: inline-block; background: #ffde00; padding: 2px 8px; font-weight: 900; letter-spacing: 1.5px;
 }
 body.style-block #pc-club .pc-stat, body.style-block #pc-club-right .pc-stat { background: #ffde00; padding: 4px 12px; }
 body.style-block #pc-club .pc-stat-key, body.style-block #pc-club-right .pc-stat-key { color: #111; }
 /* Scoreboard: the board's green and cream, numbers on a black tile. */
+body.style-scoreboard #highlight-card,
 body.style-scoreboard #player-card, body.style-scoreboard #player-card-right {
   --pc-bg: rgba(26,52,37,0.97); --pc-font: 'Rockwell', 'Roboto Slab', Georgia, serif;
   --pc-rule: #efe6c8; --pc-rule-h: 4px; --pc-accent-w: 0px;
@@ -1189,10 +1219,12 @@ body.style-scoreboard #player-card, body.style-scoreboard #player-card-right {
   --pc-name-weight: 700; --pc-val-weight: 700;
   font-variant-numeric: lining-nums;
 }
+body.style-scoreboard #highlight-card .pc-stat-val,
 body.style-scoreboard #player-card .pc-stat-val, body.style-scoreboard #player-card-right .pc-stat-val {
   background: #0b0b0b; padding: 0 8px; font-family: 'Consolas', 'Lucida Console', 'Courier New', monospace;
 }
 /* TV: the broadcast blue with an orange rule, orange figures. */
+body.style-tv #highlight-card,
 body.style-tv #player-card, body.style-tv #player-card-right {
   --pc-bg: linear-gradient(180deg, #2350b8, #163b94 45%, #0e2b70); --pc-font: 'Segoe UI', 'CS Barlow', Arial, sans-serif;
   --pc-rule: #ff8a1f; --pc-rule-h: 4px; --pc-accent-w: 0px;
@@ -1299,18 +1331,23 @@ body.sb-custom .lineup-title, body.sb-custom .summary-col-title { color: var(--s
 body.sb-custom .sc-header { background: var(--sb-hl) !important; }
 body.sb-custom .sc-header #sc-team, body.sb-custom .sc-header #sc-total { color: var(--sb-hl-ink) !important; }
 /* The player card: the bar itself, so the card and the bar are one look. */
+body.sb-custom #highlight-card,
 body.sb-custom #player-card, body.sb-custom #player-card-right {
   --pc-label: var(--sb-hl-card); --pc-val: var(--sb-hl-card); --pc-apps: var(--sb-hl-card);
   --pc-rule: var(--sb-hl); --pc-accent: var(--sb-hl);
 }
+body.sb-bg #highlight-card,
 body.sb-bg #player-card, body.sb-bg #player-card-right {
   --pc-bg: linear-gradient(180deg, var(--sb-bg-hi) 0%, var(--sb-bg) 55%, var(--sb-bg-lo) 100%);
   --pc-name: var(--sb-ink); --pc-key: var(--sb-ink-dim); --pc-div: var(--sb-rule);
 }
+body.sb-custom.style-block #highlight-card .pc-label,
 body.sb-custom.style-block #player-card .pc-label, body.sb-custom.style-block #player-card-right .pc-label,
 body.sb-custom.style-block #pc-club .pc-stat, body.sb-custom.style-block #pc-club-right .pc-stat { background: var(--sb-hl); }
+body.sb-custom.style-block #highlight-card,
 body.sb-custom.style-block #player-card, body.sb-custom.style-block #player-card-right { --pc-label: var(--sb-hl-ink); --pc-apps: var(--sb-hl-ink); }
 body.sb-custom.style-block #pc-club .pc-stat-key, body.sb-custom.style-block #pc-club-right .pc-stat-key { color: var(--sb-hl-ink); }
+body.sb-custom.style-scoreboard #highlight-card .pc-stat-val,
 body.sb-custom.style-scoreboard #player-card .pc-stat-val, body.sb-custom.style-scoreboard #player-card-right .pc-stat-val { color: #fff; }
 
 .graphic-panel {
@@ -1532,8 +1569,32 @@ body.sb-custom.style-scoreboard #player-card .pc-stat-val, body.sb-custom.style-
 #sponsor-strap.show { opacity: 1; }
 .sponsor-strap-label { font-size: 16px; font-weight: 700; color: rgba(255,255,255,0.6);
   text-transform: uppercase; letter-spacing: 2px; }
+.sponsor-strap-row { display: flex; align-items: center; justify-content: center; gap: 70px; }
+.sponsor-tile { display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .sponsor-strap-logo { max-height: 170px; max-width: 480px; object-fit: contain; }
 .sponsor-strap-name { font-size: 80px; font-weight: 400; color: #fff; text-align: center; }
+/* Two or three sponsors share the strap: each comes down a size so all of them fit across
+   it at once, rather than one big name pushing the others off the edge. */
+#sponsor-strap.multi .sponsor-strap-row { align-items: flex-start; }
+/* One height for every logo, so the names under them line up whatever each logo's shape. */
+#sponsor-strap.multi .sponsor-strap-logo { height: 130px; max-height: none; width: auto; max-width: 360px; }
+#sponsor-strap.multi .sponsor-strap-name { font-size: 42px; max-width: 520px; }
+
+/* A player's own sponsor -- top left, under where clubs keep their own logos in OBS, for a
+   few seconds when that player comes in to bat, starts a spell or takes part in a wicket. */
+#player-sponsor {
+  position: absolute; top: 150px; left: 40px; z-index: 11;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  min-width: 260px; max-width: 380px; padding: 14px 22px 16px;
+  background: rgba(10,15,25,0.86); border-top: 5px solid rgba(255,255,255,0.8); border-radius: 6px;
+  opacity: 0; transform: translateX(-30px); transition: opacity 0.4s, transform 0.4s;
+  pointer-events: none;
+}
+#player-sponsor.show { opacity: 1; transform: none; }
+.player-sponsor-label { font-size: 15px; font-weight: 700; letter-spacing: 2px; color: rgba(255,255,255,0.65); text-transform: uppercase; }
+#player-sponsor-logo { max-height: 140px; max-width: 336px; object-fit: contain; }
+.player-sponsor-player { font-size: 26px; font-weight: 700; color: #fff; text-align: center;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 336px; }
 /* Applied (via JS, only to whichever panel is currently showing) to shift that panel's
    centered content up out of the strap's reserved space, instead of the two overlapping. */
 .sponsor-space-reserved { padding-bottom: var(--sponsor-strap-h) !important; }
@@ -1901,7 +1962,22 @@ body.style-neon #sb-marks, body.style-scoreboard #sb-marks {
 /* The same badges on the graphics: faint in the four/six band and the player cards, by
    the name on the fifty, the wicket and the scorecard, and facing on head to head. */
 .fx-badge { position: absolute; right: -24px; top: 50%; height: 170%; transform: translateY(-50%); opacity: 0.2; pointer-events: none; }
+#highlight-card,
 #player-card, #player-card-right { overflow: hidden; }
+
+/* The highlight card (showHighlightCard): the right-hand player card's plate, saying what the
+   player did -- a big 4 or 6 tile for a boundary, "Caught by" / "Bowled by" for a wicket --
+   and their sponsor at the end. --pc-bat is the side that did it (applyHighlightColour). */
+#highlight-card { z-index: 12; }
+#highlight-card .hl-what { font-size: 24px; font-weight: 900; letter-spacing: 3px; text-transform: uppercase;
+  color: var(--pc-label); line-height: 1; }
+#highlight-card .hl-big { flex: none; display: flex; align-items: center; justify-content: center;
+  width: 112px; height: 112px; border-radius: 10px; background: var(--pc-bat); color: #fff;
+  font-size: 92px; font-weight: 900; line-height: 1; font-family: var(--pc-font); }
+#highlight-card .hl-sponsor { flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px;
+  padding-left: 22px; border-left: 1px solid var(--pc-div); }
+#highlight-card .hl-sponsor span { font-size: 11px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--pc-key); }
+#highlight-card .hl-sponsor img { max-height: 96px; max-width: 230px; object-fit: contain; }
 .pc-badge { position: absolute; right: -28px; top: 50%; height: 175%; transform: translateY(-50%); opacity: 0.13; pointer-events: none; }
 .ms-badge { height: 64px; max-width: 160px; object-fit: contain; align-self: center; margin: 0 -6px 0 4px; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.5)); }
 .fow-badge { height: 46px; max-width: 140px; object-fit: contain; align-self: center; margin-right: 12px; filter: drop-shadow(0 2px 3px rgba(0,0,0,0.5)); }
@@ -2195,6 +2271,22 @@ body.style-neon #sb-marks, body.style-scoreboard #sb-marks {
   </div>
 </div>
 
+<!-- Highlight card: after a four's, six's or wicket's replay, the player who did it, what
+     they did, and their sponsor (showHighlightCard). -->
+<div id="highlight-card" class="graphic-panel">
+  <div class="pc-accent"></div>
+  <img id="hl-headshot" class="pc-headshot" style="display:none" alt="">
+  <div class="pc-body">
+    <div class="hl-what" id="hl-what">Four</div>
+    <div class="pc-name" id="hl-name">—</div>
+  </div>
+  <div class="hl-big" id="hl-big" style="display:none">4</div>
+  <div class="hl-sponsor" id="hl-sponsor" style="display:none">
+    <span>Sponsored by</span>
+    <img id="hl-sponsor-logo" alt="">
+  </div>
+</div>
+
 <!-- Fall of wicket -->
 <div class="graphic-panel" id="fow-panel">
   <div class="fow-accent"></div>
@@ -2361,11 +2453,21 @@ body.style-neon #sb-marks, body.style-scoreboard #sb-marks {
 <div id="talk-strap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a4 4 0 0 0 4-4V5a4 4 0 0 0-8 0v6a4 4 0 0 0 4 4zm7-4a1 1 0 1 0-2 0 5 5 0 0 1-10 0 1 1 0 1 0-2 0 7 7 0 0 0 6 6.92V21H8a1 1 0 1 0 0 2h8a1 1 0 1 0 0-2h-3v-3.08A7 7 0 0 0 19 11z"/></svg><div><small>Commentary</small><b id="talk-strap-name"></b></div></div>
 
 <!-- Sponsor — persistent strap along the bottom of the over-summary/partnership/AI
-     commentary panels (see nextGraphic()). Only shown when a sponsor name is set. -->
+     commentary panels (see nextGraphic()). Up to three sponsors side by side (the club's
+     main sponsor, the match sponsor, and one other club sponsor or the youth sponsor:
+     sponsorSlots()); only shown when at least one is set. The tiles are built by
+     updateSponsorStrap(). -->
 <div id="sponsor-strap">
   <span class="sponsor-strap-label">Sponsored by</span>
-  <img id="sponsor-logo" class="sponsor-strap-logo" style="display:none" onerror="this.style.display='none'">
-  <span class="sponsor-strap-name" id="sponsor-name-text">—</span>
+  <div class="sponsor-strap-row" id="sponsor-strap-row"></div>
+</div>
+
+<!-- A player's own sponsor (queuePlayerSponsor): in the corner when they come in to bat,
+     start a spell, or take part in a wicket in the field. -->
+<div id="player-sponsor">
+  <span class="player-sponsor-label">Sponsored by</span>
+  <img id="player-sponsor-logo" alt="">
+  <span class="player-sponsor-player" id="player-sponsor-player"></span>
 </div>
 
 <!-- Full innings scorecard (auto at the innings break, or via the control panel) -->
@@ -2592,6 +2694,7 @@ function nextGraphic() {
   document.querySelectorAll('.graphic-panel').forEach(function(p) {
     // Don't clear player card while a batter is waiting to face their first ball
     if ((p.id === 'player-card' || p.id === 'player-card-right') && _playerCardVisible) return;
+    if (p.id === 'highlight-card') return;   // its own timer (showHighlightCard)
     p.classList.remove('show');
   });
   // Also hide centred end-of-over panels (these aren't .graphic-panel elements, so the
@@ -2603,7 +2706,7 @@ function nextGraphic() {
     const el2 = document.getElementById(id);
     if (el2) el2.classList.remove('show');
   });
-  // Weekend sponsor strap: isolated in its own try/catch below (hideSponsorStrap/
+  // Sponsor strap: isolated in its own try/catch below (hideSponsorStrap/
   // showSponsorStripFor) so it can never break the queue advancement that every other
   // end-of-over graphic depends on, whatever happens with it.
   try { hideSponsorStrap(); } catch(e) { console.warn('sponsor strap error:', e); }
@@ -2753,7 +2856,9 @@ function applyColours(home, away, homeBatting) {
     if (e) { e.style.setProperty('--pc-bat', bat); e.style.setProperty('--pc-bat-lift', wormColour(bat)); }
   });
   el('weather-widget').style.borderLeftColor = bat;
+  _sideColours = { bat: bat, bowl: bowl };
 }
+var _sideColours = { bat: '#2a6496', bowl: '#7b2d2d' };
 
 // ── Event flash ───────────────────────────────────────────
 let flashTimer = null;
@@ -2846,11 +2951,14 @@ var _lastReplayTime = 0;
 // the usual moment, so it covers the same seconds, but the transition, the banner and the
 // server's cut to the Replay scene wait until the animation has finished: they used to come
 // up on top of it.
-async function triggerReplay(reason, flashKind) {
-  if (!cfg.replay_enabled) { console.log('[replay] skipped (' + reason + '): replay_enabled is off'); return; }
+// onAsked(ok), when given, hears whether a replay was asked for (a debounced one is: the
+// replay just asked for covers it) -- the highlight cards wait for it to end, or don't.
+async function triggerReplay(reason, flashKind, onAsked) {
+  var told = function(ok) { if (onAsked) { try { onAsked(ok); } catch(e) {} } };
+  if (!cfg.replay_enabled) { console.log('[replay] skipped (' + reason + '): replay_enabled is off'); told(false); return; }
   // Debounce: ignore if replay triggered within the last 3 seconds
   var now = Date.now();
-  if (now - _lastReplayTime < 3000) { console.log('[replay] skipped (' + reason + '): debounced'); return; }
+  if (now - _lastReplayTime < 3000) { console.log('[replay] skipped (' + reason + '): debounced'); told(true); return; }
   _lastReplayTime = now;
   var hold = flashKind && cfg.graphics_boundary_flash && FLASH[flashKind] ? FLASH[flashKind].ms : 0;
   async function ask() {
@@ -2864,11 +2972,13 @@ async function triggerReplay(reason, flashKind) {
       });
       if (!res.ok) {
         console.warn('[replay] server rejected the request (' + reason + '):', res.status, await res.text().catch(() => ''));
+        told(false);
         return false;
       }
       console.log('[replay] triggered:', reason);
+      told(true);
       return true;
-    } catch(e) { console.warn('[replay] fetch failed (' + reason + '):', e); return false; }
+    } catch(e) { console.warn('[replay] fetch failed (' + reason + '):', e); told(false); return false; }
   }
   if (!hold) {
     triggerReplayTransition(async () => { if (await ask()) showReplayBanner(reason); });
@@ -3160,6 +3270,7 @@ async function pollCommands() {
     if (cmds.break_end && _break) endBreak(false);
     if (cmds.break_clip) showReplayBanner(cmds.break_clip);
     if (cmds.replay_caption) showReplayBanner(cmds.replay_caption);
+    if (cmds.replay_done) { try { highlightReplayDone(); } catch(e) { console.warn('highlight card error:', e); } }
     if (cmds.sync_test) showSyncClock();
     if (cmds.show_h2h) { _h2hRequested = false; loadH2H(function () { if (fillH2HPanel()) queueGraphic('h2h-panel', 12000); }); }
     // The panel's "Test replay now": exactly what a boundary's replay does, intro and all.
@@ -3570,7 +3681,7 @@ function showOverSummary(overNum, overRuns, bowlerName, bowlerFigs, balls) {
       _leagueTableShownInnings = _lastPCSinnings;
     }
   }
-  // Weekend sponsor -- content refreshed each over; actual show/hide of the strap itself
+  // Sponsors -- content (and whose turn it is) refreshed each over; actual show/hide of the strap itself
   // happens per-panel in nextGraphic(), overlaid on over-summary/partnership/AI commentary
   // only (never the run rate worm).
   updateSponsorStrap();
@@ -3714,19 +3825,79 @@ async function cutCameraScene(scene, reason, opts) {
   } catch(e) { console.warn('[camera-cut] fetch failed (' + reason + '):', e); }
 }
 
-function updateSponsorStrap() {
-  if (!cfg.sponsor_name) return;
-  el('sponsor-name-text').textContent = cfg.sponsor_name;
-  var logo = el('sponsor-logo');
-  if (cfg.sponsor_id) {
-    logo.style.display = 'none';
-    logo.onload  = function() { logo.style.display = ''; };
-    logo.onerror = function() { logo.style.display = 'none'; };
-    logo.src = '/sponsor/' + encodeURIComponent(cfg.sponsor_id) + '?t=' + Date.now();
-  } else {
-    logo.style.display = 'none';
-    logo.removeAttribute('src');
+// The club's other sponsors, one per line "Name | image ID" -- read exactly as the
+// server's clubSponsorLines does, so slot "other:2" credits the same sponsor's airtime.
+function otherClubSponsors(text) {
+  var out = [];
+  String(text || '').replace(/\r/g, '').split('\n').forEach(function(line) {
+    var i = line.indexOf('|');
+    var name = (i < 0 ? line : line.slice(0, i)).trim();
+    var id = (i < 0 ? '' : line.slice(i + 1)).trim();
+    if (name || id) out.push({name: name, id: id});
+  });
+  return out;
+}
+
+// Which sponsors go on this over's strap, in order: the club's main sponsor, the match
+// sponsor, then one of the club's other sponsors in turn (adult games) or the youth
+// sponsor (youth games: junior mode). Each slot names itself for the airtime beacon.
+var _sponsorTurn = -1;
+function sponsorSlots(advance) {
+  var c = cfg || {};
+  var slots = [];
+  var seen = {};
+  function add(slot, name, id) {
+    name = String(name || '').trim(); id = String(id || '').trim();
+    if (!name && !id) return;
+    var key = (name + '|' + id).toLowerCase();
+    if (seen[key]) return;   // the same sponsor in two slots is shown once
+    seen[key] = true;
+    slots.push({slot: slot, name: name, id: id});
   }
+  add('main', c.club_sponsor_name, c.club_sponsor_id);
+  add('match', c.sponsor_name, c.sponsor_id);
+  if (c.junior_mode) {
+    add('youth', c.youth_sponsor_name, c.youth_sponsor_id);
+  } else {
+    var others = otherClubSponsors(c.club_sponsors_other);
+    if (others.length) {
+      if (advance || _sponsorTurn < 0) _sponsorTurn = (_sponsorTurn + 1) % others.length;
+      var n = _sponsorTurn % others.length;
+      add('other:' + n, others[n].name, others[n].id);
+    }
+  }
+  return slots;
+}
+
+var _sponsorShowing = [];   // the slots on the strap now (sponsorAirtime names them)
+function updateSponsorStrap() {
+  var slots = sponsorSlots(true);
+  _sponsorShowing = slots;
+  var row = el('sponsor-strap-row');
+  var strap = el('sponsor-strap');
+  if (!row || !strap) return;
+  strap.classList.toggle('multi', slots.length > 1);
+  row.innerHTML = '';
+  slots.forEach(function(sp) {
+    var tile = document.createElement('div');
+    tile.className = 'sponsor-tile';
+    if (sp.id) {
+      var logo = document.createElement('img');
+      logo.className = 'sponsor-strap-logo';
+      logo.style.display = 'none';
+      logo.onload  = function() { logo.style.display = ''; };
+      logo.onerror = function() { logo.style.display = 'none'; };
+      logo.src = '/sponsor/' + encodeURIComponent(sp.id) + '?t=' + Date.now();
+      tile.appendChild(logo);
+    }
+    if (sp.name) {
+      var name = document.createElement('span');
+      name.className = 'sponsor-strap-name';
+      name.textContent = sp.name;   // text, never markup: it's whatever the operator typed
+      tile.appendChild(name);
+    }
+    row.appendChild(tile);
+  });
 }
 
 // Sponsor strap show/hide, called from nextGraphic() -- kept as standalone functions (rather
@@ -3739,8 +3910,11 @@ var SPONSOR_STRAP_PANELS = ['over-summary-panel', 'partnership-display', 'over-c
 var SPONSOR_PREVIEW = new URLSearchParams(location.search).get('preview') === '1';
 function sponsorAirtime(event) {
   if (SPONSOR_PREVIEW) return;
+  var body = {event: event};
+  // Which slots are on the strap, never their names: the server reads those from state.
+  if (event === 'show') body.slots = _sponsorShowing.map(function(sp) { return sp.slot; });
   fetch(SERVER + '/sponsor/airtime', {method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({event: event})}).catch(function() {});
+    body: JSON.stringify(body)}).catch(function() {});
 }
 function fadeSponsorStrap() {
   var s = document.getElementById('sponsor-strap');
@@ -3760,7 +3934,7 @@ function hideSponsorStrap() {
   });
 }
 function showSponsorStripFor(panelId) {
-  if (!cfg.sponsor_name || SPONSOR_STRAP_PANELS.indexOf(panelId) < 0) return;
+  if (!_sponsorShowing.length || SPONSOR_STRAP_PANELS.indexOf(panelId) < 0) return;
   var s = document.getElementById('sponsor-strap');
   if (s) {
     if (!s.classList.contains('show')) sponsorAirtime('show');
@@ -3770,6 +3944,334 @@ function showSponsorStripFor(panelId) {
   // overlapping -- see .sponsor-space-reserved (CSS above).
   var p = document.getElementById(panelId);
   if (p) p.classList.add('sponsor-space-reserved');
+}
+
+// ── Player sponsors ──────────────────────────────────────
+// A player's own sponsor's logo (player-sponsors/, named after the player like a headshot)
+// in the corner when they come in to bat, come on to bowl (the first over of a spell), or
+// take part in a wicket in the field (the catcher, the run-out fielder, the keeper).
+// Home players only: their files are named for the club's own players, and a surname
+// match would otherwise give an opposition player one of ours. Only shown once the logo
+// has loaded, so a player with no sponsor shows nothing. Off in junior mode (a graphic
+// about one named child) and never on a frame that arrived after a gap (_catchingUp).
+var PLAYER_SPONSOR_MS = 7000;
+var _psQueue = [];          // {name, number, why} waiting their turn
+var _psBusy = false;
+var _psSeen = {};           // 'bat|<innings>|<id>' -> true: each batter once an innings
+var _psBowled = {};         // '<innings>|<bowler>' -> the last over they bowled
+var _psLastBowlerOver = '';  // '<innings>|<over>|<bowler>' already looked at
+var _psSeeded = false;
+var _psWicketWatch = 0;     // polls left to find the fielder of the latest wicket
+var _psWicketSig = '';      // the last wicket's batter|fielder, already handled
+
+function playerSponsorsOn() {
+  return !!cfg && cfg.graphics_player_sponsor !== false && !cfg.junior_mode && !SPONSOR_PREVIEW;
+}
+function psHomeBatting(state) {
+  return homeIsBatting(state.battingTeamName || '', cfg.home_team || '');
+}
+function queuePlayerSponsor(name, number, why) {
+  name = String(name || '').trim();
+  if (!name || name === '\u2014') return;
+  var key = (number ? '#' + number : name.toLowerCase());
+  if (_psQueue.some(function(q) { return (q.number ? '#' + q.number : q.name.toLowerCase()) === key; })) return;
+  // A moment's grace: the frame that brings a new bowler also ends the over, and the
+  // end-of-over panels it starts should be up (graphicActive) before this looks.
+  _psQueue.push({name: name, number: number || '', why: why, notBefore: Date.now() + 2500});
+  nextPlayerSponsor();
+}
+var _psWaiting = false;
+function nextPlayerSponsor() {
+  if (_psBusy || _psWaiting || !_psQueue.length) return;
+  // Wait out the end-of-over panels and a wicket's replay: the corner is theirs first.
+  if (graphicActive || Date.now() < _psQueue[0].notBefore ||
+      (_wicketReplayAt && Date.now() < _wicketReplayAt)) {
+    _psWaiting = true;
+    setTimeout(function() { _psWaiting = false; nextPlayerSponsor(); }, 1000);
+    return;
+  }
+  var p = _psQueue.shift();
+  var box = el('player-sponsor'), img = el('player-sponsor-logo'), who = el('player-sponsor-player');
+  if (!box || !img || !who) return;
+  _psBusy = true;
+  var done = function() { _psBusy = false; nextPlayerSponsor(); };
+  img.onload = function() {
+    who.textContent = p.name;
+    box.classList.add('show');
+    setTimeout(function() {
+      box.classList.remove('show');
+      setTimeout(done, 500);
+    }, PLAYER_SPONSOR_MS);
+  };
+  img.onerror = done;   // no sponsor for this player
+  img.src = '/player-sponsor/' + encodeURIComponent(p.name) +
+            (p.number ? '?num=' + encodeURIComponent(p.number) : '') +
+            (p.number ? '&' : '?') + 't=' + Date.now();
+}
+
+// Called from detectEvents on every frame (in its own try/catch there).
+function playerSponsorEvents(state, dWickets) {
+  var inn = parseInt(state.innings, 10) || 1;
+  var over = Math.floor(parseFloat(state.overs) || 0);
+  var batters = [state.batter1, state.batter2];
+  var bowler = (state.bowler && state.bowler.name || '').trim();
+  var sig = (state.lastWicketBatter || '') + '|' + (state.lastWicketFielder || '');
+  if (!_psSeeded) {
+    // The first frame this overlay has seen. At a genuine innings start the openers and
+    // the opening bowler are new; joining mid-innings, everyone already in is not.
+    _psSeeded = true;
+    _psWicketSig = sig;
+    var fresh = (parseInt(state.score, 10) || 0) === 0 && over === 0;
+    if (!fresh) {
+      batters.forEach(function(b) { if (isRealBatter(b)) _psSeen['bat|' + inn + '|' + bId(b)] = true; });
+      if (bowler && bowler !== '\u2014') {
+        _psBowled[inn + '|' + bowler] = over;
+        _psLastBowlerOver = inn + '|' + over + '|' + bowler;
+      }
+      return;
+    }
+  }
+  if (!playerSponsorsOn() || _catchingUp) return;
+  var homeBat = psHomeBatting(state);
+
+  // Coming in to bat: each batter once an innings.
+  batters.forEach(function(b) {
+    if (!isRealBatter(b)) return;
+    var k = 'bat|' + inn + '|' + bId(b);
+    if (_psSeen[k]) return;
+    _psSeen[k] = true;
+    if (homeBat) queuePlayerSponsor(b.name, b.number, 'bat');
+  });
+
+  // Coming on to bowl: the first over of a spell (they didn't bowl the over before last,
+  // which is the last one they could have bowled from that end).
+  if (bowler && bowler !== '\u2014') {
+    var bk = inn + '|' + over + '|' + bowler;
+    if (bk !== _psLastBowlerOver) {
+      _psLastBowlerOver = bk;
+      var last = _psBowled[inn + '|' + bowler];
+      _psBowled[inn + '|' + bowler] = over;
+      if ((last === undefined || over - last > 2) && !homeBat) queuePlayerSponsor(bowler, '', 'bowl');
+    }
+  }
+
+  // In the field at a wicket: the fielder the scorer names. The last-wicket fields can lag
+  // the wicket by a poll or two and still hold the previous one, so only look for a few
+  // polls after a wicket falls, and only at a dismissal not already handled.
+  if (dWickets > 0) _psWicketWatch = 12;
+  if (_psWicketWatch > 0) {
+    _psWicketWatch--;
+    var fielder = (state.lastWicketFielder || '').trim();
+    if (fielder && fielder.toLowerCase() !== 'unsure' && sig !== _psWicketSig) {
+      _psWicketSig = sig;
+      _psWicketWatch = 0;
+      // The fielding side bowls: home players only when the home side is in the field.
+      // With highlight cards on, the fielder's sponsor is on their card after the replay.
+      if (!homeBat && !highlightCardsOn()) queuePlayerSponsor(fielder, '', 'field');
+    }
+  } else {
+    _psWicketSig = sig;
+  }
+}
+
+// ── Highlight cards ──────────────────────────────────────
+// After a four's, six's or wicket's replay: the player who did it, what they did, and their
+// sponsor, 3 seconds a card -- the batter with a 4 or a 6; for a catch the catcher ("Caught
+// by") and then the bowler ("Bowled by"). They wait for the server's "replay_done" (every
+// replay asked for has finished: obsops.go's replayFinished), with a time limit in case it
+// never comes. With replays off they follow the ball (after the four/six animation).
+// Shown in junior games too, by the club's choice: the server has already given every name
+// its junior label (junior.go), and a junior's photo or sponsor shows only if the club has
+// added one. A sponsor shows only for a home player, as in the corner (playerSponsorEvents).
+var HIGHLIGHT_CARD_MS = 3000;
+var _hlItems = [];        // highlights waiting for their replay: {kind, who, sigBefore, asked, readyAt}
+var _hlCards = [];        // cards ready to show, in order
+var _hlBusy = false, _hlTick = null;
+var _hlLastState = null;  // the latest frame (a wicket's cards are read from it when they're due)
+var _hlPrevSig = '', _hlCurSig = '';
+var _hlPrevStriker = null;
+var _hlWicketsShown = {};   // last-wicket entries already given cards
+
+function highlightCardsOn() {
+  return !!cfg && cfg.graphics_highlight_cards !== false && !SPONSOR_PREVIEW;
+}
+function hlSig(st) {
+  return st ? (st.lastWicketBatter || '') + '|' + (st.lastWicketHowOut || '') + '|' + (st.lastWicketFielder || '') : '';
+}
+// Every frame, from detectEvents: the last-wicket fields as they were the frame BEFORE a
+// wicket, so its cards can tell the scorer's entry for it from the one before.
+function hlNoteFrame(state) {
+  _hlLastState = state;
+  _hlPrevSig = _hlCurSig;
+  _hlCurSig = hlSig(state);
+}
+function hlStriker(state) {
+  if (!state) return null;
+  var b = state.batter1 && state.batter1.onStrike ? state.batter1 : state.batter2;
+  return isRealBatter(b) ? { name: b.name, number: b.number || '' } : null;
+}
+function hlHomeBatting(state) {
+  return homeIsBatting((state && state.battingTeamName) || '', cfg.home_team || '');
+}
+
+function queueHighlight(item, flashMs) {
+  if (!highlightCardsOn()) return null;
+  var now = Date.now();
+  if (cfg.replay_enabled) {
+    // A time limit in case "replay_done" never comes (OBS down, the request lost).
+    item.readyAt = item.kind === 'wicket' ? now + wicketReplayMs() + 10000
+      : now + flashMs + 700 + ((cfg.replay_duration || 18) + 15) * 1000;
+  } else {
+    item.readyAt = now + (item.kind === 'wicket' ? 5000 : flashMs + 300);
+  }
+  item.asked = null;
+  _hlItems.push(item);
+  if (!_hlTick) _hlTick = setInterval(hlRelease, 500);
+  return item;
+}
+// The replay was asked for (ok) or not: one that wasn't follows its ball instead.
+function hlAsked(item, ok) {
+  if (!item) return;
+  item.asked = !!ok;
+  if (!ok) item.readyAt = Math.min(item.readyAt, Date.now() + 1500);
+}
+// /commands' replay_done: every replay asked for so far has finished.
+function highlightReplayDone() {
+  var now = Date.now();
+  _hlItems.forEach(function(it) { if (it.asked === true) it.readyAt = Math.min(it.readyAt, now + 600); });
+}
+function hlRelease() {
+  var now = Date.now();
+  while (_hlItems.length && _hlItems[0].readyAt <= now) {
+    var it = _hlItems.shift();
+    try { _hlCards = _hlCards.concat(highlightCardsFor(it)); }
+    catch (e) { console.warn('highlight card error:', e); }
+  }
+  if (!_hlItems.length && _hlTick) { clearInterval(_hlTick); _hlTick = null; }
+  nextHighlightCard();
+}
+
+// The cards for one highlight: [{name, number, what, big, side ('bat'|'bowl'), home}].
+function highlightCardsFor(it) {
+  if (it.kind === 'four' || it.kind === 'six') {
+    if (!it.who) return [];
+    return [{ name: it.who.name, number: it.who.number, what: it.kind === 'six' ? 'Six' : 'Four',
+              big: it.kind === 'six' ? '6' : '4', side: 'bat', home: it.homeBatting }];
+  }
+  return wicketCards(it);
+}
+
+function hlName(v) {
+  v = String(v || '').trim();
+  return (!v || v === '—' || /^unsure$/i.test(v)) ? '' : v;
+}
+// A wicket's cards, from the scorer's last-wicket fields once they describe THIS wicket (they
+// can lag it by a poll or two, and before that still hold the last one). The fielder and
+// bowler fields name the players; the dismissal text ("C JONES B HOGGARD") says how, and
+// names them when those fields are empty.
+function wicketCards(it) {
+  var st = _hlLastState || {};
+  var sig = hlSig(st);
+  if (sig === it.sigBefore) return [];   // not entered yet: nothing rather than the last one
+  if (_hlWicketsShown[sig]) return [];   // two wickets close together: each entry shown once
+  _hlWicketsShown[sig] = true;
+  var how = String(st.lastWicketHowOut || '').trim().toUpperCase().replace(/\s+/g, ' ');
+  var type = String(st.lastWicketType || '').trim().toLowerCase();
+  var fielder = hlName(st.lastWicketFielder), bowler = hlName(st.lastWicketBowler);
+  var m, kind = '';
+  if (/^C\s*(&|AND)\s*B\b/.test(how) || /caught and bowled|c\s*&\s*b/.test(type)) {
+    kind = 'cab';
+    if (!bowler && (m = how.match(/^C\s*(?:&|AND)\s*B\s+(.+)$/))) bowler = m[1];
+  } else if (/^CT?\s/.test(how) || /^caught/.test(type)) {
+    kind = 'caught';
+    if ((m = how.match(/^CT?\s+(.+?)\s+B\s+(.+)$/))) { fielder = fielder || m[1]; bowler = bowler || m[2]; }
+  } else if (/^ST\s/.test(how) || /^stump/.test(type)) {
+    kind = 'stumped';
+    if ((m = how.match(/^ST\s+(.+?)\s+B\s+(.+)$/))) { fielder = fielder || m[1]; bowler = bowler || m[2]; }
+  } else if (/^RUN\s*OUT/.test(how) || /run\s*out/.test(type)) {
+    kind = 'runout';
+    if (!fielder && (m = how.match(/^RUN\s*OUT\s*\(?([^)]*)\)?/))) fielder = hlName(m[1]);
+  } else if (/^LBW/.test(how) || type === 'lbw') {
+    kind = 'lbw';
+    if (!bowler && (m = how.match(/^LBW\s+B\s+(.+)$/))) bowler = m[1];
+  } else if (/^HIT\s*WICKET/.test(how) || /hit\s*wicket/.test(type)) {
+    kind = 'bowled';
+    if (!bowler && (m = how.match(/^HIT\s*WICKET\s+B\s+(.+)$/))) bowler = m[1];
+  } else if (/^B\s/.test(how) || type === 'bowled') {
+    kind = 'bowled';
+    if (!bowler && (m = how.match(/^B\s+(.+)$/))) bowler = m[1];
+  }
+  if (kind === 'caught' && fielder && bowler && fielder.toLowerCase() === bowler.toLowerCase()) kind = 'cab';
+  // The fielding side did it: home players only when the home side is in the field.
+  var home = !it.homeBatting;
+  var card = function(name, what) { return name ? { name: name, number: '', what: what, big: '', side: 'bowl', home: home } : null; };
+  var cards = [];
+  if (kind === 'cab') cards = [card(bowler, 'Caught & bowled')];
+  else if (kind === 'caught') cards = [card(fielder, 'Caught by'), card(bowler, 'Bowled by')];
+  else if (kind === 'stumped') cards = [card(fielder, 'Stumped by'), card(bowler, 'Bowled by')];
+  else if (kind === 'runout') cards = [card(fielder, 'Run out by')];
+  else if (kind === 'lbw') cards = [card(bowler, 'LBW, bowled by')];
+  else if (kind === 'bowled') cards = [card(bowler, 'Bowled by')];
+  return cards.filter(Boolean);
+}
+
+function nextHighlightCard() {
+  if (_hlBusy || !_hlCards.length) return;
+  // Wait out the end-of-over panels and a four/six animation still on screen.
+  var flash = el('event-flash');
+  if (graphicActive || (flash && /\bshow\b/.test(flash.className))) {
+    setTimeout(nextHighlightCard, 500);
+    return;
+  }
+  _hlBusy = true;
+  showHighlightCard(_hlCards.shift(), function() { _hlBusy = false; nextHighlightCard(); });
+}
+
+function applyHighlightColour(card, side) {
+  var c = (_sideColours && _sideColours[side]) || '#2a6496';
+  card.style.setProperty('--pc-bat', c);
+  card.style.setProperty('--pc-bat-lift', wormColour(c));
+}
+
+function showHighlightCard(c, done) {
+  var card = el('highlight-card');
+  if (!card) { done(); return; }
+  applyHighlightColour(card, c.side);
+  el('hl-what').textContent = c.what;
+  var nm = el('hl-name');
+  nm.textContent = c.name;
+  nm.style.fontSize = c.name.length > 20 ? '34px' : '';
+  var big = el('hl-big');
+  big.textContent = c.big || '';
+  big.style.display = c.big ? '' : 'none';
+  var q = c.number ? '?num=' + encodeURIComponent(c.number) : '';
+  var t = (q ? '&' : '?') + 't=' + Date.now();
+  // The photo and the sponsor each show only once loaded; the card waits a moment for them
+  // so they don't pop in after it.
+  var pending = 0, shown = false;
+  function settle() { if (--pending <= 0) go(); }
+  function load(img, box, url) {
+    box.style.display = 'none';
+    img.onload = function() { box.style.display = ''; settle(); };
+    img.onerror = function() { box.style.display = 'none'; settle(); };
+    pending++;
+    img.src = url;
+  }
+  function go() {
+    if (shown) return;
+    shown = true;
+    card.classList.add('show');
+    setTimeout(function() {
+      card.classList.remove('show');
+      setTimeout(done, 450);
+    }, HIGHLIGHT_CARD_MS);
+  }
+  var hs = el('hl-headshot');
+  load(hs, hs, '/headshot/' + encodeURIComponent(c.name) + q + t);
+  var sp = el('hl-sponsor');
+  if (c.home) load(el('hl-sponsor-logo'), sp, '/player-sponsor/' + encodeURIComponent(c.name) + q + t);
+  else sp.style.display = 'none';
+  setTimeout(go, 600);
 }
 
 // ── v2.2: bowler milestones — hat-trick chain + five-wicket haul ──
@@ -4116,6 +4618,15 @@ function processPCSData(state) {
   const _preRotationBowler = _lastPolledBowler;
   _lastPolledBowler = state.bowler || _lastPolledBowler;
 
+  // Who hit a boundary: the striker now, or -- on the over-completing write, where the pair
+  // has already swapped ends -- the striker as the previous poll had it.
+  var _hlHitter = null;
+  try {
+    var _hlStrikerNow = hlStriker(state);
+    _hlHitter = (_oversIncreased && _hlPrevStriker) ? _hlPrevStriker : _hlStrikerNow;
+    _hlPrevStriker = _hlStrikerNow;
+  } catch(e) { console.warn('highlight card error:', e); }
+
   // ── Ball-based boundary detection — runs EVERY poll (parsed is [] when ticker empty) ──
   // Reads the actual ball code ('4'/'6') from the ticker, so it correctly ignores 4 byes,
   // leg-byes and wide+4 (all of which also move the score by 4).
@@ -4143,8 +4654,17 @@ function processPCSData(state) {
     var newBalls = tickerChanged
       ? newTickerBalls(parsed, tickerOver, _lastBallOver, _lastBallCount) : [];
     newBalls.forEach(function(newBall) {
-      if (newBall.cls === 'four') { console.log('[boundary] FOUR detected'); showFlash('four'); triggerReplay('Boundary', 'four'); }
-      else if (newBall.cls === 'six') { console.log('[boundary] SIX detected'); showFlash('six'); triggerReplay('Six', 'six'); }
+      if (newBall.cls === 'four' || newBall.cls === 'six') {
+        var six = newBall.cls === 'six';
+        console.log(six ? '[boundary] SIX detected' : '[boundary] FOUR detected');
+        showFlash(newBall.cls);
+        var hl = null;
+        try {
+          hl = queueHighlight({ kind: newBall.cls, who: _hlHitter, homeBatting: hlHomeBatting(state) },
+                              cfg.graphics_boundary_flash ? FLASH[newBall.cls].ms : 0);
+        } catch(e) { console.warn('highlight card error:', e); }
+        triggerReplay(six ? 'Six' : 'Boundary', newBall.cls, function(ok) { hlAsked(hl, ok); });
+      }
     });
     // v2.2: hat-trick chain feeds off the same new-token stream, plus a wickets-delta
     // fallback inside for the over-completing wicket the ticker didn't show. Run on the
@@ -4206,6 +4726,7 @@ function detectEvents(state, allInnings) {
   const { score, wickets, overs, innings, batter1, batter2 } = state;
   try { updateBreak(state); } catch(e) { console.warn('break error:', e); }
   try { walkOutBall(state); } catch(e) { console.warn('walk-out error:', e); }
+  try { hlNoteFrame(state); } catch(e) { console.warn('highlight card error:', e); }
 
   if (prev.score === null) {
     prev.score=score; prev.wickets=wickets; prev.overs=overs;
@@ -4218,11 +4739,13 @@ function detectEvents(state, allInnings) {
       });
       _wicketReplayAt = 0;  // no replay pending — cards can show immediately
     }
+    try { playerSponsorEvents(state, 0); } catch(e) { console.warn('player sponsor error:', e); }
     return;
   }
 
   const dScore   = score   - prev.score;
   const dWickets = wickets - prev.wickets;
+  try { playerSponsorEvents(state, dWickets); } catch(e) { console.warn('player sponsor error:', e); }
 
   // Update prev immediately so exceptions can't cause loops
   prev.score   = score;
@@ -4275,6 +4798,9 @@ function detectEvents(state, allInnings) {
       _wicketReplayAt = 0;
     } else {
       triggerFOW(dismissed || '', runs, balls, howOut, score, wickets);
+      var hlWicket = null;
+      try { hlWicket = queueHighlight({ kind: 'wicket', sigBefore: _hlPrevSig, homeBatting: hlHomeBatting(state) }, 0); }
+      catch(e) { console.warn('highlight card error:', e); }
       if (!howOut && dismissed) {
         _pendingFOW = {batter: dismissed, runs: runs, balls: balls,
                        score: score, wkts: wickets, checks: 0};
@@ -4282,7 +4808,7 @@ function detectEvents(state, allInnings) {
       if (cfg.replay_enabled) {
         // Block player card until replay finishes
         _wicketReplayAt = Date.now() + wicketReplayMs();
-        setTimeout(function() { triggerReplay('Wicket'); }, 6000);
+        setTimeout(function() { triggerReplay('Wicket', null, function(ok) { hlAsked(hlWicket, ok); }); }, 6000);
       } else {
         _wicketReplayAt = 0;  // no replay — show card as soon as batter enters
       }
@@ -5213,6 +5739,7 @@ function applyJuniorMode(c) {
     c.graphics_season_leaders = false;
     c.graphics_commentary_over = false;
     c.graphics_voice_commentary = false;
+    c.graphics_player_sponsor = false;
   }
   return c;
 }

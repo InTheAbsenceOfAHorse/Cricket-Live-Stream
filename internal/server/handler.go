@@ -477,6 +477,13 @@ func headshotsFolder(s M) string {
 	return filepath.Join(appDir, "headshots")
 }
 
+// playerSponsorsFolder holds each player's own sponsor's logo, named like a headshot
+// (after the player, or a roster shirt number) and found by the same rules
+// (matchHeadshot), so a name that finds a player's photo finds their sponsor too.
+func playerSponsorsFolder(M) string {
+	return filepath.Join(appDir, "player-sponsors")
+}
+
 // seasonBuiltToday: the season stats exist and are today's.
 func seasonBuiltToday(ss M) bool {
 	return pyval.Truthy(ss["built"]) && ss["date"] == today()
@@ -871,6 +878,11 @@ func (c *ctx) doGET() {
 
 	case strings.HasPrefix(path, "/headshot/"):
 		c.headshot()
+
+	case strings.HasPrefix(path, "/player-sponsor/"):
+		// A player's own sponsor's logo (overlay.html's showPlayerSponsor). Open, like
+		// /headshot/: an <img> can't send the login.
+		c.playerPicture(len("/player-sponsor/"), playerSponsorsFolder(LoadState()))
 
 	case path == "/badges/fetch":
 		// How the season's badges fetch is getting on (Pictures tab).
@@ -1629,9 +1641,15 @@ func (c *ctx) socialImageGenerate() {
 }
 
 func (c *ctx) headshot() {
-	rawSeg, err := url.PathUnescape(c.path[10:])
+	c.playerPicture(len("/headshot/"), headshotsFolder(LoadState()))
+}
+
+// playerPicture serves the picture in hdir for the player named in the path after its
+// first skip bytes (and ?num=): a headshot, or a player's sponsor's logo.
+func (c *ctx) playerPicture(skip int, hdir string) {
+	rawSeg, err := url.PathUnescape(c.path[skip:])
 	if err != nil {
-		rawSeg = c.path[10:]
+		rawSeg = c.path[skip:]
 	}
 	rawSeg = strings.ReplaceAll(strings.Trim(rawSeg, "/"), "..", "")
 	name := strings.NewReplacer("/", "", `\`, "", ":", "").Replace(rawSeg)
@@ -1639,7 +1657,6 @@ func (c *ctx) headshot() {
 	// One method for both sides: a confirmed number wins (file-by-number or roster name),
 	// otherwise fall back to surname matching on the scorebar name.
 	resolved, byNum := resolvePlayer(name, num)
-	hdir := headshotsFolder(LoadState())
 	mimes := map[string]string{"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "webp": "image/webp"}
 	var files []string
 	if entries, err := os.ReadDir(hdir); err == nil {

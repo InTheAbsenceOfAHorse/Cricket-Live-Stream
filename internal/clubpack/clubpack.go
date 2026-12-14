@@ -86,7 +86,7 @@ var stateMachine = []string{"obs_password", "control_token", "obs_host", "obs_po
 var stateCredentialFiles = []string{"yt_token.json", "yt_credentials.json"}
 
 // pictureKinds are the picture folders carried, by the Pictures tab's kinds.
-var pictureKinds = []string{"badges", "headshots", "sponsors", "photos"}
+var pictureKinds = []string{"badges", "headshots", "sponsors", "photos", "player_sponsors"}
 
 func isAny(k string, list []string) bool {
 	for _, x := range list {

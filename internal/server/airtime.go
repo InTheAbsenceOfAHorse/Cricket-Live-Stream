@@ -1,11 +1,12 @@
 package server
 
-// Sponsor airtime: how long the weekend sponsor's strap was actually on screen, for the
+// Sponsor airtime: how long each sponsor on the strap was actually on screen, for the
 // club to pass on to the sponsor. The overlay reports each show/hide (it's the only thing
 // that knows: the strap rides on whichever end-of-over panels the rotation picks). The
 // server times the gap on its own clock, so a slow overlay can't stretch it, and takes
-// the sponsor's name from state, not the request. Only time while the stream was LIVE is
-// ever presented as airtime; time before going live (a rehearsal) is kept separately.
+// the sponsors' names from state, not the request (the overlay names only which slots it
+// showed: sponsorsForSlots). Only time while the stream was LIVE is ever presented as
+// airtime; time before going live (a rehearsal) is kept separately.
 
 import (
 	"encoding/json"
@@ -30,10 +31,10 @@ import (
 const SponsorShowMaxSec = 12
 
 type airOpen struct {
-	sponsor string
-	start   float64
-	onAir   bool
-	day     string
+	sponsors []string
+	start    float64
+	onAir    bool
+	day      string
 }
 
 var (
@@ -71,9 +72,67 @@ func streamingNow() bool {
 	return gb(streamMon, "streaming", false)
 }
 
-// SponsorAirtimeEvent records the strap appearing ("show") or going ("hide"). Never
-// fails: it sits behind an overlay beacon and must never disturb the graphics.
+// clubSponsorLines reads club_sponsors_other: one sponsor a line, "Name | image ID" (the
+// ID optional), blank lines skipped. overlay.html's otherClubSponsors reads it the same
+// way, so slot "other:2" names the same sponsor on both sides.
+func clubSponsorLines(s string) [][2]string {
+	var out [][2]string
+	for _, line := range strings.Split(strings.ReplaceAll(s, "\r", ""), "\n") {
+		name, id, _ := strings.Cut(line, "|")
+		name, id = strings.TrimSpace(name), strings.TrimSpace(id)
+		if name == "" && id == "" {
+			continue
+		}
+		out = append(out, [2]string{name, id})
+	}
+	return out
+}
+
+// sponsorsForSlots names the sponsors the strap showed, from the slots the overlay
+// reports ("main", "match", "youth", "other:<n>"). The names come from state, never the
+// request. No slots (an overlay from before the club sponsors) is the match sponsor alone.
+func sponsorsForSlots(st M, slots []string) []string {
+	if len(slots) == 0 {
+		slots = []string{"match"}
+	}
+	var out []string
+	seen := map[string]bool{}
+	add := func(name string) {
+		name = truncRunes(trim(name), 100)
+		if name != "" && !seen[name] {
+			seen[name] = true
+			out = append(out, name)
+		}
+	}
+	for _, slot := range slots {
+		switch {
+		case slot == "main":
+			add(gsOr(st, "club_sponsor_name", ""))
+		case slot == "match":
+			add(gsOr(st, "sponsor_name", ""))
+		case slot == "youth":
+			add(gsOr(st, "youth_sponsor_name", ""))
+		case strings.HasPrefix(slot, "other:"):
+			n, err := strconv.Atoi(slot[6:])
+			others := clubSponsorLines(gsOr(st, "club_sponsors_other", ""))
+			if err == nil && n >= 0 && n < len(others) {
+				add(others[n][0])
+			}
+		}
+	}
+	return out
+}
+
+// SponsorAirtimeEvent records the strap appearing ("show") or going ("hide"), as shown
+// by an overlay that names no slots: the match sponsor alone.
 func SponsorAirtimeEvent(event string, t float64) {
+	SponsorAirtimeEventFor(event, t, nil)
+}
+
+// SponsorAirtimeEventFor records the strap appearing ("show") or going ("hide") with the
+// sponsors in slots on it; each is credited with the whole time. Never fails: it sits
+// behind an overlay beacon and must never disturb the graphics.
+func SponsorAirtimeEventFor(event string, t float64, slots []string) {
 	defer func() {
 		if r := recover(); r != nil {
 			say("  ✗  Sponsor airtime not recorded: %v", r)
@@ -82,7 +141,7 @@ func SponsorAirtimeEvent(event string, t float64) {
 	if t == 0 {
 		t = now()
 	}
-	sponsor := trim(gsOr(LoadState(), "sponsor_name", ""))
+	sponsors := sponsorsForSlots(LoadState(), slots)
 	live := streamingNow()
 	sponsorAirMu.Lock()
 	defer sponsorAirMu.Unlock()
@@ -94,33 +153,37 @@ func SponsorAirtimeEvent(event string, t float64) {
 		data = loadAirtime()
 		day := gm(data, op.day)
 		data[op.day] = day
-		rec, ok := day[op.sponsor].(map[string]any)
-		if !ok {
-			rec = M{"on_air_sec": 0.0, "on_air_shows": 0, "off_air_sec": 0.0, "off_air_shows": 0}
-			day[op.sponsor] = rec
-		}
 		// Live at either end counts: the stream monitor polls every 15s, so a strap shown
 		// just as the stream went live shouldn't fall through.
 		key := "off_air"
 		if op.onAir || live {
 			key = "on_air"
 		}
-		rec[key+"_sec"] = pyfmt.Round(gf(rec, key+"_sec", 0)+secs, 1)
-		rec[key+"_shows"] = gi(rec, key+"_shows", 0) + 1
+		nViewers, haveViewers := 0, false
 		if key == "on_air" {
-			if v, ok := liveViewers(t); ok {
+			nViewers, haveViewers = liveViewers(t)
+		}
+		for _, sponsor := range op.sponsors {
+			rec, ok := day[sponsor].(map[string]any)
+			if !ok {
+				rec = M{"on_air_sec": 0.0, "on_air_shows": 0, "off_air_sec": 0.0, "off_air_shows": 0}
+				day[sponsor] = rec
+			}
+			rec[key+"_sec"] = pyfmt.Round(gf(rec, key+"_sec", 0)+secs, 1)
+			rec[key+"_shows"] = gi(rec, key+"_shows", 0) + 1
+			if haveViewers {
 				// Seconds on screen x people watching. Kept with the seconds it covers, so
 				// the report never stretches a partial sample.
-				rec["viewer_min"] = pyfmt.Round(gf(rec, "viewer_min", 0)+secs*float64(v)/60, 1)
+				rec["viewer_min"] = pyfmt.Round(gf(rec, "viewer_min", 0)+secs*float64(nViewers)/60, 1)
 				rec["viewer_covered_sec"] = pyfmt.Round(gf(rec, "viewer_covered_sec", 0)+secs, 1)
 			}
+			rec["last"] = t
 		}
-		rec["last"] = t
 		sponsorAirOpen = nil
 		changed = true
 	}
-	if event == "show" && sponsor != "" {
-		sponsorAirOpen = &airOpen{sponsor: truncRunes(sponsor, 100), start: t, onAir: live,
+	if event == "show" && len(sponsors) > 0 {
+		sponsorAirOpen = &airOpen{sponsors: sponsors, start: t, onAir: live,
 			day: time.Unix(int64(t), 0).Format("2006-01-02")}
 	}
 	if changed {

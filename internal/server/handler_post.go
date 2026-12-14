@@ -429,14 +429,24 @@ func (c *ctx) doPOST() {
 		c.json(out, status)
 
 	case path == "/sponsor/airtime":
-		// The overlay's show/hide beacon. Only the event is taken from the request: the
-		// time comes from this clock and the sponsor's name from state.
-		event, _ := jsonObject(body)["event"].(string)
+		// The overlay's show/hide beacon. Only the event and which slots the strap held
+		// ("main", "match", "other:2"...) are taken from the request: the time comes from
+		// this clock and the sponsors' names from state (sponsorsForSlots).
+		d := jsonObject(body)
+		event, _ := d["event"].(string)
 		if event != "show" && event != "hide" {
 			c.json(M{"ok": false, "error": "event must be show or hide"}, 400)
 			return
 		}
-		SponsorAirtimeEvent(event, now())
+		var slots []string
+		if list, ok := d["slots"].([]any); ok {
+			for _, v := range list {
+				if s, ok := v.(string); ok && len(slots) < 8 {
+					slots = append(slots, s)
+				}
+			}
+		}
+		SponsorAirtimeEventFor(event, now(), slots)
 		c.json(M{"ok": true})
 
 	case path == "/state":
@@ -518,8 +528,13 @@ func (c *ctx) doPOST() {
 		// hold_ms: the overlay's four/six animation is still on, so the clip is saved now and
 		// the cut waits for the animation to finish.
 		hold := time.Duration(min(max(gi(data, "hold_ms", 0), 0), maxReplayHoldMs)) * time.Millisecond
-		// In the background — don't block the overlay
-		safeGo("replay", func() { obsTriggerReplayHeld(state, reason, hold) })
+		// In the background — don't block the overlay. Counted in before the answer, so a
+		// "replay_done" the overlay reads after this answer is never an older replay's.
+		replayAsked()
+		safeGo("replay", func() {
+			defer replayFinished()
+			obsTriggerReplayHeld(state, reason, hold)
+		})
 		c.json(M{"ok": true, "reason": reason})
 		say("  ▶  Replay queued — reason: %s", reason)
 

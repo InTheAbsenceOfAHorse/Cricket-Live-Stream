@@ -44,6 +44,7 @@ var routes = []route{
 	{"GET", "/fonts/", true, accOpen},
 	{"GET", "/h2h", false, accOpen},
 	{"GET", "/headshot/", true, accOpen},
+	{"GET", "/player-sponsor/", true, accOpen},
 	{"GET", "/health", false, accOpen},
 	{"GET", "/highlights/status", false, accOpen},
 	{"GET", "/league/table", false, accOpen},
