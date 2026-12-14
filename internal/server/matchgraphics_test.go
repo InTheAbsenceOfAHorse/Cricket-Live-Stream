@@ -217,3 +217,49 @@ func TestMatchGraphicsBackgroundColour(t *testing.T) {
 		t.Errorf("a bad colour was saved: %d", st)
 	}
 }
+
+// The scorecard gives every player's PlayCricket ID: a photo saved under it wins over one
+// by name (two Jo Smiths at a club), and needs no spelling to match.
+func TestMatchGraphicsFindPhotosByPlayCricketID(t *testing.T) {
+	s := newTestServer(t, "")
+	setState(t, M{"playcricket_api_key": "KEY", "home_club_id": "100"})
+	det := graphicsMatch(false)
+	for _, ri := range gl(firstDetail(det), "innings") {
+		for _, rb := range gl(ri.(M), "bat") {
+			if b := rb.(M); b["batsman_name"] == "Jo Smith" {
+				b["batsman_id"] = "555"
+			}
+		}
+		for _, rb := range gl(ri.(M), "bowl") {
+			if b := rb.(M); b["bowler_name"] == "Sam Hatton" {
+				b["bowler_id"] = "777"
+			}
+		}
+	}
+	var asked string
+	stubMatchDetail(t, det, &asked)
+	dir := headshotsFolder(LoadState())
+	os.MkdirAll(dir, 0o755)
+	green, red, blue := color.NRGBA{0, 200, 0, 255}, color.NRGBA{200, 0, 0, 255}, color.NRGBA{0, 0, 200, 255}
+	os.WriteFile(filepath.Join(dir, "555.png"), pngOf(t, 200, 200, green), 0o644)
+	os.WriteFile(filepath.Join(dir, "Jo Smith.png"), pngOf(t, 200, 200, red), 0o644) // the other Jo Smith
+	os.WriteFile(filepath.Join(dir, "777.png"), pngOf(t, 200, 200, blue), 0o644)
+	_, out := s.postJSON("/graphics/make", M{"match": "7000001", "when": "after"})
+	if out["ok"] != true {
+		t.Fatal(out)
+	}
+	photoOn := func(file string) color.NRGBA {
+		res := s.get("/graphics/file?folder=" + strings.ReplaceAll(out["folder"].(string), " ", "%20") + "&file=" + file)
+		im, err := png.Decode(bytes.NewReader(res.body))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return color.NRGBAModel.Convert(im.At(820, 410)).(color.NRGBA)
+	}
+	if got := photoOn("02-top-scorer.png"); got != green {
+		t.Errorf("the top scorer's photo isn't the one under his ID: %v", got)
+	}
+	if got := photoOn("03-best-bowling.png"); got != blue {
+		t.Errorf("the bowler's photo by ID alone: %v", got)
+	}
+}

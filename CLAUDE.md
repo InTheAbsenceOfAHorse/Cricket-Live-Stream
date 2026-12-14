@@ -435,6 +435,18 @@ problem + what to do + pause) or print and `console.Pause()`.
   outright (so do `/break/start` and `/break/end`, the break show). Any *new* endpoint the
   overlay calls needs the same carve-out, or it silently
   401/403s the moment `club_password` is set, with nothing but a console warning to show for it.
+- **A player's photo and sponsor are filed under their PlayCricket ID** (`clubplayers.go`): the
+  club's list (`sites/<club>/players`, `member_id` = the scorecards' `player_id`/`batsman_id`) is
+  kept in `club_players.json` (git-ignored: real names, children's too) for `home_club_id` only.
+  `whoIs(name, num)` is the one way from a scorebar name to a player: roster shirt number, then
+  today's XIs (`todaysPlayers`, never fetches on the request: it starts one in the background),
+  then the club's list (a bare surname only while today's teams aren't known; `pickPlayer` never
+  guesses between two). `/headshot`, `/player-sponsor` and `/player/stats` (`by_id`, from
+  `seasonBatByID`) ask it first and fall back to the old name rules, so name-named files still
+  work; the match graphics use the scorecard's IDs (`Card.PlayerID`). An upload named after a
+  player who can only be one club member is saved as `<id>.<ext>`; `/players/link` renames the
+  old ones. One man can still have two IDs (see `careerMerge`): the ID on today's team sheet
+  is the one used, and his name-named files still find him.
 - **Two players sharing a surname silently suppress season-stat matching, by design.** PCS Pro
   only reports a bare surname, so if it's ambiguous (e.g. brothers), the surname-only stats
   lookup is deliberately withheld rather than risk crediting the wrong player. The fix is data,

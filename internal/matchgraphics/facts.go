@@ -33,6 +33,10 @@ type Card struct {
 	Data   map[string]string `json:"data"`
 	Player string            `json:"player,omitempty"` // whose photo and sponsor; "" for a team card
 	Ours   bool              `json:"ours,omitempty"`   // the player is one of ours (only ours get a sponsor)
+
+	// PlayerID is Player's PlayCricket ID from the scorecard: a photo or sponsor saved under
+	// it is theirs whatever the spelling, and tells two of a family apart.
+	PlayerID string `json:"player_id,omitempty"`
 }
 
 // Match is what the cards are made from, read once from the scorecard.
@@ -368,7 +372,7 @@ func (m *Match) After() []Card {
 		}
 		d := batData(top)
 		cards = append(cards, Card{Kind: "top_scorer", File: "02-top-scorer", Data: m.with(d),
-			Player: d["name"], Ours: true, Title: "Top scorer: " + d["name"] + " " + d["runs"]})
+			Player: d["name"], PlayerID: str(top.M["batsman_id"]), Ours: true, Title: "Top scorer: " + d["name"] + " " + d["runs"]})
 	}
 	if len(bowls) > 0 {
 		best := bowls[0]
@@ -381,13 +385,14 @@ func (m *Match) After() []Card {
 		if num(best["wickets"]) > 0 {
 			d := bowlData(best)
 			cards = append(cards, Card{Kind: "best_bowling", File: "03-best-bowling", Data: m.with(d),
-				Player: d["name"], Ours: true, Title: "Best bowling: " + d["name"] + " " + d["figures"]})
+				Player: d["name"], PlayerID: str(best["bowler_id"]), Ours: true, Title: "Best bowling: " + d["name"] + " " + d["figures"]})
 		}
 	}
 
 	// Our fielders: catches (a caught and bowled is the bowler's catch), stumpings, run outs.
 	type dis struct{ kind, batter string }
 	field := map[string][]dis{}
+	fieldID := map[string]string{}
 	var order []string
 	for _, in := range m.oppInn {
 		for _, b := range list(in, "bat") {
@@ -399,6 +404,11 @@ func (m *Match) After() []Card {
 			}
 			if _, ok := field[f]; !ok {
 				order = append(order, f)
+			}
+			if id := str(b["fielder_id"]); id != "" {
+				fieldID[f] = id
+			} else if fieldID[f] == "" && f == str(b["bowler_name"]) {
+				fieldID[f] = str(b["bowler_id"]) // a caught and bowled may name only the bowler
 			}
 			field[f] = append(field[f], dis{kind, str(b["batsman_name"])})
 		}
@@ -434,7 +444,7 @@ func (m *Match) After() []Card {
 			"what": label, "what_full": strings.Join(what, ", "), "dismissed": strings.Join(batters, ", "),
 			"dismissed_lines": strings.Join(batters, "\n")}
 		cards = append(cards, Card{Kind: "fielding", File: fmt.Sprintf("04-fielding-%d", n), Data: m.with(d),
-			Player: f, Ours: true, Title: "In the field: " + f + ", " + strings.Join(what, ", ")})
+			Player: f, PlayerID: fieldID[f], Ours: true, Title: "In the field: " + f + ", " + strings.Join(what, ", ")})
 	}
 
 	// Milestones: our fifties and hundreds, and five-fors. (A hat-trick needs the ball by
@@ -458,7 +468,7 @@ func (m *Match) After() []Card {
 		d := batData(b)
 		d["milestone"], d["figure"] = ms, d["runs"]
 		cards = append(cards, Card{Kind: "milestone", File: fmt.Sprintf("05-milestone-%d", k), Data: m.with(d),
-			Player: d["name"], Ours: true, Title: ms + ": " + d["name"] + " " + d["runs"]})
+			Player: d["name"], PlayerID: str(b.M["batsman_id"]), Ours: true, Title: ms + ": " + d["name"] + " " + d["runs"]})
 	}
 	for _, b := range bowls {
 		w := num(b["wickets"])
@@ -470,7 +480,7 @@ func (m *Match) After() []Card {
 		d["milestone"] = map[int]string{5: "Five-for", 6: "Six-for", 7: "Seven-for", 8: "Eight-for", 9: "Nine-for", 10: "All ten"}[min(w, 10)]
 		d["figure"] = d["figures"]
 		cards = append(cards, Card{Kind: "milestone", File: fmt.Sprintf("05-milestone-%d", k), Data: m.with(d),
-			Player: d["name"], Ours: true, Title: d["milestone"] + ": " + d["name"] + " " + d["figures"]})
+			Player: d["name"], PlayerID: str(b["bowler_id"]), Ours: true, Title: d["milestone"] + ": " + d["name"] + " " + d["figures"]})
 	}
 	return cards
 }

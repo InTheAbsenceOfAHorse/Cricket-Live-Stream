@@ -326,6 +326,13 @@ func pcCameras(st M) CheckResult {
 // pcSurnames: two players sharing a surname. The scorer's feed only gives surnames, so
 // season stats are withheld for both unless the roster's shirt numbers tell them apart.
 func pcSurnames(st M) CheckResult {
+	// With today's teams on PlayCricket, whoIs tells the rest apart by them: only two
+	// sharing a surname in this match can still be mixed up from a bare surname.
+	if trim(gs(st, "playcricket_api_key", "")) != "" && trim(gs(st, "pc_match_id", "")) != "" {
+		if r := todaysSurnames(st, TodaysLineups()); r != nil {
+			return *r
+		}
+	}
 	seasonStatsMu.Lock()
 	lookup := gm(seasonStats, "lookup")
 	seasonStatsMu.Unlock()
@@ -386,7 +393,64 @@ func pcSurnames(st M) CheckResult {
 	}
 	return chk("warn", "Players sharing a surname: "+strings.Join(shown, "; ")+more+".",
 		"Their season stats won't show on player cards until each is in the Squad "+
-			"Roster (Setup) with a shirt number. Only matters for your own players.")
+			"Roster (Setup) with a shirt number, or today's teams are on PlayCricket (then "+
+			"only two in the same match need it). Only matters for your own players.")
+}
+
+// todaysSurnames is the surname check against today's two teams, or nil when they aren't
+// on PlayCricket yet.
+func todaysSurnames(st M, lineups M) *CheckResult {
+	bySurname := map[string][]string{}
+	var order []string
+	n := 0
+	for _, side := range []string{"home", "away"} {
+		for _, x := range gl(gm(lineups, side), "players") {
+			p, ok := x.(M)
+			if !ok {
+				continue
+			}
+			name := trim(gs(p, "name", ""))
+			sur := nameKeys(name).surname
+			if sur == "" {
+				continue
+			}
+			n++
+			if bySurname[sur] == nil {
+				order = append(order, sur)
+			}
+			bySurname[sur] = append(bySurname[sur], name)
+		}
+	}
+	if n == 0 {
+		return nil
+	}
+	rostered := map[string]bool{}
+	for _, v := range gm(st, "roster") {
+		rostered[strings.ToLower(trim(pyval.Str(v)))] = true
+	}
+	var clashes []string
+	for _, sur := range order {
+		ns := uniqueStrings(bySurname[sur])
+		if len(ns) < 2 {
+			continue
+		}
+		all := true
+		for _, nm := range ns {
+			all = all && rostered[strings.ToLower(nm)]
+		}
+		if !all {
+			sort.Strings(ns)
+			clashes = append(clashes, strings.Join(ns, ", "))
+		}
+	}
+	if len(clashes) == 0 {
+		r := chk("ok", "No surname clashes in today's teams: PlayCricket's team sheets tell everyone apart.", "")
+		return &r
+	}
+	r := chk("warn", "Sharing a surname in today's match: "+strings.Join(clashes, "; ")+".",
+		"The scorebar may show only the surname, so add them to the Squad Roster (Setup) with "+
+			"shirt numbers. Everyone else is told apart by today's teams on PlayCricket.")
+	return &r
 }
 
 func pcFixture(st M) CheckResult {

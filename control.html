@@ -1465,8 +1465,11 @@
   </div>
   <div class="card">
     <h2>Player photos</h2>
-    <p class="hint">Shown on the player card when a batter comes in. Name each photo after the
-      player ("John Walker"), or by shirt number if the squad roster (Setup tab) has them.</p>
+    <p class="hint">Shown on the player card when a batter comes in, on highlight cards and on the
+      match graphics. Get your players from PlayCricket and add each one's photo from the list: it's
+      saved under their PlayCricket ID, so it's theirs however the scorer spells them, and brothers
+      never get each other's. Photos chosen in bulk and named after a player ("John Walker") are
+      matched to them too.</p>
     <div id="pics-headshots-squad"></div>
     <div class="pic-grid" id="pics-headshots-grid"></div>
     <div id="pics-headshots-pending"></div>
@@ -1476,8 +1479,8 @@
   <div class="card">
     <h2>Player sponsors</h2>
     <p class="hint">A player's own sponsor, shown in the corner when they come in to bat, come on to
-      bowl, or take part in a wicket in the field (Player sponsors, in Graphics &amp; sponsors). Name each
-      logo after the player ("John Walker"), or by shirt number, the same as their photo.</p>
+      bowl, or take part in a wicket in the field (Player sponsors, in Graphics &amp; sponsors). Add each
+      from the list of your players, the same as their photo.</p>
     <div id="pics-player_sponsors-squad"></div>
     <div class="pic-grid" id="pics-player_sponsors-grid"></div>
     <div id="pics-player_sponsors-pending"></div>
@@ -1566,7 +1569,7 @@ function renderPictures(kind) {
     var box = document.createElement('div');
     box.className = 'pic' + ((it.who || (kind === 'sponsors' && it.name === d.current)) ? ' mark' : '');
     var img = document.createElement('img'); img.src = picURL(kind, it); img.alt = it.name; img.loading = 'lazy';
-    var nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = it.name;
+    var nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = it.player || it.name;
     box.appendChild(img);
     if (kind === 'badges') addBadgeLook(box, it);
     box.appendChild(nm);
@@ -1576,7 +1579,7 @@ function renderPictures(kind) {
     var acts = document.createElement('div'); acts.className = 'acts';
     function act(label, fn) { var b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = function () { fn(b); }; acts.appendChild(b); return b; }
     if (kind === 'sponsors' && it.name !== d.current) act('Use as match sponsor', function () { useSponsor(it.name); });
-    if (kind !== 'sponsors') act('Rename', function () { startRename(kind, it, box, nm); });
+    if (kind !== 'sponsors' && !it.player) act('Rename', function () { startRename(kind, it, box, nm); });
     act('Remove', function (b) {
       if (!b.classList.contains('sure')) {   // a second press to remove, without a pop-up
         b.classList.add('sure'); b.textContent = 'Sure?';
@@ -1748,6 +1751,8 @@ function renderSquad(d, kind) {
   var what = kind === 'player_sponsors' ? 'sponsor' : 'photo';
   var box = document.getElementById('pics-' + kind + '-squad');
   box.textContent = '';
+  renderClubPlayers(d, kind, what, box);
+  if ((d.players || []).length) return;   // the club's list replaces the roster's
   var squad = d.squad || [];
   if (!squad.length) return;
   var missing = squad.filter(function (p) { return !p.has; }).length;
@@ -1777,6 +1782,100 @@ function renderSquad(d, kind) {
     list.appendChild(row);
   });
   box.appendChild(list);
+}
+
+// The club's players from PlayCricket (POST /players/fetch), each with their photo or
+// sponsor, saved under their PlayCricket ID. A search, and "only missing", for 100+ names.
+var PICQ = {};
+function renderClubPlayers(d, kind, what, box) {
+  var players = d.players || [];
+  var bar = document.createElement('div'); bar.className = 'pic-row';
+  var get = document.createElement('button'); get.type = 'button';
+  get.textContent = players.length ? 'Update players from PlayCricket' : 'Get our players from PlayCricket';
+  get.onclick = async function () {
+    get.disabled = true; get.textContent = 'Asking PlayCricket…';
+    try {
+      var r = await apiFetch('/players/fetch', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'});
+      var j = await r.json();
+      if (!j.ok) throw new Error(j.error || 'PlayCricket did not answer');
+      picMsg(kind, j.players + ' players from PlayCricket.');
+    } catch (e) { picMsg(kind, e.message, true); }
+    loadPictures('headshots'); loadPictures('player_sponsors');
+  };
+  bar.appendChild(get);
+  var byName = players.filter(function (p) { return p.by === 'name'; }).length;
+  if (byName) {
+    var link = document.createElement('button'); link.type = 'button';
+    link.textContent = 'Link ' + byName + ' named after players';
+    link.title = 'Renames each ' + what + ' saved under a player\'s name to their PlayCricket ID';
+    link.onclick = async function () {
+      link.disabled = true;
+      try {
+        var r = await apiFetch('/players/link', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({kind: kp(kind)})});
+        var j = await r.json();
+        if (!j.ok) throw new Error(j.error || 'Could not link them');
+        picMsg(kind, j.linked + ' linked to their players' + (j.left.length ? '; not matched: ' + j.left.join(', ') + '.' : '.'));
+      } catch (e) { picMsg(kind, e.message, true); }
+      loadPictures(kind);
+    };
+    bar.appendChild(link);
+  }
+  if (!players.length) {
+    var h0 = document.createElement('span'); h0.className = 'hint'; h0.style.margin = '0';
+    h0.textContent = 'Your club\'s players and their PlayCricket IDs (needs the API key and club ID in Setup).';
+    bar.appendChild(h0);
+    box.appendChild(bar);
+    return;
+  }
+  box.appendChild(bar);
+  var q = PICQ[kind] = PICQ[kind] || {text: '', missing: false};
+  var missing = players.filter(function (p) { return !p.has; }).length;
+  var h = document.createElement('div'); h.className = 'hint';
+  h.textContent = players.length + ' players from PlayCricket' + (d.players_fetched ? ' (' + d.players_fetched + ')' : '') + ': ' +
+    (missing ? missing + ' without a ' + what + '.' : 'every one has a ' + what + '.');
+  box.appendChild(h);
+  var tools = document.createElement('div'); tools.className = 'pic-row';
+  var find = document.createElement('input'); find.type = 'search'; find.placeholder = 'Find a player'; find.value = q.text;
+  find.style.flex = '1'; find.style.minWidth = '0';
+  var only = document.createElement('label');
+  only.style.cssText = 'font-size:12px;display:flex;align-items:center;gap:6px;white-space:nowrap;margin:0;';
+  var cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = q.missing; cb.style.cssText = 'width:auto;margin:0;';
+  only.appendChild(cb); only.appendChild(document.createTextNode(' Only those without a ' + what));
+  tools.appendChild(find); tools.appendChild(only); box.appendChild(tools);
+  var list = document.createElement('div'); list.className = 'pic-squad';
+  box.appendChild(list);
+  function draw() {
+    list.textContent = '';
+    var t = q.text.trim().toLowerCase();
+    players.filter(function (p) {
+      return (!t || p.name.toLowerCase().indexOf(t) >= 0) && (!q.missing || !p.has);
+    }).forEach(function (p) {
+      var row = document.createElement('div');
+      var n = document.createElement('span'); n.textContent = p.name; row.appendChild(n);
+      var right = document.createElement('span');
+      if (p.has) {
+        var ok = document.createElement('span'); ok.className = 'pic-has';
+        ok.textContent = '✓ ' + what + (p.by === 'name' ? ' (by name)' : '');
+        right.appendChild(ok); right.appendChild(document.createTextNode(' '));
+      }
+      var b = document.createElement('button'); b.type = 'button'; b.textContent = (p.has ? 'Change' : 'Add ' + what) + '…';
+      var f = document.createElement('input'); f.type = 'file'; f.accept = 'image/png,image/jpeg,image/webp'; f.hidden = true;
+      b.onclick = function () { f.click(); };
+      f.onchange = async function () {
+        var file = f.files && f.files[0]; f.value = '';
+        if (!file) return;
+        try { await uploadPicture(kind, file, p.id); picMsg(kind, (what === 'photo' ? 'Photo' : 'Sponsor') + ' saved for ' + p.name + '.'); }
+        catch (e) { picMsg(kind, e.message, true); }
+        loadPictures(kind);
+      };
+      right.appendChild(b); right.appendChild(f); row.appendChild(right);
+      list.appendChild(row);
+    });
+    if (!list.childNodes.length) { var none = document.createElement('div'); none.textContent = 'Nobody matches.'; list.appendChild(none); }
+  }
+  find.oninput = function () { q.text = find.value; draw(); };
+  cb.onchange = function () { q.missing = cb.checked; draw(); };
+  draw();
 }
 
 // Photos chosen in bulk: a name for each (from its file name), then Save all.
@@ -2334,7 +2433,7 @@ async function useSponsor(id) {
   <div class="card">
     <h2>Squad roster</h2>
     <label>Squad Roster — tells brothers apart</label>
-    <p class="hint" style="margin-bottom:8px;">One player per line as <b>number = Full Name</b> (e.g. <code>21 = Peter Smith</code>). The shirt number is unique per player, so this resolves same-surname brothers to the right stats and photo even when the scorebar shows only the surname. Add photos in the <b>Pictures</b> tab, which lists who in the squad still needs one. Enter it once per season.</p>
+    <p class="hint" style="margin-bottom:8px;">With today's teams entered on PlayCricket, the app tells players with the same surname apart by their PlayCricket IDs, so this is only needed when two of them play in the <b>same match</b> and the scorebar shows only the surname (the pre-match check names them). One player per line as <b>number = Full Name</b> (e.g. <code>21 = Peter Smith</code>), with the shirt number the scorer uses. Add photos in the <b>Pictures</b> tab.</p>
     <textarea id="roster-text" rows="8" placeholder="21 = Peter Smith&#10;7 = James Smith&#10;14 = Michael Smith&#10;9 = Karl Jones&#10;23 = Jamie Jones" style="width:100%;background:var(--surface-2);border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:var(--text);padding:10px;font-size:13px;font-family:monospace;box-sizing:border-box;resize:vertical;"></textarea>
     <button class="btn btn-test" onclick="saveRoster()" style="margin-top:8px;width:100%;">Save roster</button>
     <span id="roster-status" style="margin-left:10px;font-size:12px;"></span>

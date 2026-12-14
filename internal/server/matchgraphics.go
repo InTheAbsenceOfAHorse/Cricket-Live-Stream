@@ -172,10 +172,10 @@ func renderGraphic(s matchgraphics.Store, t matchgraphics.Template, c matchgraph
 
 // playerPictureFile is a player's photo or sponsor's logo in dir, found by the same rules
 // as the scorebar's (matchHeadshot): a full name, initial and surname, or a surname only
-// one file has.
-func playerPictureFile(dir, name string) string {
+// one file has. A file named by the player's PlayCricket ID (from the scorecard) comes first.
+func playerPictureFile(dir, name, id string) string {
 	entries, err := os.ReadDir(dir)
-	if err != nil || strings.TrimSpace(name) == "" {
+	if err != nil || (strings.TrimSpace(name) == "" && id == "") {
 		return ""
 	}
 	var files []string
@@ -188,6 +188,12 @@ func playerPictureFile(dir, name string) string {
 		}
 	}
 	sort.Strings(files)
+	if f := pictureByID(files, id); f != "" {
+		return filepath.Join(dir, f)
+	}
+	if strings.TrimSpace(name) == "" {
+		return ""
+	}
 	resolved, byNum := resolvePlayer(name, "")
 	if f := matchHeadshot(files, resolved, "", byNum); f != "" {
 		return filepath.Join(dir, f)
@@ -294,10 +300,10 @@ func makeMatchGraphics(d M) (M, int) {
 		}
 		pics := map[string]image.Image{"our_badge": ourBadge, "opp_badge": oppBadge}
 		if c.Player != "" && c.Ours {
-			if p := playerPictureFile(headshotsFolder(st), c.Player); p != "" {
+			if p := playerPictureFile(headshotsFolder(st), c.Player, c.PlayerID); p != "" {
 				pics["photo"] = matchgraphics.DecodeImage(p)
 			}
-			if p := playerPictureFile(playerSponsorsFolder(st), c.Player); p != "" {
+			if p := playerPictureFile(playerSponsorsFolder(st), c.Player, c.PlayerID); p != "" {
 				pics["sponsor"] = matchgraphics.DecodeImage(p)
 			}
 		}

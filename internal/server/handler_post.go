@@ -436,6 +436,27 @@ func (c *ctx) doPOST() {
 		}
 		c.json(M{"ok": true})
 
+	case path == "/players/fetch":
+		// The club's players and their PlayCricket IDs, for photos and player sponsors.
+		n, err := FetchClubPlayers()
+		if err != nil {
+			c.json(M{"ok": false, "error": capitalise(err.Error())}, 200)
+			return
+		}
+		c.json(M{"ok": true, "players": n})
+
+	case path == "/players/link":
+		// Photos (or sponsors) saved under a player's name, renamed to the player's ID.
+		n, left, err := LinkPlayerPictures(str(jsonObject(body), "kind", ""))
+		if err != nil {
+			c.json(M{"ok": false, "error": capitalise(err.Error())}, 400)
+			return
+		}
+		if left == nil {
+			left = []string{}
+		}
+		c.json(M{"ok": true, "linked": n, "left": left})
+
 	case path == "/library/rename":
 		d := jsonObject(body)
 		file, err := LibraryRename(str(d, "kind", ""), str(d, "file", ""), str(d, "name", ""))

@@ -156,6 +156,8 @@ var routes = []route{
 	{"POST", "/highlights", false, accSession},
 	{"POST", "/library/delete", false, accSession},
 	{"POST", "/library/rename", false, accSession},
+	{"POST", "/players/fetch", false, accSession},
+	{"POST", "/players/link", false, accSession},
 	{"POST", "/library/upload", false, accSession},
 	{"POST", "/graphics/upload", false, accSession},
 	{"POST", "/graphics/save", false, accSession},

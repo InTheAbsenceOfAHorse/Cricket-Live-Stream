@@ -162,6 +162,34 @@ func LibraryList(kind string) (M, error) {
 		}
 		sort.Slice(squad, func(i, j int) bool { return gs(squad[i], "name", "") < gs(squad[j], "name", "") })
 		out["squad"] = squad
+		// The club's players from PlayCricket, and whether each has one: saved under their
+		// ID, or under a name that can only be them (the Link button renames those).
+		out["players_stale"] = clubPlayersStale()
+		if players := ClubPlayers(); len(players) > 0 {
+			names := map[string]string{}
+			list := []M{}
+			for _, p := range players {
+				names[p.ID] = p.Name
+				by := ""
+				if pictureByID(files, p.ID) != "" {
+					by = "id"
+				} else if f := matchHeadshot(files, p.Name, "", false); f != "" {
+					if stem, _, _ := hasExt(f, k.exts); !isDigits(stem) {
+						if q, ok := pickPlayer(players, stem, false); ok && q.ID == p.ID {
+							by = "name"
+						}
+					}
+				}
+				list = append(list, M{"id": p.ID, "name": p.Name, "has": by != "", "by": by})
+			}
+			out["players"] = list
+			out["players_fetched"] = clubPlayersRead().Fetched
+			for _, it := range items {
+				if n := names[gs(it, "name", "")]; n != "" {
+					it["player"] = n
+				}
+			}
+		}
 	case "sponsors":
 		out["current"] = trim(gs(st, "sponsor_id", ""))
 	}
@@ -184,6 +212,13 @@ func LibrarySave(kind, name string, data []byte) (string, error) {
 		return "", fmt.Errorf("a %s can't be a %s — use PNG, JPEG or WebP", k.label, strings.ToUpper(ext))
 	}
 	stem := libraryName(name)
+	if kind == "headshots" || kind == "player_sponsors" {
+		// A club player's picture is saved under their PlayCricket ID, so it follows them
+		// whatever the scorer calls them.
+		if id := playerIDForUpload(stem); id != "" {
+			stem = id
+		}
+	}
 	if kind == "sponsors" && stem == "" {
 		ok, id := saveSponsorLogo(data)
 		if !ok {

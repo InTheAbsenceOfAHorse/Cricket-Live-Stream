@@ -1691,7 +1691,17 @@ func (c *ctx) playerPicture(skip int, hdir string) {
 		}
 	}
 	sort.Strings(files)
-	if f := matchHeadshot(files, resolved, num, byNum); f != "" {
+	// By PlayCricket ID first (whoIs: today's teams, then the club's list), then by name:
+	// the full name whoIs found finds a file named "Milo Nicholls" for "NICHOLLS".
+	id, full := whoIs(name, num)
+	f := pictureByID(files, id)
+	if f == "" {
+		f = matchHeadshot(files, full, num, byNum)
+	}
+	if f == "" && full != resolved {
+		f = matchHeadshot(files, resolved, num, byNum)
+	}
+	if f != "" {
 		ext := strings.ToLower(f[strings.LastIndex(f, ".")+1:])
 		c.file(filepath.Join(hdir, f), mimes[ext], false)
 		return
@@ -1760,6 +1770,10 @@ func (c *ctx) playerStats() {
 	name, num := c.q("name"), c.q("num")
 	// One method for both sides: number→roster if the surname matches, else surname.
 	lookupBy, _ := resolvePlayer(name, num)
+	pid, full := whoIs(name, num)
+	if pid != "" {
+		lookupBy = full // PlayCricket's own spelling: today's "NICHOLLS" is Milo
+	}
 	ss := seasonStatsCopy()
 	// Diagnostic: /player/stats?name=PENBERTHY&debug=1 shows why a name did or didn't match
 	if c.query.Get("debug") != "" {
@@ -1779,7 +1793,8 @@ func (c *ctx) playerStats() {
 			note = "more than one player shares this surname, so the surname-only match is " +
 				"suppressed — add them to the roster with shirt numbers"
 		}
-		c.json(M{"query": name, "shirt_num": num, "resolved": lookupBy,
+		c.json(M{"query": name, "shirt_num": num, "resolved": lookupBy, "playcricket_id": pid,
+			"by_id":    pid != "" && len(gm(gm(ss, "by_id"), pid)) > 0,
 			"keys":     M{"full": k.full, "initsur": k.initsur, "surname": k.surname},
 			"full_hit": fullHit, "initsur_hit": initHit, "surname_hit": surHit,
 			"players_with_this_surname": same, "built": ss["built"], "note": note})
@@ -1798,7 +1813,14 @@ func (c *ctx) playerStats() {
 		return
 	}
 	out := M{"ready": true}
-	if rec := lookupSeasonStats(lookupBy); rec != nil {
+	// The player's own record by his PlayCricket ID, whatever he's called; else by name.
+	var rec M
+	if r := gm(gm(ss, "by_id"), pid); pid != "" && len(r) > 0 {
+		rec = M{"avg": gs(r, "avg", "—"), "hs": gs(r, "hs", "—"), "inn": gs(r, "inn", "—")}
+	} else {
+		rec = lookupSeasonStats(lookupBy)
+	}
+	if rec != nil {
 		for k, v := range rec {
 			out[k] = v
 		}
@@ -1853,6 +1875,14 @@ func (c *ctx) matchFetch() {
 		// A club with no badge yet gets the one from PlayCricket's match page (badgefetch.go).
 		fetchTodaysBadges(pyval.Str(orNil(result["match_id"])), pyval.Str(orNil(result["home_club_id"])),
 			pyval.Str(orNil(result["away_club_id"])), gs(s, "home_team", ""), pyval.Str(orNil(opp)))
+		// And the club's players (IDs for photos and sponsors) once a week.
+		if clubPlayersStale() {
+			safeGo("club players", func() {
+				if _, err := FetchClubPlayers(); err != nil {
+					say("  Club players: %v", err)
+				}
+			})
+		}
 	}
 	_, failed := result["error"]
 	c.json(M{"ok": !failed, "result": result})
