@@ -169,3 +169,51 @@ func TestMatchGraphicsNeedTheKey(t *testing.T) {
 		t.Error("a refused upload left a template")
 	}
 }
+
+// A player graphic carries the player's photo (Pictures → Player photos) and their
+// sponsor (Player sponsors), found by the name PlayCricket gives.
+func TestMatchGraphicsCarryThePlayersPhotoAndSponsor(t *testing.T) {
+	s := newTestServer(t, "")
+	setState(t, M{"playcricket_api_key": "KEY", "home_club_id": "100"})
+	var asked string
+	stubMatchDetail(t, graphicsMatch(false), &asked)
+	st := LoadState()
+	magenta, cyan := color.NRGBA{255, 0, 255, 255}, color.NRGBA{0, 255, 255, 255}
+	for dir, c := range map[string]color.NRGBA{headshotsFolder(st): magenta, playerSponsorsFolder(st): cyan} {
+		os.MkdirAll(dir, 0o755)
+		os.WriteFile(filepath.Join(dir, "Jo Smith.png"), pngOf(t, 200, 200, c), 0o644)
+	}
+	_, out := s.postJSON("/graphics/make", M{"match": "7000001", "when": "after"})
+	if out["ok"] != true {
+		t.Fatal(out)
+	}
+	res := s.get("/graphics/file?folder=" + strings.ReplaceAll(out["folder"].(string), " ", "%20") + "&file=02-top-scorer.png")
+	im, err := png.Decode(bytes.NewReader(res.body))
+	if err != nil {
+		t.Fatal(err)
+	}
+	at := func(x, y int) color.NRGBA { return color.NRGBAModel.Convert(im.At(x, y)).(color.NRGBA) }
+	// The built-in layout: the photo in a circle top right, the sponsor bottom right.
+	if got := at(820, 410); got != magenta {
+		t.Errorf("no photo on the top scorer's graphic: %v", got)
+	}
+	if got := at(870, 1080); got != cyan {
+		t.Errorf("no sponsor on the top scorer's graphic: %v", got)
+	}
+	// The best bowler has neither: the boxes stay empty rather than show someone else's.
+	res = s.get("/graphics/file?folder=" + strings.ReplaceAll(out["folder"].(string), " ", "%20") + "&file=03-best-bowling.png")
+	im, _ = png.Decode(bytes.NewReader(res.body))
+	if got := at(820, 410); got == magenta {
+		t.Error("the top scorer's photo on the bowler's graphic")
+	}
+}
+
+func TestMatchGraphicsBackgroundColour(t *testing.T) {
+	s := newTestServer(t, "")
+	if st, out := s.postJSON("/graphics/save", M{"kind": "fixture", "boxes": []any{}, "colour": "#225533"}); st != 200 || out["template"].(M)["colour"] != "#225533" {
+		t.Fatalf("%d %v", st, out)
+	}
+	if st, _ := s.postJSON("/graphics/save", M{"kind": "fixture", "boxes": []any{}, "colour": "red; x"}); st != 400 {
+		t.Errorf("a bad colour was saved: %d", st)
+	}
+}

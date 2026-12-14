@@ -23,6 +23,8 @@ import (
 	"cricketstream/internal/matchgraphics"
 )
 
+var hexColourOK = regexp.MustCompile(`^#[0-9a-fA-F]{6}$`)
+
 // GraphicsUploadMaxBytes: a Canva PNG at 4K is a few MB; a font well under one.
 const GraphicsUploadMaxBytes = 25 << 20
 
@@ -65,6 +67,12 @@ func graphicsSave(d M) (M, int) {
 		return M{"ok": false, "error": err.Error()}, 400
 	}
 	t.Boxes = boxes
+	if v, ok := d["colour"].(string); ok {
+		if v = trim(v); v != "" && !hexColourOK.MatchString(v) {
+			return M{"ok": false, "error": "a colour is #rrggbb"}, 400
+		}
+		t.Colour = trim(v)
+	}
 	if err := s.Save(t); err != nil {
 		return M{"ok": false, "error": err.Error()}, 500
 	}
@@ -139,6 +147,9 @@ func graphicsPreview(d M) ([]byte, M, int) {
 		if t.Boxes, err = boxesFrom(v, t); err != nil {
 			return nil, M{"ok": false, "error": err.Error()}, 400
 		}
+	}
+	if v, ok := d["colour"].(string); ok && (v == "" || hexColourOK.MatchString(trim(v))) {
+		t.Colour = trim(v)
 	}
 	ph := placeholderPicture()
 	pics := map[string]image.Image{"photo": ph, "sponsor": ph, "our_badge": ph, "opp_badge": ph}

@@ -111,7 +111,7 @@ func Fill(text string, data map[string]string) string {
 }
 
 // Render draws a card on its template. bg is the template's background (nil = the plain
-// built-in one in colour); pictures are the card's photo, sponsor and badges (any may be
+// built-in one, in the template's colour, or colour, the club's, if it has none); pictures are the card's photo, sponsor and badges (any may be
 // missing: that box is left empty).
 func (s Store) Render(t Template, bg image.Image, colour string, c Card, pictures map[string]image.Image) *image.NRGBA {
 	w, h := t.Width, t.Height
@@ -122,6 +122,9 @@ func (s Store) Render(t Template, bg image.Image, colour string, c Card, picture
 	if bg != nil {
 		xdraw.CatmullRom.Scale(dst, dst.Bounds(), bg, bg.Bounds(), draw.Src, nil)
 	} else {
+		if t.Colour != "" {
+			colour = t.Colour // the template's own choice beats the club's colour
+		}
 		plainBackground(dst, ParseColour(colour))
 	}
 	for _, b := range t.Boxes {

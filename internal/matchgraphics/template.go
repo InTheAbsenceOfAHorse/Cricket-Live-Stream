@@ -143,6 +143,7 @@ type Box struct {
 type Template struct {
 	Kind       string `json:"kind"`
 	Background string `json:"background,omitempty"` // file name in the kind's folder; "" = plain
+	Colour     string `json:"colour,omitempty"`     // the plain background's colour ("" = the club's)
 	Width      int    `json:"width"`
 	Height     int    `json:"height"`
 	Boxes      []Box  `json:"boxes"`

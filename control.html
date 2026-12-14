@@ -1315,6 +1315,10 @@
           <button type="button" class="btn btn-test" onclick="mgPreview()">Preview</button>
           <button type="button" class="btn" style="background:var(--accent-strong);" onclick="mgSave()">Save</button>
           <button type="button" class="btn btn-test" onclick="mgClose()">Close</button>
+          <span id="mg-bgcol" style="display:none;align-items:center;gap:6px;font-size:12px;color:var(--muted);">
+            Background colour <input type="color" id="mg-bgcol-in" oninput="mgSetColour(this.value)">
+            <button type="button" class="btn btn-test" onclick="mgSetColour('')">Club colour</button>
+          </span>
           <span id="mg-ed-msg" class="hint" style="flex:1 1 100%;margin:0;"></span>
         </div>
         <div class="mg-ed-body">
@@ -1932,6 +1936,9 @@ async function mgOpen(kind) {
   document.getElementById('mg-preview').style.display = 'none';
   mgMsg('mg-ed-msg', 'Drag a box to move it, its corner to size it. Words shrink to fit their box.');
   if (k.has_background) MGED.bg = await mgBlobURL('/graphics/background?kind=' + encodeURIComponent(kind) + '&t=' + Date.now());
+  // The plain background's colour: only for a graphic with no design of its own.
+  document.getElementById('mg-bgcol').style.display = k.has_background ? 'none' : 'inline-flex';
+  document.getElementById('mg-bgcol-in').value = MGED.t.colour || MG.colour || '#1a3a5c';
   mgDraw();
   document.getElementById('mg-editor').scrollIntoView({behavior: 'smooth', block: 'start'});
 }
@@ -1943,7 +1950,7 @@ function mgDraw() {
   MGED.scale = width / t.width;
   stage.style.width = width + 'px';
   stage.style.height = Math.round(t.height * MGED.scale) + 'px';
-  stage.style.background = MGED.bg ? '#000' : 'linear-gradient(180deg, ' + (MG.colour || '#1a3a5c') + ', #070d16)';
+  stage.style.background = MGED.bg ? '#000' : 'linear-gradient(180deg, ' + (MGED.t.colour || MG.colour || '#1a3a5c') + ', #070d16)';
   stage.textContent = '';
   if (MGED.bg) { var im = document.createElement('img'); im.src = MGED.bg; im.alt = ''; stage.appendChild(im); }
   var sample = mgSample(MGED.kind);
@@ -1997,6 +2004,11 @@ function mgDrag(ev, i, resize) {
   document.querySelectorAll('#mg-stage .mg-box').forEach(function (e, j) { e.classList.toggle('sel', j === i); });
   mgProps();
 }
+function mgSetColour(v) {
+  MGED.t.colour = v;
+  document.getElementById('mg-bgcol-in').value = v || MG.colour || '#1a3a5c';
+  mgDraw();
+}
 function mgAddBox(type) {
   var t = MGED.t;
   var b = type === 'image'
@@ -2013,7 +2025,7 @@ function mgProps() {
   var b = MGED.t.boxes[MGED.sel];
   if (!b) {
     var p = document.createElement('div'); p.className = 'hint';
-    p.textContent = 'Pick a box on the design to change it, or add words or a picture. Words use {fields}: the match\'s values go in their place.';
+    p.textContent = 'Pick a box on the design to change it, or add words or a picture. Each box of words has its own font, size and colour; words use {fields}: the match\'s values go in their place.';
     box.appendChild(p); return;
   }
   function field(label, input) {
@@ -2069,14 +2081,14 @@ function mgProps() {
 }
 async function mgPreview() {
   mgMsg('mg-ed-msg', 'Drawing it…');
-  var url = await mgBlobURL('/graphics/preview', {method: 'POST', body: JSON.stringify({kind: MGED.kind, boxes: MGED.t.boxes})});
+  var url = await mgBlobURL('/graphics/preview', {method: 'POST', body: JSON.stringify({kind: MGED.kind, boxes: MGED.t.boxes, colour: MGED.t.colour || ''})});
   var img = document.getElementById('mg-preview');
   if (!url) { mgMsg('mg-ed-msg', 'Could not draw the preview.', true); return; }
   img.src = url; img.style.display = '';
   mgMsg('mg-ed-msg', 'The preview uses made-up names and grey squares for pictures. Save to keep the layout.');
 }
 async function mgSave() {
-  var r = await apiFetch('/graphics/save', {method: 'POST', body: JSON.stringify({kind: MGED.kind, boxes: MGED.t.boxes})});
+  var r = await apiFetch('/graphics/save', {method: 'POST', body: JSON.stringify({kind: MGED.kind, boxes: MGED.t.boxes, colour: MGED.t.colour || ''})});
   var d = {}; try { d = await r.json(); } catch (e) {}
   mgMsg('mg-ed-msg', d.ok ? 'Saved. The next graphics made use this layout.' : (d.error || 'Could not save it.'), !d.ok);
   if (d.ok) { var k = MGED.kind; await loadGraphicsTemplates(); var kk = mgKind(k); if (kk && MGED) MGED.t.default = false; }

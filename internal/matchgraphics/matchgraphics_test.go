@@ -297,3 +297,16 @@ func TestEveryKindHasABuiltInLook(t *testing.T) {
 		}
 	}
 }
+
+// A template's own background colour beats the club's.
+func TestTheTemplatesColourBeatsTheClubs(t *testing.T) {
+	s := Store{Dir: t.TempDir()}
+	tp := DefaultTemplate("result")
+	tp.Boxes = nil
+	club := s.Render(tp, nil, "#ff0000", Card{}, nil).NRGBAAt(2, 2)
+	tp.Colour = "#00ff00"
+	own := s.Render(tp, nil, "#ff0000", Card{}, nil).NRGBAAt(2, 2)
+	if club.R <= club.G || own.G <= own.R {
+		t.Errorf("club colour %v, template colour %v", club, own)
+	}
+}
