@@ -30,6 +30,9 @@ var libraryKinds = map[string]libraryKind{
 	"headshots": {"player photo", headshotsFolder, []string{"png", "jpg", "jpeg", "webp"}},
 	"sponsors":  {"sponsor logo", func(M) string { return SponsorDir }, sponsorImageExts},
 	"photos":    {"match photo", func(M) string { return socialsRoot() }, []string{"jpg", "jpeg", "png", "webp"}},
+
+	// A player's own sponsor, named after the player like their photo.
+	"player_sponsors": {"player's sponsor logo", playerSponsorsFolder, []string{"png", "jpg", "jpeg", "webp"}},
 }
 
 var photoTeam = regexp.MustCompile(`^(youth|[1-9][0-9]?(st|nd|rd|th))$`)
@@ -144,9 +147,10 @@ func LibraryList(kind string) (M, error) {
 				it["who"] = "away"
 			}
 		}
-	case "headshots":
-		// The squad roster's players, and whether the scorebar would find a photo for
-		// each — by the same rules it uses (matchHeadshot), so the two never disagree.
+	case "headshots", "player_sponsors":
+		// The squad roster's players, and whether the scorebar would find a photo (or a
+		// sponsor's logo) for each — by the same rules it uses (matchHeadshot), so the two
+		// never disagree.
 		var squad []M
 		for num, v := range gm(st, "roster") {
 			name, _ := v.(string)

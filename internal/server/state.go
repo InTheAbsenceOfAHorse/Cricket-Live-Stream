@@ -137,9 +137,24 @@ func DefaultState() M {
 		"sponsor_name":              "",
 		"social_handle":             "", // shown on vertical social clips, e.g. @YourClubCC
 		"sponsor_id":                "",
-		"home_club_id":              "",
-		"ground_filter":             "",
-		"away_club_id":              "",
+
+		// The sponsor strap at the end of each over (overlay.html's sponsorSlots): the
+		// club's main sponsor and this match's sponsor (sponsor_name/sponsor_id above) on
+		// every strap, then one of the other club sponsors in turn for an adult game, or the
+		// youth sponsor for a youth game (junior_mode). The others are one per line,
+		// "Name | image ID" (clubSponsorLines). Image IDs are sponsors/ files, as sponsor_id.
+		"club_sponsor_name":   "",
+		"club_sponsor_id":     "",
+		"club_sponsors_other": "",
+		"youth_sponsor_name":  "",
+		"youth_sponsor_id":    "",
+		// A player's own sponsor's logo (player-sponsors/, named like a headshot) when they
+		// come in to bat, start a spell, or take part in a wicket in the field.
+		"graphics_player_sponsor": true,
+
+		"home_club_id":  "",
+		"ground_filter": "",
+		"away_club_id":  "",
 		// PlayCricket's numeric competition id for TODAY's match (league_table.json takes an
 		// id, not a name). Auto-filled by the fixture fetch; may be wrong or blank on
 		// cup/friendly days, so the league table is fetched defensively.

@@ -6,6 +6,10 @@ All notable changes to CricketStream Overlay are documented here, most recent fi
 
 ## Unreleased
 
+- **More sponsors on the strap.** The end-of-over "Sponsored by" strap now shows up to three sponsors side by side: the club's main sponsor, the match sponsor, and one of the club's other sponsors in turn (adult games) or the youth sponsor (youth games, in junior match mode). Set them in **Graphics & sponsors → Sponsored By**. Airtime is counted for every sponsor on the strap.
+- **Player sponsors.** A home player's own sponsor's logo appears in the corner when they come in to bat, come on to bowl, or take part in a wicket in the field. Add the logos in **Pictures → Player sponsors**, named after each player like their photo. Off in junior match mode.
+- The control panel's "Weekend sponsor" is now **Sponsored By**, and the weekend sponsor is called the match sponsor.
+
 ## v3.0.0-beta.21 — badges from PlayCricket, and a better-looking clubhouse screen (2026-12-04)
 
 - **Club badges from PlayCricket.** When today's match is fetched, a club with no badge yet gets the one from its PlayCricket site (from the match's public page: no key needed). **Get this season's badges from PlayCricket** in Pictures does every club in the season's fixtures at once. A badge already added is never replaced.

@@ -1532,8 +1532,32 @@ body.sb-custom.style-scoreboard #player-card .pc-stat-val, body.sb-custom.style-
 #sponsor-strap.show { opacity: 1; }
 .sponsor-strap-label { font-size: 16px; font-weight: 700; color: rgba(255,255,255,0.6);
   text-transform: uppercase; letter-spacing: 2px; }
+.sponsor-strap-row { display: flex; align-items: center; justify-content: center; gap: 70px; }
+.sponsor-tile { display: flex; flex-direction: column; align-items: center; gap: 14px; }
 .sponsor-strap-logo { max-height: 170px; max-width: 480px; object-fit: contain; }
 .sponsor-strap-name { font-size: 80px; font-weight: 400; color: #fff; text-align: center; }
+/* Two or three sponsors share the strap: each comes down a size so all of them fit across
+   it at once, rather than one big name pushing the others off the edge. */
+#sponsor-strap.multi .sponsor-strap-row { align-items: flex-start; }
+/* One height for every logo, so the names under them line up whatever each logo's shape. */
+#sponsor-strap.multi .sponsor-strap-logo { height: 130px; max-height: none; width: auto; max-width: 360px; }
+#sponsor-strap.multi .sponsor-strap-name { font-size: 42px; max-width: 520px; }
+
+/* A player's own sponsor -- top left, under where clubs keep their own logos in OBS, for a
+   few seconds when that player comes in to bat, starts a spell or takes part in a wicket. */
+#player-sponsor {
+  position: absolute; top: 150px; left: 40px; z-index: 11;
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  min-width: 260px; max-width: 380px; padding: 14px 22px 16px;
+  background: rgba(10,15,25,0.86); border-top: 5px solid rgba(255,255,255,0.8); border-radius: 6px;
+  opacity: 0; transform: translateX(-30px); transition: opacity 0.4s, transform 0.4s;
+  pointer-events: none;
+}
+#player-sponsor.show { opacity: 1; transform: none; }
+.player-sponsor-label { font-size: 15px; font-weight: 700; letter-spacing: 2px; color: rgba(255,255,255,0.65); text-transform: uppercase; }
+#player-sponsor-logo { max-height: 140px; max-width: 336px; object-fit: contain; }
+.player-sponsor-player { font-size: 26px; font-weight: 700; color: #fff; text-align: center;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 336px; }
 /* Applied (via JS, only to whichever panel is currently showing) to shift that panel's
    centered content up out of the strap's reserved space, instead of the two overlapping. */
 .sponsor-space-reserved { padding-bottom: var(--sponsor-strap-h) !important; }
@@ -2361,11 +2385,21 @@ body.style-neon #sb-marks, body.style-scoreboard #sb-marks {
 <div id="talk-strap"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15a4 4 0 0 0 4-4V5a4 4 0 0 0-8 0v6a4 4 0 0 0 4 4zm7-4a1 1 0 1 0-2 0 5 5 0 0 1-10 0 1 1 0 1 0-2 0 7 7 0 0 0 6 6.92V21H8a1 1 0 1 0 0 2h8a1 1 0 1 0 0-2h-3v-3.08A7 7 0 0 0 19 11z"/></svg><div><small>Commentary</small><b id="talk-strap-name"></b></div></div>
 
 <!-- Sponsor — persistent strap along the bottom of the over-summary/partnership/AI
-     commentary panels (see nextGraphic()). Only shown when a sponsor name is set. -->
+     commentary panels (see nextGraphic()). Up to three sponsors side by side (the club's
+     main sponsor, the match sponsor, and one other club sponsor or the youth sponsor:
+     sponsorSlots()); only shown when at least one is set. The tiles are built by
+     updateSponsorStrap(). -->
 <div id="sponsor-strap">
   <span class="sponsor-strap-label">Sponsored by</span>
-  <img id="sponsor-logo" class="sponsor-strap-logo" style="display:none" onerror="this.style.display='none'">
-  <span class="sponsor-strap-name" id="sponsor-name-text">—</span>
+  <div class="sponsor-strap-row" id="sponsor-strap-row"></div>
+</div>
+
+<!-- A player's own sponsor (queuePlayerSponsor): in the corner when they come in to bat,
+     start a spell, or take part in a wicket in the field. -->
+<div id="player-sponsor">
+  <span class="player-sponsor-label">Sponsored by</span>
+  <img id="player-sponsor-logo" alt="">
+  <span class="player-sponsor-player" id="player-sponsor-player"></span>
 </div>
 
 <!-- Full innings scorecard (auto at the innings break, or via the control panel) -->
@@ -2603,7 +2637,7 @@ function nextGraphic() {
     const el2 = document.getElementById(id);
     if (el2) el2.classList.remove('show');
   });
-  // Weekend sponsor strap: isolated in its own try/catch below (hideSponsorStrap/
+  // Sponsor strap: isolated in its own try/catch below (hideSponsorStrap/
   // showSponsorStripFor) so it can never break the queue advancement that every other
   // end-of-over graphic depends on, whatever happens with it.
   try { hideSponsorStrap(); } catch(e) { console.warn('sponsor strap error:', e); }
@@ -3570,7 +3604,7 @@ function showOverSummary(overNum, overRuns, bowlerName, bowlerFigs, balls) {
       _leagueTableShownInnings = _lastPCSinnings;
     }
   }
-  // Weekend sponsor -- content refreshed each over; actual show/hide of the strap itself
+  // Sponsors -- content (and whose turn it is) refreshed each over; actual show/hide of the strap itself
   // happens per-panel in nextGraphic(), overlaid on over-summary/partnership/AI commentary
   // only (never the run rate worm).
   updateSponsorStrap();
@@ -3714,19 +3748,79 @@ async function cutCameraScene(scene, reason, opts) {
   } catch(e) { console.warn('[camera-cut] fetch failed (' + reason + '):', e); }
 }
 
-function updateSponsorStrap() {
-  if (!cfg.sponsor_name) return;
-  el('sponsor-name-text').textContent = cfg.sponsor_name;
-  var logo = el('sponsor-logo');
-  if (cfg.sponsor_id) {
-    logo.style.display = 'none';
-    logo.onload  = function() { logo.style.display = ''; };
-    logo.onerror = function() { logo.style.display = 'none'; };
-    logo.src = '/sponsor/' + encodeURIComponent(cfg.sponsor_id) + '?t=' + Date.now();
-  } else {
-    logo.style.display = 'none';
-    logo.removeAttribute('src');
+// The club's other sponsors, one per line "Name | image ID" -- read exactly as the
+// server's clubSponsorLines does, so slot "other:2" credits the same sponsor's airtime.
+function otherClubSponsors(text) {
+  var out = [];
+  String(text || '').replace(/\r/g, '').split('\n').forEach(function(line) {
+    var i = line.indexOf('|');
+    var name = (i < 0 ? line : line.slice(0, i)).trim();
+    var id = (i < 0 ? '' : line.slice(i + 1)).trim();
+    if (name || id) out.push({name: name, id: id});
+  });
+  return out;
+}
+
+// Which sponsors go on this over's strap, in order: the club's main sponsor, the match
+// sponsor, then one of the club's other sponsors in turn (adult games) or the youth
+// sponsor (youth games: junior mode). Each slot names itself for the airtime beacon.
+var _sponsorTurn = -1;
+function sponsorSlots(advance) {
+  var c = cfg || {};
+  var slots = [];
+  var seen = {};
+  function add(slot, name, id) {
+    name = String(name || '').trim(); id = String(id || '').trim();
+    if (!name && !id) return;
+    var key = (name + '|' + id).toLowerCase();
+    if (seen[key]) return;   // the same sponsor in two slots is shown once
+    seen[key] = true;
+    slots.push({slot: slot, name: name, id: id});
   }
+  add('main', c.club_sponsor_name, c.club_sponsor_id);
+  add('match', c.sponsor_name, c.sponsor_id);
+  if (c.junior_mode) {
+    add('youth', c.youth_sponsor_name, c.youth_sponsor_id);
+  } else {
+    var others = otherClubSponsors(c.club_sponsors_other);
+    if (others.length) {
+      if (advance || _sponsorTurn < 0) _sponsorTurn = (_sponsorTurn + 1) % others.length;
+      var n = _sponsorTurn % others.length;
+      add('other:' + n, others[n].name, others[n].id);
+    }
+  }
+  return slots;
+}
+
+var _sponsorShowing = [];   // the slots on the strap now (sponsorAirtime names them)
+function updateSponsorStrap() {
+  var slots = sponsorSlots(true);
+  _sponsorShowing = slots;
+  var row = el('sponsor-strap-row');
+  var strap = el('sponsor-strap');
+  if (!row || !strap) return;
+  strap.classList.toggle('multi', slots.length > 1);
+  row.innerHTML = '';
+  slots.forEach(function(sp) {
+    var tile = document.createElement('div');
+    tile.className = 'sponsor-tile';
+    if (sp.id) {
+      var logo = document.createElement('img');
+      logo.className = 'sponsor-strap-logo';
+      logo.style.display = 'none';
+      logo.onload  = function() { logo.style.display = ''; };
+      logo.onerror = function() { logo.style.display = 'none'; };
+      logo.src = '/sponsor/' + encodeURIComponent(sp.id) + '?t=' + Date.now();
+      tile.appendChild(logo);
+    }
+    if (sp.name) {
+      var name = document.createElement('span');
+      name.className = 'sponsor-strap-name';
+      name.textContent = sp.name;   // text, never markup: it's whatever the operator typed
+      tile.appendChild(name);
+    }
+    row.appendChild(tile);
+  });
 }
 
 // Sponsor strap show/hide, called from nextGraphic() -- kept as standalone functions (rather
@@ -3739,8 +3833,11 @@ var SPONSOR_STRAP_PANELS = ['over-summary-panel', 'partnership-display', 'over-c
 var SPONSOR_PREVIEW = new URLSearchParams(location.search).get('preview') === '1';
 function sponsorAirtime(event) {
   if (SPONSOR_PREVIEW) return;
+  var body = {event: event};
+  // Which slots are on the strap, never their names: the server reads those from state.
+  if (event === 'show') body.slots = _sponsorShowing.map(function(sp) { return sp.slot; });
   fetch(SERVER + '/sponsor/airtime', {method: 'POST', headers: {'Content-Type': 'application/json'},
-    body: JSON.stringify({event: event})}).catch(function() {});
+    body: JSON.stringify(body)}).catch(function() {});
 }
 function fadeSponsorStrap() {
   var s = document.getElementById('sponsor-strap');
@@ -3760,7 +3857,7 @@ function hideSponsorStrap() {
   });
 }
 function showSponsorStripFor(panelId) {
-  if (!cfg.sponsor_name || SPONSOR_STRAP_PANELS.indexOf(panelId) < 0) return;
+  if (!_sponsorShowing.length || SPONSOR_STRAP_PANELS.indexOf(panelId) < 0) return;
   var s = document.getElementById('sponsor-strap');
   if (s) {
     if (!s.classList.contains('show')) sponsorAirtime('show');
@@ -3770,6 +3867,133 @@ function showSponsorStripFor(panelId) {
   // overlapping -- see .sponsor-space-reserved (CSS above).
   var p = document.getElementById(panelId);
   if (p) p.classList.add('sponsor-space-reserved');
+}
+
+// ── Player sponsors ──────────────────────────────────────
+// A player's own sponsor's logo (player-sponsors/, named after the player like a headshot)
+// in the corner when they come in to bat, come on to bowl (the first over of a spell), or
+// take part in a wicket in the field (the catcher, the run-out fielder, the keeper).
+// Home players only: their files are named for the club's own players, and a surname
+// match would otherwise give an opposition player one of ours. Only shown once the logo
+// has loaded, so a player with no sponsor shows nothing. Off in junior mode (a graphic
+// about one named child) and never on a frame that arrived after a gap (_catchingUp).
+var PLAYER_SPONSOR_MS = 7000;
+var _psQueue = [];          // {name, number, why} waiting their turn
+var _psBusy = false;
+var _psSeen = {};           // 'bat|<innings>|<id>' -> true: each batter once an innings
+var _psBowled = {};         // '<innings>|<bowler>' -> the last over they bowled
+var _psLastBowlerOver = '';  // '<innings>|<over>|<bowler>' already looked at
+var _psSeeded = false;
+var _psWicketWatch = 0;     // polls left to find the fielder of the latest wicket
+var _psWicketSig = '';      // the last wicket's batter|fielder, already handled
+
+function playerSponsorsOn() {
+  return !!cfg && cfg.graphics_player_sponsor !== false && !cfg.junior_mode && !SPONSOR_PREVIEW;
+}
+function psHomeBatting(state) {
+  return homeIsBatting(state.battingTeamName || '', cfg.home_team || '');
+}
+function queuePlayerSponsor(name, number, why) {
+  name = String(name || '').trim();
+  if (!name || name === '\u2014') return;
+  var key = (number ? '#' + number : name.toLowerCase());
+  if (_psQueue.some(function(q) { return (q.number ? '#' + q.number : q.name.toLowerCase()) === key; })) return;
+  // A moment's grace: the frame that brings a new bowler also ends the over, and the
+  // end-of-over panels it starts should be up (graphicActive) before this looks.
+  _psQueue.push({name: name, number: number || '', why: why, notBefore: Date.now() + 2500});
+  nextPlayerSponsor();
+}
+var _psWaiting = false;
+function nextPlayerSponsor() {
+  if (_psBusy || _psWaiting || !_psQueue.length) return;
+  // Wait out the end-of-over panels and a wicket's replay: the corner is theirs first.
+  if (graphicActive || Date.now() < _psQueue[0].notBefore ||
+      (_wicketReplayAt && Date.now() < _wicketReplayAt)) {
+    _psWaiting = true;
+    setTimeout(function() { _psWaiting = false; nextPlayerSponsor(); }, 1000);
+    return;
+  }
+  var p = _psQueue.shift();
+  var box = el('player-sponsor'), img = el('player-sponsor-logo'), who = el('player-sponsor-player');
+  if (!box || !img || !who) return;
+  _psBusy = true;
+  var done = function() { _psBusy = false; nextPlayerSponsor(); };
+  img.onload = function() {
+    who.textContent = p.name;
+    box.classList.add('show');
+    setTimeout(function() {
+      box.classList.remove('show');
+      setTimeout(done, 500);
+    }, PLAYER_SPONSOR_MS);
+  };
+  img.onerror = done;   // no sponsor for this player
+  img.src = '/player-sponsor/' + encodeURIComponent(p.name) +
+            (p.number ? '?num=' + encodeURIComponent(p.number) : '') +
+            (p.number ? '&' : '?') + 't=' + Date.now();
+}
+
+// Called from detectEvents on every frame (in its own try/catch there).
+function playerSponsorEvents(state, dWickets) {
+  var inn = parseInt(state.innings, 10) || 1;
+  var over = Math.floor(parseFloat(state.overs) || 0);
+  var batters = [state.batter1, state.batter2];
+  var bowler = (state.bowler && state.bowler.name || '').trim();
+  var sig = (state.lastWicketBatter || '') + '|' + (state.lastWicketFielder || '');
+  if (!_psSeeded) {
+    // The first frame this overlay has seen. At a genuine innings start the openers and
+    // the opening bowler are new; joining mid-innings, everyone already in is not.
+    _psSeeded = true;
+    _psWicketSig = sig;
+    var fresh = (parseInt(state.score, 10) || 0) === 0 && over === 0;
+    if (!fresh) {
+      batters.forEach(function(b) { if (isRealBatter(b)) _psSeen['bat|' + inn + '|' + bId(b)] = true; });
+      if (bowler && bowler !== '\u2014') {
+        _psBowled[inn + '|' + bowler] = over;
+        _psLastBowlerOver = inn + '|' + over + '|' + bowler;
+      }
+      return;
+    }
+  }
+  if (!playerSponsorsOn() || _catchingUp) return;
+  var homeBat = psHomeBatting(state);
+
+  // Coming in to bat: each batter once an innings.
+  batters.forEach(function(b) {
+    if (!isRealBatter(b)) return;
+    var k = 'bat|' + inn + '|' + bId(b);
+    if (_psSeen[k]) return;
+    _psSeen[k] = true;
+    if (homeBat) queuePlayerSponsor(b.name, b.number, 'bat');
+  });
+
+  // Coming on to bowl: the first over of a spell (they didn't bowl the over before last,
+  // which is the last one they could have bowled from that end).
+  if (bowler && bowler !== '\u2014') {
+    var bk = inn + '|' + over + '|' + bowler;
+    if (bk !== _psLastBowlerOver) {
+      _psLastBowlerOver = bk;
+      var last = _psBowled[inn + '|' + bowler];
+      _psBowled[inn + '|' + bowler] = over;
+      if ((last === undefined || over - last > 2) && !homeBat) queuePlayerSponsor(bowler, '', 'bowl');
+    }
+  }
+
+  // In the field at a wicket: the fielder the scorer names. The last-wicket fields can lag
+  // the wicket by a poll or two and still hold the previous one, so only look for a few
+  // polls after a wicket falls, and only at a dismissal not already handled.
+  if (dWickets > 0) _psWicketWatch = 12;
+  if (_psWicketWatch > 0) {
+    _psWicketWatch--;
+    var fielder = (state.lastWicketFielder || '').trim();
+    if (fielder && fielder.toLowerCase() !== 'unsure' && sig !== _psWicketSig) {
+      _psWicketSig = sig;
+      _psWicketWatch = 0;
+      // The fielding side bowls: home players only when the home side is in the field.
+      if (!homeBat) queuePlayerSponsor(fielder, '', 'field');
+    }
+  } else {
+    _psWicketSig = sig;
+  }
 }
 
 // ── v2.2: bowler milestones — hat-trick chain + five-wicket haul ──
@@ -4218,11 +4442,13 @@ function detectEvents(state, allInnings) {
       });
       _wicketReplayAt = 0;  // no replay pending — cards can show immediately
     }
+    try { playerSponsorEvents(state, 0); } catch(e) { console.warn('player sponsor error:', e); }
     return;
   }
 
   const dScore   = score   - prev.score;
   const dWickets = wickets - prev.wickets;
+  try { playerSponsorEvents(state, dWickets); } catch(e) { console.warn('player sponsor error:', e); }
 
   // Update prev immediately so exceptions can't cause loops
   prev.score   = score;
@@ -5213,6 +5439,7 @@ function applyJuniorMode(c) {
     c.graphics_season_leaders = false;
     c.graphics_commentary_over = false;
     c.graphics_voice_commentary = false;
+    c.graphics_player_sponsor = false;
   }
   return c;
 }

@@ -429,14 +429,24 @@ func (c *ctx) doPOST() {
 		c.json(out, status)
 
 	case path == "/sponsor/airtime":
-		// The overlay's show/hide beacon. Only the event is taken from the request: the
-		// time comes from this clock and the sponsor's name from state.
-		event, _ := jsonObject(body)["event"].(string)
+		// The overlay's show/hide beacon. Only the event and which slots the strap held
+		// ("main", "match", "other:2"...) are taken from the request: the time comes from
+		// this clock and the sponsors' names from state (sponsorsForSlots).
+		d := jsonObject(body)
+		event, _ := d["event"].(string)
 		if event != "show" && event != "hide" {
 			c.json(M{"ok": false, "error": "event must be show or hide"}, 400)
 			return
 		}
-		SponsorAirtimeEvent(event, now())
+		var slots []string
+		if list, ok := d["slots"].([]any); ok {
+			for _, v := range list {
+				if s, ok := v.(string); ok && len(slots) < 8 {
+					slots = append(slots, s)
+				}
+			}
+		}
+		SponsorAirtimeEventFor(event, now(), slots)
 		c.json(M{"ok": true})
 
 	case path == "/state":
