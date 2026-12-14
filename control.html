@@ -41,6 +41,42 @@
   .half-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   /* The Pictures tab: the club's badges, player photos, sponsor logos and match photos. */
   .pic-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin:10px 0}
+  /* Match graphics from PlayCricket: what was made, the templates, and the layout editor. */
+  @font-face{font-family:'MG Barlow Condensed';src:url('/fonts/BarlowCondensed-Medium.ttf');font-weight:500}
+  @font-face{font-family:'MG Barlow Condensed';src:url('/fonts/BarlowCondensed-SemiBold.ttf');font-weight:600}
+  @font-face{font-family:'MG Barlow Condensed';src:url('/fonts/BarlowCondensed-Bold.ttf');font-weight:700}
+  @font-face{font-family:'MG Barlow Condensed';src:url('/fonts/BarlowCondensed-ExtraBold.ttf');font-weight:800}
+  @font-face{font-family:'MG Barlow Condensed';src:url('/fonts/BarlowCondensed-Black.ttf');font-weight:900}
+  .mg-results{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
+  .mg-result{background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:6px;font-size:11px;color:var(--muted)}
+  .mg-result img{width:100%;border-radius:4px;display:block;margin-bottom:6px}
+  .mg-result a{display:block;margin-top:4px;color:var(--accent)}
+  .mg-kind{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}
+  .mg-kind b{flex:1 1 180px;font-size:13px}
+  .mg-kind .st{font-size:11px;color:var(--muted);flex:1 1 160px}
+  .mg-kind .btn{width:auto;flex:0 0 auto;padding:6px 10px;font-size:12px;margin:0}
+  .mg-editor{margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2)}
+  .mg-ed-head{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+  .mg-ed-head b{flex:1 1 100%;font-size:14px}
+  .mg-ed-head .btn{width:auto;flex:0 0 auto;padding:6px 10px;font-size:12px}
+  .mg-ed-body{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}
+  .mg-stage{position:relative;overflow:hidden;flex:none;background:#14263c;user-select:none;touch-action:none;
+    box-shadow:0 2px 12px rgba(0,0,0,.4)}
+  .mg-stage>img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .mg-box{position:absolute;outline:1px dashed rgba(255,255,255,.55);cursor:move;overflow:hidden;display:flex;
+    align-items:center;font-family:'MG Barlow Condensed',Arial,sans-serif;line-height:1.12;white-space:pre}
+  .mg-box.sel{outline:2px solid #f0b000;z-index:5}
+  .mg-box.img{background:repeating-linear-gradient(45deg,rgba(255,255,255,.18) 0 8px,rgba(255,255,255,.08) 8px 16px);
+    justify-content:center;font:600 11px Arial,sans-serif;color:#fff;text-shadow:0 1px 2px #000}
+  .mg-box.img.round{border-radius:50%}
+  .mg-box .grip{position:absolute;right:0;bottom:0;width:14px;height:14px;background:#f0b000;cursor:nwse-resize}
+  .mg-box > span{display:block;width:100%}
+  .mg-props{flex:1 1 230px;min-width:220px;font-size:12px}
+  .mg-props label{display:block;margin:8px 0 3px;color:var(--muted);font-size:11px}
+  .mg-props input[type=text],.mg-props input[type=number],.mg-props select,.mg-props textarea{width:100%;box-sizing:border-box}
+  .mg-props .row{display:flex;gap:6px}
+  .mg-props .row>*{flex:1}
+  .mg-preview{max-width:100%;width:420px;margin-top:12px;border-radius:6px;display:none}
   .pic{background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:6px;font-size:11px;
     display:flex;flex-direction:column;gap:4px;min-width:0}
   .pic.mark{border-color:var(--accent)}
@@ -1249,6 +1285,46 @@
 
 <section class="tab-panel" id="tab-after" role="tabpanel">
 <div class="grid">
+  <div class="card full" id="mg-card">
+    <h2>&#127942; Match graphics from PlayCricket</h2>
+    <p class="section-note">The result, our top scorer, our best bowling, any fielder with two or more dismissals and our milestones (fifties, hundreds, five-fors) &mdash; or before a match, the fixture and our team sheet &mdash; read from the match's PlayCricket scorecard and laid out on your own templates. Needs the PlayCricket API key and the club's PlayCricket ID (Setup). Works for any match, home or away, once the scorer has finished on PlayCricket. Saved on this laptop in <code>socials/match-graphics</code>.</p>
+    <div class="field">
+      <label>Match</label>
+      <input type="text" id="mg-match" placeholder="Paste the match's PlayCricket link (or its ID) &mdash; blank for today's match">
+    </div>
+    <div class="btn-row" style="margin-top:8px;">
+      <button class="btn btn-test" onclick="makeGraphics('after')" style="flex:1;">&#127942; Make result graphics</button>
+      <button class="btn btn-test" onclick="makeGraphics('before')" style="flex:1;">&#128197; Make pre-match graphics</button>
+    </div>
+    <div id="mg-status" class="hint" style="margin-top:8px;"></div>
+    <div id="mg-results" class="mg-results"></div>
+
+    <div style="margin-top:18px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.08);">
+      <h2 style="margin-bottom:6px;">Templates</h2>
+      <p class="hint" style="margin-bottom:6px;">Design each graphic in Canva at the size you post (1080&times;1350 for an Instagram or Facebook post), leaving space for the words and pictures, and download it as a <b>PNG</b> (Share &rarr; Download &rarr; PNG). Upload it here, then <b>Edit layout</b> to place the words and pictures on it. A graphic with no template uses the built-in look. For Canva's own fonts, most are Google Fonts: download the font from fonts.google.com and add its .ttf here.</p>
+      <div id="mg-kinds"></div>
+      <div class="btn-row" style="margin-top:8px;align-items:center;">
+        <label class="btn btn-test" style="margin:0;cursor:pointer;width:auto;flex:0 0 auto;">Add a font (.ttf or .otf)&hellip;<input type="file" accept=".ttf,.otf" hidden onchange="addGraphicsFont(this)"></label>
+        <span id="mg-fonts" class="hint" style="margin:0;"></span>
+      </div>
+      <div id="mg-editor" class="mg-editor" style="display:none;">
+        <div class="mg-ed-head">
+          <b id="mg-ed-title"></b>
+          <button type="button" class="btn btn-test" onclick="mgAddBox('text')">+ Words</button>
+          <button type="button" class="btn btn-test" onclick="mgAddBox('image')">+ Picture</button>
+          <button type="button" class="btn btn-test" onclick="mgPreview()">Preview</button>
+          <button type="button" class="btn" style="background:var(--accent-strong);" onclick="mgSave()">Save</button>
+          <button type="button" class="btn btn-test" onclick="mgClose()">Close</button>
+          <span id="mg-ed-msg" class="hint" style="flex:1 1 100%;margin:0;"></span>
+        </div>
+        <div class="mg-ed-body">
+          <div id="mg-stage" class="mg-stage"></div>
+          <div id="mg-props" class="mg-props"></div>
+        </div>
+        <img id="mg-preview" class="mg-preview" alt="Preview with made-up data">
+      </div>
+    </div>
+  </div>
   <div class="card full">
     <h2>&#128221; Match Report &amp; Social Posts</h2>
     <p class="section-note">Generate an AI-written match report or a short social media post from the match so far. Needs an Anthropic API key (Setup → Accounts &amp; keys). Best run at the end of the match.</p>
@@ -1732,6 +1808,280 @@ function stagePictures(kind, input) {
   bar.appendChild(save); bar.appendChild(cancel); box.appendChild(bar);
 }
 
+// ── Match graphics from PlayCricket (matchgraphics.go) ──
+// Images come through apiFetch (they need the login) and are shown as data: URLs: the
+// panel's Content-Security-Policy allows img-src 'self' data:, not blob:.
+var MG = null;          // GET /graphics/templates
+var MGED = null;        // the layout being edited: {kind, t, sel, scale}
+function mgMsg(id, text, bad) {
+  var e = document.getElementById(id);
+  if (e) { e.textContent = text || ''; e.style.color = bad ? '#ff6b6b' : 'var(--muted)'; }
+}
+async function mgBlobURL(url, opts) {
+  var r = await apiFetch(url, opts);
+  if (!r.ok) return '';
+  var blob = await r.blob();
+  return await new Promise(function (resolve) {
+    var fr = new FileReader();
+    fr.onload = function () { resolve(fr.result); };
+    fr.onerror = function () { resolve(''); };
+    fr.readAsDataURL(blob);
+  });
+}
+async function loadGraphicsTemplates() {
+  try {
+    var r = await apiFetch('/graphics/templates');
+    if (!r.ok) return;
+    MG = await r.json();
+  } catch (e) { mgMsg('mg-status', 'Could not reach the server.', true); return; }
+  var box = document.getElementById('mg-kinds');
+  box.textContent = '';
+  MG.kinds.forEach(function (k) {
+    var row = document.createElement('div'); row.className = 'mg-kind';
+    var b = document.createElement('b'); b.textContent = k.label; row.appendChild(b);
+    var st = document.createElement('span'); st.className = 'st';
+    st.textContent = k.error ? k.error : k.has_background ? 'Your design' : (k.template.default ? 'Built-in look' : 'Built-in background, your layout');
+    row.appendChild(st);
+    var up = document.createElement('label'); up.className = 'btn btn-test'; up.textContent = k.has_background ? 'Replace design…' : 'Upload Canva design…';
+    var f = document.createElement('input'); f.type = 'file'; f.accept = 'image/png,image/jpeg'; f.hidden = true;
+    f.onchange = function () { uploadGraphicsBackground(k.key, f); };
+    up.appendChild(f); row.appendChild(up);
+    var e = document.createElement('button'); e.type = 'button'; e.className = 'btn btn-test'; e.textContent = 'Edit layout';
+    e.onclick = function () { mgOpen(k.key); }; row.appendChild(e);
+    if (!k.template.default) {
+      var rs = document.createElement('button'); rs.type = 'button'; rs.className = 'btn btn-test'; rs.textContent = 'Back to built-in';
+      rs.onclick = function () {
+        if (!rs.classList.contains('sure')) { rs.classList.add('sure'); rs.textContent = 'Sure? Removes your design'; return; }
+        resetGraphicsTemplate(k.key);
+      };
+      row.appendChild(rs);
+    }
+    box.appendChild(row);
+  });
+  var added = (MG.fonts || []).filter(function (f) { return f.indexOf('Barlow Condensed') !== 0; });
+  mgMsg('mg-fonts', added.length ? 'Your fonts: ' + added.join(', ') : 'Built-in font: Barlow Condensed.');
+}
+async function uploadGraphicsBackground(kind, input) {
+  var file = input.files && input.files[0]; input.value = '';
+  if (!file) return;
+  mgMsg('mg-status', 'Uploading the design…');
+  var r = await apiFetch('/graphics/upload?kind=' + encodeURIComponent(kind) + '&what=background',
+    {method: 'POST', headers: {'Content-Type': 'application/octet-stream'}, body: file});
+  var d = {}; try { d = await r.json(); } catch (e) {}
+  if (!r.ok || !d.ok) { mgMsg('mg-status', d.error || ('Upload failed (' + r.status + ')'), true); return; }
+  mgMsg('mg-status', 'Design saved (' + d.template.width + '×' + d.template.height + '). Now place the words on it.');
+  await loadGraphicsTemplates();
+  mgOpen(kind);
+}
+async function addGraphicsFont(input) {
+  var file = input.files && input.files[0]; input.value = '';
+  if (!file) return;
+  var r = await apiFetch('/graphics/upload?what=font&name=' + encodeURIComponent(file.name),
+    {method: 'POST', headers: {'Content-Type': 'application/octet-stream'}, body: file});
+  var d = {}; try { d = await r.json(); } catch (e) {}
+  mgMsg('mg-status', d.ok ? 'Font added: ' + d.font + '. Pick it for a box in Edit layout.' : (d.error || 'Could not add the font.'), !d.ok);
+  loadGraphicsTemplates();
+}
+async function resetGraphicsTemplate(kind) {
+  var r = await apiFetch('/graphics/reset', {method: 'POST', body: JSON.stringify({kind: kind})});
+  mgMsg('mg-status', r.ok ? 'Back to the built-in look.' : 'Could not reset it.', !r.ok);
+  if (MGED && MGED.kind === kind) mgClose();
+  loadGraphicsTemplates();
+}
+
+async function makeGraphics(when) {
+  var match = (document.getElementById('mg-match').value || '').trim();
+  var res = document.getElementById('mg-results');
+  res.textContent = '';
+  mgMsg('mg-status', 'Asking PlayCricket for the scorecard…');
+  var r = await apiFetch('/graphics/make', {method: 'POST', body: JSON.stringify({match: match, when: when})});
+  var d = {}; try { d = await r.json(); } catch (e) {}
+  if (!r.ok || !d.ok) { mgMsg('mg-status', d.error || ('Failed (' + r.status + ')'), true); return; }
+  var head = d.match.our_team + ' v ' + d.match.opp_team + ', ' + d.match.date + ': ' + d.files.length + ' graphic' + (d.files.length === 1 ? '' : 's') +
+    ', saved in ' + d.path + '.';
+  mgMsg('mg-status', head + ((d.warnings || []).length ? ' ' + d.warnings.join(' ') : ''));
+  for (var i = 0; i < d.files.length; i++) {
+    var f = d.files[i];
+    var url = await mgBlobURL('/graphics/file?folder=' + encodeURIComponent(d.folder) + '&file=' + encodeURIComponent(f.file));
+    var tile = document.createElement('div'); tile.className = 'mg-result';
+    var img = document.createElement('img'); img.src = url; img.alt = f.title; tile.appendChild(img);
+    var t = document.createElement('div'); t.textContent = f.title + (f.template === 'built-in' ? ' (built-in look)' : ''); tile.appendChild(t);
+    var a = document.createElement('a'); a.href = url; a.download = d.folder + ' - ' + f.file; a.textContent = 'Download';
+    tile.appendChild(a);
+    res.appendChild(tile);
+  }
+}
+
+// ── The layout editor: the background with each box on it, dragged into place ──
+function mgKind(key) { return (MG && MG.kinds || []).filter(function (k) { return k.key === key; })[0]; }
+function mgSample(kind) {
+  var out = {};
+  (mgKind(kind).fields || []).forEach(function (f) { out[f.key] = f.example; });
+  return out;
+}
+function mgFill(text, data) {
+  return String(text || '').replace(/\{([a-z0-9_]+)\}/g, function (m, k) { return data[k] !== undefined ? data[k] : ''; });
+}
+async function mgOpen(kind) {
+  var k = mgKind(kind);
+  if (!k) return;
+  MGED = {kind: kind, t: JSON.parse(JSON.stringify(k.template)), sel: -1, bg: ''};
+  MGED.t.boxes = MGED.t.boxes || [];
+  document.getElementById('mg-editor').style.display = '';
+  document.getElementById('mg-ed-title').textContent = k.label + (k.has_background ? '' : ' — built-in background (upload a Canva design to use yours)');
+  document.getElementById('mg-preview').style.display = 'none';
+  mgMsg('mg-ed-msg', 'Drag a box to move it, its corner to size it. Words shrink to fit their box.');
+  if (k.has_background) MGED.bg = await mgBlobURL('/graphics/background?kind=' + encodeURIComponent(kind) + '&t=' + Date.now());
+  mgDraw();
+  document.getElementById('mg-editor').scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+function mgClose() { MGED = null; document.getElementById('mg-editor').style.display = 'none'; }
+var MG_FONT_WEIGHT = {'Medium': 500, 'SemiBold': 600, 'Bold': 700, 'ExtraBold': 800, 'Black': 900};
+function mgDraw() {
+  var t = MGED.t, stage = document.getElementById('mg-stage');
+  var width = Math.min(440, (stage.parentElement.clientWidth || 440) - 4);
+  MGED.scale = width / t.width;
+  stage.style.width = width + 'px';
+  stage.style.height = Math.round(t.height * MGED.scale) + 'px';
+  stage.style.background = MGED.bg ? '#000' : 'linear-gradient(180deg, ' + (MG.colour || '#1a3a5c') + ', #070d16)';
+  stage.textContent = '';
+  if (MGED.bg) { var im = document.createElement('img'); im.src = MGED.bg; im.alt = ''; stage.appendChild(im); }
+  var sample = mgSample(MGED.kind);
+  t.boxes.forEach(function (b, i) {
+    var el2 = document.createElement('div');
+    el2.className = 'mg-box' + (b.type === 'image' ? ' img' + (b.round ? ' round' : '') : '') + (i === MGED.sel ? ' sel' : '');
+    el2.style.left = (b.x * MGED.scale) + 'px'; el2.style.top = (b.y * MGED.scale) + 'px';
+    el2.style.width = (b.w * MGED.scale) + 'px'; el2.style.height = (b.h * MGED.scale) + 'px';
+    if (b.type === 'image') {
+      var pic = (MG.pictures || []).filter(function (p) { return p.key === b.image; })[0];
+      el2.textContent = pic ? pic.label : b.image;
+    } else {
+      var sp = document.createElement('span');
+      var words = mgFill(b.text, sample);
+      sp.textContent = b.upper ? words.toUpperCase() : words;
+      var font = b.font || 'Barlow Condensed Bold';
+      var w = font.indexOf('Barlow Condensed') === 0 ? (MG_FONT_WEIGHT[font.split(' ').pop()] || 700) : 700;
+      sp.style.fontWeight = w;
+      sp.style.fontSize = Math.max(6, (b.size || b.h * 0.8) * MGED.scale) + 'px';
+      sp.style.color = b.colour || '#fff';
+      sp.style.textAlign = b.align === 'centre' ? 'center' : (b.align || 'left');
+      el2.appendChild(sp);
+    }
+    var grip = document.createElement('div'); grip.className = 'grip'; el2.appendChild(grip);
+    el2.addEventListener('pointerdown', function (ev) { mgDrag(ev, i, ev.target === grip); });
+    stage.appendChild(el2);
+  });
+  mgProps();
+}
+function mgDrag(ev, i, resize) {
+  ev.preventDefault();
+  MGED.sel = i;
+  var b = MGED.t.boxes[i], s = MGED.scale;
+  var x0 = ev.clientX, y0 = ev.clientY, bx = b.x, by = b.y, bw = b.w, bh = b.h;
+  var target = ev.currentTarget;
+  target.setPointerCapture(ev.pointerId);
+  function move(e) {
+    var dx = (e.clientX - x0) / s, dy = (e.clientY - y0) / s;
+    if (resize) { b.w = Math.max(10, Math.round(bw + dx)); b.h = Math.max(10, Math.round(bh + dy)); }
+    else { b.x = Math.round(bx + dx); b.y = Math.round(by + dy); }
+    target.style.left = (b.x * s) + 'px'; target.style.top = (b.y * s) + 'px';
+    target.style.width = (b.w * s) + 'px'; target.style.height = (b.h * s) + 'px';
+  }
+  function up() {
+    target.removeEventListener('pointermove', move);
+    target.removeEventListener('pointerup', up);
+    mgDraw();
+  }
+  target.addEventListener('pointermove', move);
+  target.addEventListener('pointerup', up);
+  document.querySelectorAll('#mg-stage .mg-box').forEach(function (e, j) { e.classList.toggle('sel', j === i); });
+  mgProps();
+}
+function mgAddBox(type) {
+  var t = MGED.t;
+  var b = type === 'image'
+    ? {type: 'image', image: 'photo', x: t.width * 0.35, y: t.height * 0.35, w: t.width * 0.3, h: t.width * 0.3, fit: 'cover', round: true}
+    : {type: 'text', text: '{name}', x: t.width * 0.1, y: t.height * 0.4, w: t.width * 0.8, h: t.height * 0.08,
+       size: Math.round(t.height * 0.06), font: 'Barlow Condensed Bold', colour: '#ffffff', align: 'left', upper: false};
+  t.boxes.push(b);
+  MGED.sel = t.boxes.length - 1;
+  mgDraw();
+}
+function mgProps() {
+  var box = document.getElementById('mg-props');
+  box.textContent = '';
+  var b = MGED.t.boxes[MGED.sel];
+  if (!b) {
+    var p = document.createElement('div'); p.className = 'hint';
+    p.textContent = 'Pick a box on the design to change it, or add words or a picture. Words use {fields}: the match\'s values go in their place.';
+    box.appendChild(p); return;
+  }
+  function field(label, input) {
+    var l = document.createElement('label'); l.textContent = label; box.appendChild(l); box.appendChild(input); return input;
+  }
+  function select(opts, value, onchange) {
+    var s = document.createElement('select');
+    opts.forEach(function (o) { var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; s.appendChild(op); });
+    s.value = value; s.onchange = function () { onchange(s.value); mgDraw(); }; return s;
+  }
+  function number(v, on) {
+    var n = document.createElement('input'); n.type = 'number'; n.value = Math.round(v);
+    n.onchange = function () { on(parseFloat(n.value) || 0); mgDraw(); }; return n;
+  }
+  if (b.type === 'image') {
+    field('Picture', select((MG.pictures || []).map(function (p) { return [p.key, p.label]; }), b.image, function (v) { b.image = v; }));
+    field('Fit', select([['contain', 'Show all of it (logos, badges)'], ['cover', 'Fill the box (photos)']], b.fit || 'contain', function (v) { b.fit = v; }));
+    var rl = document.createElement('label'); var rc = document.createElement('input'); rc.type = 'checkbox'; rc.checked = !!b.round;
+    rc.onchange = function () { b.round = rc.checked; mgDraw(); };
+    rl.appendChild(rc); rl.appendChild(document.createTextNode(' In a circle')); box.appendChild(rl);
+  } else {
+    var ta = document.createElement('textarea'); ta.rows = 2; ta.value = b.text || '';
+    ta.oninput = function () { b.text = ta.value; };
+    ta.onchange = function () { mgDraw(); };
+    field('Words', ta);
+    var ins = select([['', 'Insert a field…']].concat((mgKind(MGED.kind).fields || []).map(function (f) {
+      return [f.key, f.label + (f.example ? ' — ' + f.example.split('\n')[0] : '')]; })), '', function (v) {
+        if (v) b.text = (b.text || '') + '{' + v + '}'; });
+    box.appendChild(ins);
+    field('Font', select((MG.fonts || []).map(function (f) { return [f, f]; }), b.font || 'Barlow Condensed Bold', function (v) { b.font = v; }));
+    var row = document.createElement('div'); row.className = 'row';
+    var sz = number(b.size || 40, function (v) { b.size = v; });
+    var col = document.createElement('input'); col.type = 'color'; col.value = /^#[0-9a-f]{6}$/i.test(b.colour || '') ? b.colour : '#ffffff';
+    col.oninput = function () { b.colour = col.value; mgDraw(); };
+    var c1 = document.createElement('div'); var l1 = document.createElement('label'); l1.textContent = 'Biggest size (px)'; c1.appendChild(l1); c1.appendChild(sz);
+    var c2 = document.createElement('div'); var l2 = document.createElement('label'); l2.textContent = 'Colour'; c2.appendChild(l2); c2.appendChild(col);
+    row.appendChild(c1); row.appendChild(c2); box.appendChild(row);
+    field('Line up', select([['left', 'Left'], ['centre', 'Centre'], ['right', 'Right']], b.align || 'left', function (v) { b.align = v; }));
+    var ul = document.createElement('label'); var uc = document.createElement('input'); uc.type = 'checkbox'; uc.checked = !!b.upper;
+    uc.onchange = function () { b.upper = uc.checked; mgDraw(); };
+    ul.appendChild(uc); ul.appendChild(document.createTextNode(' CAPITALS')); box.appendChild(ul);
+  }
+  var pos = document.createElement('div'); pos.className = 'row';
+  [['x', 'Left'], ['y', 'Top'], ['w', 'Width'], ['h', 'Height']].forEach(function (k) {
+    var c = document.createElement('div'); var l = document.createElement('label'); l.textContent = k[1];
+    c.appendChild(l); c.appendChild(number(b[k[0]], function (v) { b[k[0]] = v; })); pos.appendChild(c);
+  });
+  box.appendChild(pos);
+  var del = document.createElement('button'); del.type = 'button'; del.className = 'btn btn-test'; del.style.marginTop = '10px';
+  del.textContent = 'Remove this box';
+  del.onclick = function () { MGED.t.boxes.splice(MGED.sel, 1); MGED.sel = -1; mgDraw(); };
+  box.appendChild(del);
+}
+async function mgPreview() {
+  mgMsg('mg-ed-msg', 'Drawing it…');
+  var url = await mgBlobURL('/graphics/preview', {method: 'POST', body: JSON.stringify({kind: MGED.kind, boxes: MGED.t.boxes})});
+  var img = document.getElementById('mg-preview');
+  if (!url) { mgMsg('mg-ed-msg', 'Could not draw the preview.', true); return; }
+  img.src = url; img.style.display = '';
+  mgMsg('mg-ed-msg', 'The preview uses made-up names and grey squares for pictures. Save to keep the layout.');
+}
+async function mgSave() {
+  var r = await apiFetch('/graphics/save', {method: 'POST', body: JSON.stringify({kind: MGED.kind, boxes: MGED.t.boxes})});
+  var d = {}; try { d = await r.json(); } catch (e) {}
+  mgMsg('mg-ed-msg', d.ok ? 'Saved. The next graphics made use this layout.' : (d.error || 'Could not save it.'), !d.ok);
+  if (d.ok) { var k = MGED.kind; await loadGraphicsTemplates(); var kk = mgKind(k); if (kk && MGED) MGED.t.default = false; }
+}
+
 async function addSponsorPicture(input) {
   var file = input.files && input.files[0];
   input.value = '';
@@ -2001,6 +2351,10 @@ function showTab(name) {
   if (name === 'pictures') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { loadAllPictures(); }, {once: true});
     else loadAllPictures();
+  }
+  if (name === 'after') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { loadGraphicsTemplates(); }, {once: true});
+    else loadGraphicsTemplates();
   }
 }
 (function () {

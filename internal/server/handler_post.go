@@ -296,6 +296,11 @@ func (c *ctx) doPOST() {
 		c.json(M{"ok": true, "started": startSeasonBadges(), "status": seasonBadgesStatus()})
 		return
 	}
+	if path == "/graphics/upload" {
+		// A Canva background or a font for the match graphics: bigger than a JSON body.
+		c.graphicsUpload()
+		return
+	}
 	if path == "/library/upload" {
 		c.libraryUpload()
 		return
@@ -323,6 +328,33 @@ func (c *ctx) doPOST() {
 	}
 
 	switch {
+	case path == "/graphics/save":
+		out, status := graphicsSave(jsonObject(body))
+		c.json(out, status)
+
+	case path == "/graphics/reset":
+		if err := graphicsStore().Reset(str(jsonObject(body), "kind", "")); err != nil {
+			c.json(M{"ok": false, "error": err.Error()}, 400)
+			return
+		}
+		c.json(M{"ok": true})
+
+	case path == "/graphics/preview":
+		png, out, status := graphicsPreview(jsonObject(body))
+		if png == nil {
+			c.json(out, status)
+			return
+		}
+		c.sendBody(png, "image/png", true)
+
+	case path == "/graphics/make":
+		// PlayCricket and a few renders: seconds, not a background job.
+		if !c.rateLimit(path) {
+			return
+		}
+		out, status := makeMatchGraphics(jsonObject(body))
+		c.json(out, status)
+
 	case path == "/settings/save":
 		c.settingsSave(body)
 

@@ -214,6 +214,14 @@ problem + what to do + pause) or print and `console.Pause()`.
   wasn't follows its ball instead, and every card has a time limit in case the signal never
   comes. A wicket's cards are read from the last-wicket fields when they're due, only once
   they differ from the frame before the wicket (they lag it, and until then hold the last one).
+- **Match graphics come from PlayCricket's scorecard, never the live feed** (`internal/matchgraphics`,
+  `internal/server/matchgraphics.go`, the After the match tab). `ReadMatch` decides which side is
+  ours from `home_club_id` and refuses a match the club didn't play; every player card is about one
+  of ours. A template is a background (a Canva PNG) in `graphics-templates/<kind>/` plus boxes in
+  its own pixels, saved from the panel (`boxesFrom` keeps only known boxes and pictures); words
+  shrink until they fit their box, so a long name never runs off. Images reach the panel through
+  `apiFetch` as `data:` URLs: its CSP has no `blob:`. A junior match makes the result and fixture
+  only. PlayCricket has no ball by ball, so no hat-trick card.
 - **The graphics delay holds whole frames, in order** (`applyLiveFrame`, `_heldFrames`).
   Everything that follows from a `/live` frame is drawn in `applyLiveFrame`; `poll()` only
   fetches and queues. Draw nothing from a frame in `poll()` itself, or it shows early with

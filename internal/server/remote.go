@@ -169,6 +169,7 @@ var rateLimits = map[string]float64{
 	"/obs/stream_check":      300, // a real upload-speed test uses data
 	"/precheck":              20,  // calls YouTube, PlayCricket and Anthropic
 	"/camera/spotter":        20,  // one AI call per camera
+	"/graphics/make":         5,   // a PlayCricket call each
 	// Broadcasts on the LAN — a short cooldown, just enough to stop a script (not a human
 	// clicking "Find scorer laptop") from flooding the network.
 	"/agent/discover":   3,

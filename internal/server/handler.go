@@ -888,6 +888,25 @@ func (c *ctx) doGET() {
 		// How the season's badges fetch is getting on (Pictures tab).
 		c.json(seasonBadgesStatus())
 
+	case path == "/graphics/templates":
+		// Match graphics (matchgraphics.go): the templates, for the panel's editor.
+		if !c.checkToken() {
+			return
+		}
+		c.json(graphicsTemplates())
+
+	case path == "/graphics/background":
+		if !c.checkToken() {
+			return
+		}
+		c.graphicsBackground()
+
+	case path == "/graphics/file":
+		if !c.checkToken() {
+			return
+		}
+		c.graphicsFile()
+
 	case path == "/library":
 		// The Pictures tab's list (player names from the roster: behind the login).
 		if !c.checkToken() {

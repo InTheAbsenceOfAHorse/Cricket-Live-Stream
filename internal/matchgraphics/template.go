@@ -1,0 +1,394 @@
+package matchgraphics
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"regexp"
+	"sort"
+	"strings"
+)
+
+// Kind is one kind of graphic: what it's for, and the fields its template can use.
+type Kind struct {
+	Key    string  `json:"key"`
+	Label  string  `json:"label"`
+	When   string  `json:"when"`   // "after" or "before" the match
+	Player bool    `json:"player"` // about one player (a photo and sponsor can go on it)
+	Fields []Field `json:"fields"`
+}
+
+// Field is one value a text box can show, as {key}.
+type Field struct {
+	Key     string `json:"key"`
+	Label   string `json:"label"`
+	Example string `json:"example"`
+}
+
+var commonFields = []Field{
+	{"our_team", "Our club", "Home CC"}, {"opp_team", "Opposition", "Rival CC"},
+	{"our_side", "Our side", "1st XI"}, {"opp_side", "Their side", "1st XI"},
+	{"home_team", "Home club", "Home CC"}, {"away_team", "Away club", "Rival CC"},
+	{"venue", "Home or Away", "Home"}, {"competition", "Competition", "Premier Division"},
+	{"league", "League", "County League"}, {"ground", "Ground", "The Rec"},
+	{"date", "Date", "Saturday 27 June 2026"}, {"date_short", "Date (short)", "27/06/2026"},
+	{"time", "Start time", "13:00"},
+}
+
+var playerName = []Field{
+	{"name", "Player's name", "Sam Jones"}, {"first_name", "First name", "Sam"}, {"last_name", "Surname", "Jones"},
+}
+
+var batFields = []Field{
+	{"runs", "Runs (147* if not out)", "112*"}, {"runs_plain", "Runs (no *)", "112"},
+	{"balls", "Balls", "98"}, {"fours", "Fours", "12"}, {"sixes", "Sixes", "4"},
+	{"strike_rate", "Strike rate", "114"}, {"how_out", "How out", "not out"},
+	{"detail", "Balls · fours · sixes", "98 balls · 12 fours · 4 sixes"},
+}
+
+var bowlFields = []Field{
+	{"figures", "Figures", "4-27"}, {"wickets", "Wickets", "4"}, {"runs", "Runs", "27"},
+	{"overs", "Overs", "9.0"}, {"maidens", "Maidens", "2"}, {"economy", "Economy", "3.00"},
+	{"detail", "Overs · maidens · economy", "9.0 overs · 2 maidens · Econ 3.00"},
+}
+
+func fields(groups ...[]Field) []Field {
+	var out []Field
+	seen := map[string]bool{}
+	for _, g := range groups {
+		for _, f := range g {
+			if !seen[f.Key] {
+				seen[f.Key] = true
+				out = append(out, f)
+			}
+		}
+	}
+	return out
+}
+
+// Kinds are the graphics, in the order they're made.
+var Kinds = []Kind{
+	{"result", "Match result", "after", false, fields([]Field{
+		{"result_word", "WON / LOST / TIED...", "WON"}, {"result_line", "Who won how", "Home CC won by 6 wickets"},
+		{"margin", "Margin", "by 6 wickets"},
+		{"our_score", "Our score", "212/4"}, {"our_overs", "Our overs", "38.2 overs"},
+		{"opp_score", "Their score", "208/9"}, {"opp_overs", "Their overs", "45.0 overs"},
+		{"first_team", "Batted first", "Rival CC"}, {"first_score", "First score", "208/9"},
+		{"first_overs", "First overs", "45.0 overs"}, {"second_team", "Batted second", "Home CC"},
+		{"second_score", "Second score", "212/4"}, {"second_overs", "Second overs", "38.2 overs"},
+	}, commonFields)},
+	{"top_scorer", "Top scorer", "after", true, fields(playerName, batFields, commonFields)},
+	{"best_bowling", "Best bowling", "after", true, fields(playerName, bowlFields, commonFields)},
+	{"fielding", "Fielder with 2+ dismissals", "after", true, fields(playerName, []Field{
+		{"count", "Dismissals", "3"}, {"what", "What (catches...)", "catches"},
+		{"what_full", "What, counted", "2 catches, 1 run out"},
+		{"dismissed", "Who they dismissed", "A Smith, B Brown"},
+		{"dismissed_lines", "Who, one a line", "A Smith\nB Brown"},
+	}, commonFields)},
+	{"milestone", "Milestone (50, 100, five-for)", "after", true, fields(playerName, []Field{
+		{"milestone", "Milestone", "Hundred"}, {"figure", "The figure", "112*"},
+		{"detail", "The detail", "98 balls · 12 fours · 4 sixes"},
+	}, batFields, commonFields)},
+	{"fixture", "Fixture (pre-match)", "before", false, fields(commonFields, []Field{
+		{"overs_limit", "Overs", "50"}, {"toss", "Toss", ""},
+	})},
+	{"teamsheet", "Team sheet (pre-match)", "before", false, fields([]Field{
+		{"players", "The XI, one a line", "Sam Jones (c)\nAl Brown (wk)\n..."},
+		{"player_1", "Player 1", "Sam Jones (c)"}, {"player_2", "Player 2", "Al Brown (wk)"},
+		{"player_3", "Player 3", "..."}, {"player_4", "Player 4", ""}, {"player_5", "Player 5", ""},
+		{"player_6", "Player 6", ""}, {"player_7", "Player 7", ""}, {"player_8", "Player 8", ""},
+		{"player_9", "Player 9", ""}, {"player_10", "Player 10", ""}, {"player_11", "Player 11", ""},
+		{"player_12", "Player 12", ""}, {"captain", "Captain", "Sam Jones"}, {"keeper", "Keeper", "Al Brown"},
+		{"count", "How many", "11"},
+	}, commonFields)},
+}
+
+// KindByKey is a kind, or nil.
+func KindByKey(key string) *Kind {
+	for i := range Kinds {
+		if Kinds[i].Key == key {
+			return &Kinds[i]
+		}
+	}
+	return nil
+}
+
+// Pictures a box can show. Only a player graphic has a photo or a sponsor.
+var Pictures = []Field{
+	{"photo", "Player's photo", ""}, {"sponsor", "Player's sponsor", ""},
+	{"our_badge", "Our badge", ""}, {"opp_badge", "Their badge", ""},
+}
+
+// Box is one thing placed on the background: words, or a picture. Positions and sizes
+// are in the background's own pixels.
+type Box struct {
+	Type   string  `json:"type"`            // "text" or "image"
+	Text   string  `json:"text,omitempty"`  // words with {field}s
+	Image  string  `json:"image,omitempty"` // a Pictures key
+	X      float64 `json:"x"`
+	Y      float64 `json:"y"`
+	W      float64 `json:"w"`
+	H      float64 `json:"h"`
+	Font   string  `json:"font,omitempty"`   // a built-in font's name, or an added font's file name
+	Size   float64 `json:"size,omitempty"`   // the largest size; the words shrink to fit the box
+	Colour string  `json:"colour,omitempty"` // #rrggbb
+	Align  string  `json:"align,omitempty"`  // left, centre, right
+	Upper  bool    `json:"upper,omitempty"`
+	Fit    string  `json:"fit,omitempty"` // a picture: "contain" (all of it) or "cover" (fills the box)
+	Round  bool    `json:"round,omitempty"`
+}
+
+// Template is one kind's look: its background and what's placed on it.
+type Template struct {
+	Kind       string `json:"kind"`
+	Background string `json:"background,omitempty"` // file name in the kind's folder; "" = plain
+	Width      int    `json:"width"`
+	Height     int    `json:"height"`
+	Boxes      []Box  `json:"boxes"`
+	Default    bool   `json:"default,omitempty"` // the built-in one: nothing saved yet
+}
+
+// Store keeps the templates in a folder: <dir>/<kind>/template.json with its background
+// beside it, and added fonts in <dir>/fonts.
+type Store struct{ Dir string }
+
+var kindDirOK = regexp.MustCompile(`^[a-z_]+$`)
+
+func (s Store) kindDir(kind string) (string, error) {
+	if !kindDirOK.MatchString(kind) || KindByKey(kind) == nil {
+		return "", fmt.Errorf("unknown kind of graphic %q", kind)
+	}
+	return filepath.Join(s.Dir, kind), nil
+}
+
+// Load is a kind's template: the club's, or the built-in one.
+func (s Store) Load(kind string) (Template, error) {
+	dir, err := s.kindDir(kind)
+	if err != nil {
+		return Template{}, err
+	}
+	b, err := os.ReadFile(filepath.Join(dir, "template.json"))
+	if err != nil {
+		return DefaultTemplate(kind), nil
+	}
+	var t Template
+	if err := json.Unmarshal(b, &t); err != nil {
+		return Template{}, fmt.Errorf("the %s template can't be read: %v", kind, err)
+	}
+	t.Kind, t.Default = kind, false
+	if t.Width <= 0 || t.Height <= 0 {
+		t.Width, t.Height = 1080, 1350
+	}
+	return t, nil
+}
+
+// BackgroundPath is the template's background file, or "".
+func (s Store) BackgroundPath(t Template) string {
+	if t.Background == "" || t.Background != filepath.Base(t.Background) {
+		return ""
+	}
+	dir, err := s.kindDir(t.Kind)
+	if err != nil {
+		return ""
+	}
+	p := filepath.Join(dir, t.Background)
+	if _, err := os.Stat(p); err != nil {
+		return ""
+	}
+	return p
+}
+
+// Save writes a template. The size and background stay what the stored one says: only the
+// boxes come from the panel.
+func (s Store) Save(t Template) error {
+	dir, err := s.kindDir(t.Kind)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	t.Default = false
+	b, err := json.MarshalIndent(t, "", "  ")
+	if err != nil {
+		return err
+	}
+	p := filepath.Join(dir, "template.json")
+	if err := os.WriteFile(p+".tmp", b, 0o644); err != nil {
+		return err
+	}
+	return os.Rename(p+".tmp", p)
+}
+
+// SetBackground makes data (a PNG or JPEG of width x height) the kind's background,
+// keeping the boxes. A first background starts from the built-in layout scaled to it.
+func (s Store) SetBackground(kind, ext string, data []byte, width, height int) (Template, error) {
+	t, err := s.Load(kind)
+	if err != nil {
+		return t, err
+	}
+	dir, _ := s.kindDir(kind)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return t, err
+	}
+	for _, e := range []string{"png", "jpg", "jpeg"} {
+		os.Remove(filepath.Join(dir, "background."+e))
+	}
+	name := "background." + ext
+	if err := os.WriteFile(filepath.Join(dir, name), data, 0o644); err != nil {
+		return t, err
+	}
+	if t.Width > 0 && (t.Width != width || t.Height != height) {
+		sx, sy := float64(width)/float64(t.Width), float64(height)/float64(t.Height)
+		for i := range t.Boxes {
+			b := &t.Boxes[i]
+			b.X, b.Y, b.W, b.H = b.X*sx, b.Y*sy, b.W*sx, b.H*sy
+			b.Size *= sy
+		}
+	}
+	t.Background, t.Width, t.Height = name, width, height
+	return t, s.Save(t)
+}
+
+// Reset removes a kind's template: it goes back to the built-in one.
+func (s Store) Reset(kind string) error {
+	dir, err := s.kindDir(kind)
+	if err != nil {
+		return err
+	}
+	return os.RemoveAll(dir)
+}
+
+// FontDir holds the fonts added for templates (TTF or OTF, as Google Fonts gives them).
+func (s Store) FontDir() string { return filepath.Join(s.Dir, "fonts") }
+
+var fontNameJunk = regexp.MustCompile(`[^A-Za-z0-9 ._-]+`)
+
+// AddFont saves a font file; its name is what a box's Font says.
+func (s Store) AddFont(name string, data []byte) (string, error) {
+	name = strings.TrimSpace(fontNameJunk.ReplaceAllString(filepath.Base(name), ""))
+	ext := strings.ToLower(filepath.Ext(name))
+	if ext != ".ttf" && ext != ".otf" {
+		return "", fmt.Errorf("a font must be a .ttf or .otf file")
+	}
+	if strings.HasPrefix(name, ".") || len(name) > 80 {
+		return "", fmt.Errorf("that font's file name won't do")
+	}
+	if _, err := parseFont(data); err != nil {
+		return "", fmt.Errorf("that isn't a font this can use: %v", err)
+	}
+	if err := os.MkdirAll(s.FontDir(), 0o755); err != nil {
+		return "", err
+	}
+	return name, os.WriteFile(filepath.Join(s.FontDir(), name), data, 0o644)
+}
+
+// Fonts are the built-in fonts' names, then the added ones'.
+func (s Store) Fonts() []string {
+	out := append([]string{}, BuiltinFonts...)
+	entries, _ := os.ReadDir(s.FontDir())
+	var added []string
+	for _, e := range entries {
+		ext := strings.ToLower(filepath.Ext(e.Name()))
+		if !e.IsDir() && (ext == ".ttf" || ext == ".otf") {
+			added = append(added, e.Name())
+		}
+	}
+	sort.Strings(added)
+	return append(out, added...)
+}
+
+// Sample is made-up data for a kind's preview, from its fields' examples.
+func Sample(kind string) Card {
+	k := KindByKey(kind)
+	c := Card{Kind: kind, Data: map[string]string{}}
+	if k == nil {
+		return c
+	}
+	for _, f := range k.Fields {
+		c.Data[f.Key] = f.Example
+	}
+	if kind == "teamsheet" {
+		names := []string{"Sam Jones (c)", "Al Brown (wk)", "Chris Patel", "Dan Hughes", "Ed Walsh", "Finn Taylor",
+			"George Khan", "Harry Moore", "Ian Clarke", "Jack Evans", "Kit Lewis"}
+		for i, n := range names {
+			c.Data[fmt.Sprintf("player_%d", i+1)] = n
+		}
+		c.Data["players"] = strings.Join(names, "\n")
+	}
+	if k.Player {
+		c.Player, c.Ours = c.Data["name"], true
+	}
+	return c
+}
+
+// DefaultTemplate is the built-in look for a kind: a plain dark background in the club's
+// colour (render.go) with the usual words. It's what the club starts from.
+func DefaultTemplate(kind string) Template {
+	t := Template{Kind: kind, Width: 1080, Height: 1350, Default: true}
+	text := func(s string, x, y, w, h, size float64, font, colour, align string, upper bool) Box {
+		return Box{Type: "text", Text: s, X: x, Y: y, W: w, H: h, Size: size, Font: font, Colour: colour, Align: align, Upper: upper}
+	}
+	const gold, white, soft = "#e3b23c", "#ffffff", "#c9d3e0"
+	head := []Box{
+		text("{our_team} v {opp_team}", 80, 70, 920, 60, 46, "Barlow Condensed Bold", gold, "left", true),
+		text("{competition}", 80, 132, 920, 44, 32, "Barlow Condensed Medium", soft, "left", false),
+		text("{ground}", 80, 1250, 620, 44, 30, "Barlow Condensed SemiBold", soft, "left", true),
+		text("{date_short}", 700, 1250, 300, 44, 30, "Barlow Condensed Bold", gold, "right", false),
+	}
+	player := func(label, figure, sub, detail string) []Box {
+		return append(head,
+			Box{Type: "image", Image: "photo", X: 640, Y: 230, W: 360, H: 360, Fit: "cover", Round: true},
+			text(label, 80, 250, 540, 60, 48, "Barlow Condensed Bold", gold, "left", true),
+			text("{first_name}", 80, 320, 560, 110, 100, "Barlow Condensed Bold", soft, "left", true),
+			text("{last_name}", 80, 420, 560, 170, 170, "Barlow Condensed Black", white, "left", true),
+			text(figure, 80, 640, 920, 300, 300, "Barlow Condensed Black", gold, "left", false),
+			text(sub, 84, 950, 900, 60, 48, "Barlow Condensed Bold", white, "left", true),
+			text(detail, 84, 1020, 620, 50, 40, "Barlow Condensed SemiBold", soft, "left", false),
+			Box{Type: "image", Image: "sponsor", X: 740, Y: 990, W: 260, H: 180, Fit: "contain"},
+		)
+	}
+	switch kind {
+	case "result":
+		t.Boxes = append(head,
+			Box{Type: "image", Image: "our_badge", X: 760, Y: 230, W: 240, H: 240, Fit: "contain"},
+			text("{result_word}", 70, 230, 680, 260, 260, "Barlow Condensed Black", white, "left", true),
+			text("{result_line}", 80, 500, 920, 140, 60, "Barlow Condensed Bold", gold, "left", false),
+			text("{first_team}", 80, 720, 560, 90, 56, "Barlow Condensed Bold", white, "left", true),
+			text("{first_score}", 640, 700, 360, 110, 100, "Barlow Condensed Black", white, "right", false),
+			text("{first_overs}", 640, 810, 360, 40, 32, "Barlow Condensed Medium", soft, "right", false),
+			text("{second_team}", 80, 920, 560, 90, 56, "Barlow Condensed Bold", white, "left", true),
+			text("{second_score}", 640, 900, 360, 110, 100, "Barlow Condensed Black", white, "right", false),
+			text("{second_overs}", 640, 1010, 360, 40, 32, "Barlow Condensed Medium", soft, "right", false),
+		)
+	case "top_scorer":
+		t.Boxes = player("Top scorer", "{runs}", "{how_out}", "{detail}")
+	case "best_bowling":
+		t.Boxes = player("Best bowling", "{figures}", "{wickets} wickets for {runs} runs", "{detail}")
+	case "fielding":
+		t.Boxes = player("In the field", "{count}", "{what}", "{dismissed}")
+	case "milestone":
+		t.Boxes = player("{milestone}", "{figure}", "{milestone}", "{detail}")
+	case "fixture":
+		t.Boxes = append(head[:2],
+			Box{Type: "image", Image: "our_badge", X: 120, Y: 300, W: 340, H: 340, Fit: "contain"},
+			Box{Type: "image", Image: "opp_badge", X: 620, Y: 300, W: 340, H: 340, Fit: "contain"},
+			text("Match day", 80, 220, 920, 70, 56, "Barlow Condensed Bold", gold, "centre", true),
+			text("v", 460, 420, 160, 120, 110, "Barlow Condensed Black", white, "centre", false),
+			text("{our_team}", 80, 680, 460, 80, 64, "Barlow Condensed Black", white, "centre", true),
+			text("{opp_team}", 540, 680, 460, 80, 64, "Barlow Condensed Black", white, "centre", true),
+			text("{date}", 80, 860, 920, 80, 64, "Barlow Condensed Bold", gold, "centre", true),
+			text("{time} · {ground}", 80, 950, 920, 60, 48, "Barlow Condensed SemiBold", white, "centre", false),
+			text("{venue}", 80, 1040, 920, 50, 40, "Barlow Condensed SemiBold", soft, "centre", true),
+		)
+	case "teamsheet":
+		t.Boxes = append(head[:2],
+			Box{Type: "image", Image: "our_badge", X: 800, Y: 220, W: 200, H: 200, Fit: "contain"},
+			text("Team news", 80, 220, 700, 90, 80, "Barlow Condensed Black", white, "left", true),
+			text("{date} · {opp_team} ({venue})", 80, 315, 700, 50, 38, "Barlow Condensed SemiBold", gold, "left", false),
+			text("{players}", 80, 440, 920, 760, 62, "Barlow Condensed Bold", white, "left", true),
+		)
+	}
+	return t
+}
