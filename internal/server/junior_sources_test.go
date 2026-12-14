@@ -10,7 +10,7 @@ import (
 
 func TestOverlayShortensAnyNameInJuniorMode(t *testing.T) {
 	var got map[string]string
-	runJS(t, overlayFunctions(t, "fmtSurname", "fmtInitial", "juniorShort")+`
+	runJS(t, overlayFunctions(t, "fmtSurname", "fmtInitial", "juniorShort", "shortName")+`
 var cfg = { junior_mode: true }, _juniorLabelled = false, out = {};
 out.full    = fmtSurname('Patrick Edwards');
 out.initial = fmtSurname('T Hatton');

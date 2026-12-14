@@ -447,6 +447,14 @@ problem + what to do + pause) or print and `console.Pause()`.
   player who can only be one club member is saved as `<id>.<ext>`; `/players/link` renames the
   old ones. One man can still have two IDs (see `careerMerge`): the ID on today's team sheet
   is the one used, and his name-named files still find him.
+- **Two of one surname on the day get display names** (`shortnames.go`): "NICHOLLS MA" /
+  "NICHOLLS MI", from today's XIs (`sameSurnameTags`), put on the /live frame as `short_names`
+  (feed name -> tag) only when there are any, so a frame without them is the bytes it always
+  was. Never rename the frame's own names for this: the ball log, scorecard, report and match
+  graphics keep them. The overlay's `fmtSurname`/`fmtInitial` look them up (`shortName`), and the
+  scorebar draws them in two spans (`setBarName`) so Block's `sb-tight` cuts the surname, never
+  the "MA". Off in junior mode (its labels are unique already). The line-up card shows full
+  names (`lineupName`).
 - **Two players sharing a surname silently suppress season-stat matching, by design.** PCS Pro
   only reports a bare surname, so if it's ambiguous (e.g. brothers), the surname-only stats
   lookup is deliberately withheld rather than risk crediting the wrong player. The fix is data,

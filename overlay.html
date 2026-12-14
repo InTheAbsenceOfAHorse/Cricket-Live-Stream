@@ -50,6 +50,10 @@ body.sb-tight .batter-name, body.sb-tight #bowler-name {
   display: inline-block; max-width: var(--sb-name-max, 220px); vertical-align: bottom;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
+.has-sn .sn-bit { padding-left: 0.3em; }
+body.sb-tight .has-sn { display: inline-flex; }
+body.sb-tight .has-sn .sn-sur { min-width: 0; flex-shrink: 1; overflow: hidden; text-overflow: ellipsis; }
+body.sb-tight .has-sn .sn-bit { flex-shrink: 0; }
 .seg {
   display: flex; align-items: center; justify-content: center;
   padding: 0 16px; white-space: nowrap; flex-shrink: 0; overflow: hidden;
@@ -2750,6 +2754,8 @@ function oversDisplay(overs) {
 }
 function fmtSurname(full) {
   if (!full || full === '—') return '—';
+  const tag = shortName(full);
+  if (tag) return tag;
   // Junior match mode: never the surname. The server's names are the short form already
   // ("Patrick E", junior.go); a name from anywhere else is cut down here.
   if (typeof cfg !== 'undefined' && cfg && cfg.junior_mode) return _juniorLabelled ? full.trim() : juniorShort(full);
@@ -2758,6 +2764,14 @@ function fmtSurname(full) {
 }
 // True while the frame being drawn came from the server already in the junior form.
 let _juniorLabelled = false;
+// Two players sharing a surname today: the server's display names for this frame's players
+// ("NICHOLLS" -> "NICHOLLS MI", shortnames.go). Only the shortened forms use them.
+let _shortNames = {};
+function shortName(full) {
+  const names = typeof _shortNames === 'undefined' ? null : _shortNames;
+  const n = String(full || '').trim();
+  return names && Object.prototype.hasOwnProperty.call(names, n) ? names[n] : '';
+}
 // "Patrick Edwards" -> "Patrick E", "T Hatton" -> "T H", "EDWARDS" -> "E".
 function juniorShort(full) {
   const p = String(full || '').trim().split(/\s+/).filter(Boolean);
@@ -2776,8 +2790,24 @@ function esc(s) {
     .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
     .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
 }
+// A scorebar name. A display name for two of one surname ("NICHOLLS MA") is two parts, so
+// a bar too full for it (fitScorebar's sb-tight) shortens the surname and never the "MA"
+// that tells the brothers apart.
+function setBarName(id, full) {
+  const e = el(id);
+  if (!e) return;
+  const tag = shortName(full), i = tag.lastIndexOf(' ');
+  e.classList.toggle('has-sn', i > 0);
+  if (i <= 0) { e.textContent = fmtSurname(full); return; }
+  e.textContent = '';
+  const sur = document.createElement('span'); sur.className = 'sn-sur'; sur.textContent = tag.slice(0, i);
+  const bit = document.createElement('span'); bit.className = 'sn-bit'; bit.textContent = tag.slice(i + 1);
+  e.appendChild(sur); e.appendChild(bit);
+}
 function fmtInitial(full) {
   if (!full || full === '—') return '—';
+  const tag = shortName(full);
+  if (tag) return tag;   // "M. Nicholls" would be either brother
   if (typeof cfg !== 'undefined' && cfg && cfg.junior_mode) return _juniorLabelled ? full.trim() : juniorShort(full);   // "Patrick E", not "P. E"
   const p = full.trim().split(' ');
   return p.length === 1 ? p[0] : p[0][0].toUpperCase() + '. ' + p.slice(1).join(' ');
@@ -3082,6 +3112,13 @@ function triggerBowlerMilestone(bigText, name, sub) {
 }
 
 // ── Lineup card ───────────────────────────────────────────
+// A team sheet names players in full (PlayCricket's names), so brothers read apart; a
+// junior match keeps its labels (fmtSurname: "Patrick E").
+function lineupName(name) {
+  if (typeof cfg !== 'undefined' && cfg && cfg.junior_mode) return fmtSurname(name);
+  const n = String(name || '').trim().replace(/\s+/g, ' ');
+  return n || '—';
+}
 function showLineup(teamName, players, inningsNum, subtitle) {
   if (!cfg.graphics_lineup) return;
   el('lineup-team-name').textContent = teamName.split(' ').slice(0,3).join(' ');
@@ -3094,7 +3131,7 @@ function showLineup(teamName, players, inningsNum, subtitle) {
     const cls  = p.status==='out'?' batted':p.status==='in'?' batting':'';
     const stat = p.status==='out' ? `<span class="lineup-stat">${esc(p.runs)}</span>` : '';
     div.innerHTML = `<span class="lineup-num">${i+1}</span>
-      <span class="lineup-name${cls}">${esc(fmtSurname(p.name))}${p.tag ? ' (' + esc(p.tag) + ')' : ''}</span>${stat}`;
+      <span class="lineup-name${cls}">${esc(lineupName(p.name))}${p.tag ? ' (' + esc(p.tag) + ')' : ''}</span>${stat}`;
     grid.appendChild(div);
   });
   queueGraphic('lineup-panel', 10000);
@@ -4935,12 +4972,12 @@ function renderScorebar(state, home, away) {
   el('status-text').textContent       = state.statusText||'—';
   updateTargetTracker(state);
 
-  el('batter1-name').textContent  = fmtSurname(state.batter1.name);
+  setBarName('batter1-name', state.batter1.name);
   el('batter1-runs').textContent  = state.batter1.runs;
   el('batter1-balls').textContent = ` (${state.batter1.balls})`;
   el('batter1-icon').className    = 'batter-icon'+(state.batter1.onStrike?' visible':'');
 
-  el('batter2-name').textContent  = fmtSurname(state.batter2.name);
+  setBarName('batter2-name', state.batter2.name);
   el('batter2-runs').textContent  = state.batter2.runs;
   el('batter2-balls').textContent = ` (${state.batter2.balls})`;
   el('batter2-icon').className    = 'batter-icon'+(state.batter2.onStrike?' visible':'');
@@ -4952,7 +4989,7 @@ function renderScorebar(state, home, away) {
   el('seg-batter1').className = 'seg seg-light seg-batter'+(state.batter1.onStrike?' striker':'');
   el('seg-batter2').className = 'seg seg-light seg-batter'+(state.batter2.onStrike?' striker':'');
 
-  el('bowler-name').textContent    = fmtSurname(state.bowler.name);
+  setBarName('bowler-name', state.bowler.name);
   el('bowler-figures').textContent = state.bowler.name!=='—'
     ? `${state.bowler.wickets}-${state.bowler.runs} (${state.bowler.overs})` : '';
 
@@ -5820,6 +5857,7 @@ function applyLiveFrame(frame) {
   const liveData=frame.liveData, home=frame.home, away=frame.away;
   _catchingUp = frame.catchingUp;
   _juniorLabelled = !!(liveData.state && liveData.state.junior);
+  _shortNames = (liveData.state && liveData.state.short_names) || {};
   try {
   if (liveData.source==='pcs') {
     if (liveData.state && !isPreMatchPCS(liveData.state)){

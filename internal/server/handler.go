@@ -2098,6 +2098,9 @@ func (c *ctx) live(mutate bool) {
 		pcsState["home_abbrev"] = strings.ToUpper(trim(gs(s, "home_abbrev", "")))
 		pcsState["away_abbrev"] = strings.ToUpper(trim(gs(s, "away_abbrev", "")))
 		pcsState["winPredictor"] = safeWinPrediction(pcsState, s)
+		if !juniorMode(s) {
+			addShortNames(pcsState) // "NICHOLLS MA" / "NICHOLLS MI" when two play today
+		}
 		events := []M{}
 		if mutate {
 			notePlay(pcsState) // when a quality step up may restart the stream
