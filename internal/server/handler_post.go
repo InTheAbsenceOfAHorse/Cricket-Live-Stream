@@ -138,6 +138,47 @@ func (c *ctx) sponsorUpload() {
 	c.json(M{"ok": true, "sponsor_id": result, "plain_background": plain})
 }
 
+// matchFileUpload is POST /report/matchfile: an NV Play match file (.cri), as the raw file,
+// kept for its PlayCricket match so the report can read its ball by ball.
+func (c *ctx) matchFileUpload() {
+	if !c.originOK() {
+		c.json(M{"ok": false, "error": "Cross-origin request rejected"}, 403)
+		return
+	}
+	if !c.checkToken() {
+		return
+	}
+	n := c.r.ContentLength
+	if n <= 0 || n > 20<<20 {
+		c.json(M{"ok": false, "error": "A match file must be under 20 MB."}, 413)
+		return
+	}
+	data := make([]byte, n)
+	done := c.bodyDeadline(uploadReadTimeout)
+	_, err := io.ReadFull(c.r.Body, data)
+	done()
+	if err != nil {
+		c.json(M{"ok": false, "error": "Upload interrupted: " + err.Error()}, 400)
+		return
+	}
+	m, err := SaveCRI(data)
+	if err != nil {
+		c.json(M{"ok": false, "error": capitalise(err.Error()) + "."}, 400)
+		return
+	}
+	var inns []string
+	for i := 1; i <= len(m.Teams); i++ {
+		last := 0
+		for _, b := range m.Balls {
+			if b.innings == i {
+				last = b.cumRuns
+			}
+		}
+		inns = append(inns, fmt.Sprintf("%s %d", m.Teams[i], last))
+	}
+	c.json(M{"ok": true, "match": m.PCMatchID, "balls": len(m.Balls), "innings": inns})
+}
+
 // libraryUpload is POST /library/upload?kind=&name=: a picture for the Pictures tab, as
 // the raw image (like /sponsor/upload: logged in before megabytes are read).
 func (c *ctx) libraryUpload() {
@@ -303,6 +344,10 @@ func (c *ctx) doPOST() {
 	}
 	if path == "/library/upload" {
 		c.libraryUpload()
+		return
+	}
+	if path == "/report/matchfile" {
+		c.matchFileUpload()
 		return
 	}
 	body, ok := c.readBody()

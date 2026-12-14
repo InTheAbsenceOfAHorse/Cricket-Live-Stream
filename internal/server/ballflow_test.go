@@ -44,7 +44,7 @@ func TestMatchFlowTellsHowTheInningsWent(t *testing.T) {
 	lines := matchFlow(mid, map[int]string{1: "Home CC"})
 	got := strings.Join(lines, "\n")
 	for _, want := range []string{
-		"Home CC's innings, from the ball by ball (overs 1-20; 1 of them not logged):",
+		"Home CC's innings, ball by ball from the live feed (overs 1-20; 1 of them not logged):",
 		"By stage: overs 1-5: 30 runs, 0 wickets (30-0); overs 6-10: 47 runs, 0 wickets (77-0)",
 		"Biggest overs: 20 off the 8th over (bowled by Khan)",
 		"Boundaries: 4 fours and 2 sixes, sixes in the 8th over (x2); 1 maiden",
@@ -76,7 +76,7 @@ func TestReportGetsTheBallByBall(t *testing.T) {
 		}
 	}
 	summary, _ := buildMatchSummary(LoadState())
-	if !strings.Contains(summary, "Home CC's innings, from the ball by ball (overs 1-5):") ||
+	if !strings.Contains(summary, "Home CC's innings, ball by ball from the live feed (overs 1-5):") ||
 		!strings.Contains(summary, "By stage: overs 1-5: 30 runs, 0 wickets (30-0)") {
 		t.Errorf("no ball by ball in:\n%s", summary)
 	}

@@ -156,6 +156,10 @@ func DefaultState() M {
 		// cards). Shown in junior games too, by the club's choice.
 		"graphics_highlight_cards": true,
 
+		// The folder NV Play saves its match files (.cri) in, if this is the scorer's computer:
+		// the match report reads the ball by ball from them (crifile.go).
+		"nvplay_matches_folder": "",
+
 		"home_club_id":  "",
 		"ground_filter": "",
 		"away_club_id":  "",

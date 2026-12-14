@@ -1335,7 +1335,16 @@
     <div class="field" style="margin-top:4px;">
       <label>From a PlayCricket match <span style="color:var(--muted);font-weight:400;">(optional)</span></label>
       <input type="text" id="report-match" placeholder="Paste any of the club's matches' PlayCricket link (or its ID) &mdash; blank for the match being streamed">
-      <p class="hint">With a link, the report is written from PlayCricket's full scorecard (full names, every figure, the toss, the points and the partnerships), plus the ball by ball if this app streamed the match: how each innings went, who scored the big overs and how quickly the fifties came. Blank: the match being streamed, from the scorer's live figures.</p>
+      <p class="hint">With a link, the report is written from PlayCricket's full scorecard (full names, every figure, the toss, the points and the partnerships). Blank: the match being streamed, from the scorer's live figures.</p>
+    </div>
+    <div class="field">
+      <label>NV Play's match file <span style="color:var(--muted);font-weight:400;">(optional, the best ball by ball)</span></label>
+      <div class="pic-row">
+        <label class="btn btn-test" style="width:auto;flex:0 0 auto;margin:0;padding-left:18px;padding-right:18px;">Add a match file (.cri)&hellip;<input type="file" accept=".cri" hidden onchange="uploadMatchFile(this)"></label>
+        <span id="matchfile-status" class="hint" style="margin:0;"></span>
+      </div>
+      <p class="hint">NV Play saves the match on the scorer's computer after every over, as a .cri file; the newest is the whole match. With it, the report knows every ball: how each innings went, who scored the big overs and how many balls each fifty and hundred took. The app matches the file to its PlayCricket match by itself. If this is the scorer's computer, name NV Play's folder instead and it's found every time:</p>
+      <input type="text" id="nvplay_matches_folder" placeholder="NV Play's match folder, e.g. C:\Users\Scorer\Documents\Cricket Matches" onchange="saveState()">
     </div>
     <div class="btn-row" style="margin-top:4px;">
       <button class="btn btn-test" onclick="generateReport('report')" style="flex:1;">&#128240; Generate match report</button>
@@ -3504,7 +3513,7 @@ const FIELDS = ['social_handle','home_team','away_team','home_abbrev','away_abbr
   'pcs_output_folder','pcs_bridge_url','pcs_bridge_token','pcs_source','agent_host','match_url','match_notes','replay_folder',
   'obs_host','obs_password','obs_main_scene','obs_replay_scene','camera_rtsp_url','obs_camera_name',
   'camera2_rtsp_url','obs_camera2_name','obs_bowler_scene',
-  'youtube_title_template','youtube_description','youtube_privacy','youtube_category','anthropic_api_key','playcricket_api_key','ground_filter','umpire1_name','umpire2_name','competition_name','pc_match_id','replay_motto','logos_folder','headshots_folder','socials_folder','sponsor_name','sponsor_id','club_sponsor_name','club_sponsor_id','club_sponsors_other','youth_sponsor_name','youth_sponsor_id','scorebar_style','scorebar_size'];
+  'youtube_title_template','youtube_description','youtube_privacy','youtube_category','anthropic_api_key','playcricket_api_key','ground_filter','umpire1_name','umpire2_name','competition_name','pc_match_id','replay_motto','logos_folder','headshots_folder','socials_folder','nvplay_matches_folder','sponsor_name','sponsor_id','club_sponsor_name','club_sponsor_id','club_sponsors_other','youth_sponsor_name','youth_sponsor_id','scorebar_style','scorebar_size'];
 const NUM_FIELDS = ['camera_spotter_minutes','max_overs','poll_interval','obs_port','replay_duration','max_clips',
   'camera_over_hold','camera_walkout_hold'];
 const DECIMAL_FIELDS = ['graphics_delay_seconds'];   // numbers that may have a decimal point
@@ -4441,6 +4450,23 @@ async function generateReport(type) {
     st.textContent = 'Could not reach server';
     st.style.color = 'var(--bad)';
   }
+}
+
+// An NV Play match file for the report: kept for its PlayCricket match, which then goes in
+// the match box ready for Generate.
+async function uploadMatchFile(input) {
+  const file = input.files && input.files[0]; input.value = '';
+  const st = document.getElementById('matchfile-status');
+  if (!file) return;
+  st.style.color = 'var(--muted)'; st.textContent = 'Reading ' + file.name + '...';
+  try {
+    const r = await apiFetch('/report/matchfile', {method: 'POST', headers: {'Content-Type': 'application/octet-stream'}, body: file});
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || 'Could not read it');
+    document.getElementById('report-match').value = d.match;
+    st.style.color = 'var(--ok)';
+    st.textContent = 'PlayCricket match ' + d.match + ': ' + d.innings.join(', ') + ' (' + d.balls + ' balls). Ready to generate.';
+  } catch (e) { st.style.color = 'var(--bad)'; st.textContent = e.message; }
 }
 
 function copyReport() {

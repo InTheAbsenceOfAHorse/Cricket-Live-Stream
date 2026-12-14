@@ -2,8 +2,9 @@ package server
 
 // A match report for any of the club's matches, from PlayCricket's scorecard: the full
 // names, every batting and bowling figure, the toss, the result and the points, with the
-// partnerships worked out from the fall of wickets. If the app streamed the match, its
-// ball by ball (ballflow.go) is added: how each innings went and who scored the big overs.
+// partnerships worked out from the fall of wickets. With NV Play's match file for it, or if
+// the app streamed it, the ball by ball (ballflow.go) is added: how each innings went.
+// NV Play's match file (crifile.go) gives the best of it: every ball's batter by PlayCricket ID.
 // The After the match tab's report button takes the match's link; blank keeps the old
 // report of the match being streamed (buildMatchSummary).
 
@@ -219,7 +220,6 @@ func pcMatchSummary(det M, club string) (summary, ours string, err error) {
 		}
 	}
 	if flow := matchFlow(m.ID, teams); len(flow) > 0 {
-		lines = append(lines, "From the app's live feed during the match:")
 		lines = append(lines, flow...)
 	} else {
 		lines = append(lines, "There is no ball by ball for this match: say nothing about how the innings "+

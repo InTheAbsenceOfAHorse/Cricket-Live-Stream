@@ -2113,7 +2113,6 @@ func (c *ctx) live(mutate bool) {
 				FollowMatchID(pcsState)     // an id change mid-match keeps its data
 				LogBallData(pcsState)       // our own ball-by-ball database
 				LogLiveFigures(pcsState)    // the scorer's totals, for the report/card
-				LogBatterBalls(pcsState)    // who scored the runs, ball by ball
 				LogMoments(pcsState)        // wickets and milestones, for the video's chapters
 				LogClubMilestones(pcsState) // "passes 1,000 runs for the club" (career.go)
 			}()

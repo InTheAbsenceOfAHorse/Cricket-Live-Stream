@@ -217,15 +217,19 @@ problem + what to do + pause) or print and `console.Pause()`.
 - **The AI report's "how it went" comes from the balls table** (`ballflow.go`, `matchFlow`, in
   `buildMatchSummary`): runs by stage, biggest overs with their bowler (the over's FIRST ball's
   bowler: the last write's has rotated), sixes, maidens, wickets together, the slowest stretch.
-  Never the batter column (see "Post-match facts"), and the prompt says not to credit these runs
-  to a batter. Overs missing from the table are named as missing; a stretch with a gap is never
+  Never the balls table's batter column (see "Post-match facts"). Overs missing from the table are named as missing; a stretch with a gap is never
   called slow. PlayCricket's API has no ball by ball, so this is the only source of it.
-  Who scored the runs comes from `batter_balls` (`batterballs.go`, `LogBatterBalls` on each
-  /live frame): each batter's own runs after his nth ball, keyed (match, innings, batter,
-  ball_no), so it needs no striker flag and the ends swapping can't move runs; an undone ball's
-  rows are deleted, a correction updates the runs and keeps the over. The report from a
-  PlayCricket link (`reportpc.go`, `pcMatchSummary`, POST `/report/generate` with `match`) is
-  the full scorecard plus `matchFlow` under the PlayCricket id; no report for a junior match;
+  Who faced each ball comes from **NV Play's match file** (`crifile.go`): `<match guid>_<time>.cri`,
+  saved by NV Play after every over, gzip around DataContract XML; every ball's batter and bowler
+  by player, every player's PlayCricket ID (`SourceSystemId`), and the match's own PlayCricket id,
+  so a file finds its match. `matchFlow` prefers it (`findCRI`: uploaded to `match-files/<id>.cri`
+  by POST `/report/matchfile`, or the fullest save in `nvplay_matches_folder`), never in junior
+  mode (full names). ScoringFlags 2 wide, 4 no-ball, 8 leg byes, 16 byes, 32 boundary, 128 not a
+  ball; WicketTypeId 1 ct, 2 b, 3 run out, 4 lbw; defaults are left out of the XML. Overs are
+  numbered from the ones with balls: NV Play can leave an empty over record and its numbers then
+  run one ahead. Checked against a real match's PlayCricket scorecard, every figure. The report
+  from a PlayCricket link (`reportpc.go`, `pcMatchSummary`, POST `/report/generate` with `match`)
+  is the full scorecard plus `matchFlow`; no report for a junior match;
   an innings' bowling is labelled with the FIELDING side.
 - **Match graphics come from PlayCricket's scorecard, never the live feed** (`internal/matchgraphics`,
   `internal/server/matchgraphics.go`, the After the match tab). `ReadMatch` decides which side is

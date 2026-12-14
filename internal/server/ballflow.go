@@ -1,14 +1,16 @@
 package server
 
-// How each innings went, from the ball by ball the scorer's feed gave us (the balls table,
-// LogBallData). PlayCricket's API has no ball by ball, so this is the only place a match
-// report can learn when the runs came and when the wickets fell: the score at each stage,
-// the biggest overs, when the sixes were hit, a collapse.
+// How each innings went, ball by ball, for the match report: the score at each stage, the
+// biggest overs, when the sixes were hit, wickets that fell together, the slowest stretch,
+// and (when the balls say who faced them) who scored the big overs and how quickly the
+// fifties came. PlayCricket's API has no ball by ball, so it comes from one of two places:
 //
-// Only what the balls table holds firmly: runs, extras, wickets, the over and its bowler.
-// Never its batter column: that's whoever was batter1 at the over's last write, not who
-// faced each ball (CLAUDE.md, "Post-match facts"). Who scored the runs comes from
-// batter_balls (batterballs.go), each batter's own tally after every ball he faced.
+//   - NV Play's own match file (crifile.go), which names every ball's batter and bowler by
+//     their PlayCricket ID. The best there is: exact, and it doesn't need the app to have
+//     been running.
+//   - Failing that, the balls table the live feed filled (LogBallData). Never its batter
+//     column: that's whoever was batter1 at the over's last write, not who faced each ball
+//     (CLAUDE.md, "Post-match facts"), so these balls carry no batter.
 
 import (
 	"database/sql"
@@ -18,11 +20,14 @@ import (
 )
 
 type flowBall struct {
-	innings, over, ball int
+	innings, over, ball int // over is 0-based
 	bowler, outcome     string
-	runs                int
+	runs                int // everything off the ball, extras too
 	wicket, legal       bool
 	cumRuns, cumWkts    int
+	batter              string // who faced it; "" when the source can't say
+	batRuns             int    // off the bat
+	faced               bool   // counts as a ball faced (not a wide)
 }
 
 type flowOver struct {
@@ -33,9 +38,10 @@ type flowOver struct {
 	bowler       string
 	endRuns      int
 	endWkts      int
+	scorers      map[string]int
 }
 
-// matchFlowBalls is the match's deliveries, in order. Never raises.
+// matchFlowBalls is the deliveries the live feed logged, in order, with no batter. Never raises.
 func matchFlowBalls(matchID string) []flowBall {
 	var out []flowBall
 	withDB(func(tx *sql.Tx) error {
@@ -66,9 +72,19 @@ func countOf(n int, one, many string) string {
 	return fmt.Sprintf("%d %s", n, many)
 }
 
-// matchFlow is the report's "how it went" lines for each innings (team names from the
-// scorer's figures, by innings number), or nil with no ball by ball. Never raises.
-func matchFlow(matchID string, teams map[int]string) (lines []string) {
+// matchFlow is the report's "how it went" lines for a match: from NV Play's match file
+// when there is one for it (team names from the file), else from the live feed's balls
+// table (team names from teams, by innings number). nil with no ball by ball. Never raises.
+func matchFlow(matchID string, teams map[int]string) []string {
+	// A junior match's report holds only its labels ("Patrick E"); the file has full names.
+	if cri := findCRI(matchID); cri != nil && !juniorMode(LoadState()) {
+		return matchFlowFrom(cri.Balls, cri.Teams, "NV Play's match file")
+	}
+	return matchFlowFrom(matchFlowBalls(matchID), teams, "the live feed")
+}
+
+// matchFlowFrom is the lines for these balls, in order. Never raises.
+func matchFlowFrom(balls []flowBall, teams map[int]string, source string) (lines []string) {
 	defer func() {
 		if recover() != nil {
 			lines = nil
@@ -76,13 +92,16 @@ func matchFlow(matchID string, teams map[int]string) (lines []string) {
 	}()
 	byInnings := map[int][]flowOver{}
 	var order []int
-	for _, b := range matchFlowBalls(matchID) {
+	type tally struct{ runs, faced int }
+	running := map[[2]any]*tally{} // innings, batter
+	landmarks := map[int][]string{}
+	for _, b := range balls {
 		overs := byInnings[b.innings]
 		if overs == nil {
 			order = append(order, b.innings)
 		}
 		if len(overs) == 0 || overs[len(overs)-1].n != b.over+1 {
-			overs = append(overs, flowOver{n: b.over + 1})
+			overs = append(overs, flowOver{n: b.over + 1, scorers: map[string]int{}})
 		}
 		o := &overs[len(overs)-1]
 		o.runs += b.runs
@@ -98,17 +117,35 @@ func matchFlow(matchID string, teams map[int]string) (lines []string) {
 		case "6":
 			o.sixes++
 		}
-		if trim(b.bowler) != "" && !blankName(b.bowler) {
-			if o.bowler == "" {
-				o.bowler = trim(b.bowler) // the over's first ball: the bowler hasn't rotated yet
-			}
+		if o.bowler == "" && trim(b.bowler) != "" && !blankName(b.bowler) {
+			o.bowler = trim(b.bowler) // the over's first ball: the live feed's bowler hasn't rotated yet
 		}
 		o.endRuns, o.endWkts = b.cumRuns, b.cumWkts
+		if b.batter != "" {
+			if b.batRuns > 0 {
+				o.scorers[b.batter] += b.batRuns
+			}
+			k := [2]any{b.innings, b.batter}
+			t := running[k]
+			if t == nil {
+				t = &tally{}
+				running[k] = t
+			}
+			before := t.runs
+			t.runs += b.batRuns
+			if b.faced {
+				t.faced++
+			}
+			for _, mark := range []int{50, 100, 150, 200} {
+				if before < mark && t.runs >= mark {
+					landmarks[b.innings] = append(landmarks[b.innings], fmt.Sprintf("%s reached %d off %d balls, in the %s over",
+						b.batter, mark, t.faced, ordinal(b.over+1)))
+				}
+			}
+		}
 		byInnings[b.innings] = overs
 	}
 	sort.Ints(order)
-	bb := batterBallsFor(matchID)
-	scorers, landmarks := overScorers(bb), batterLandmarks(bb)
 	for _, inn := range order {
 		overs := byInnings[inn]
 		if len(overs) < 3 {
@@ -119,7 +156,7 @@ func matchFlow(matchID string, teams map[int]string) (lines []string) {
 			team = "Innings " + fmt.Sprint(inn)
 		}
 		span := overs[len(overs)-1].n - overs[0].n + 1
-		head := fmt.Sprintf("%s's innings, from the ball by ball (overs %d-%d", team, overs[0].n, overs[len(overs)-1].n)
+		head := fmt.Sprintf("%s's innings, ball by ball from %s (overs %d-%d", team, source, overs[0].n, overs[len(overs)-1].n)
 		if len(overs) < span {
 			head += fmt.Sprintf("; %d of them not logged", span-len(overs))
 		}
@@ -141,7 +178,7 @@ func matchFlow(matchID string, teams map[int]string) (lines []string) {
 		}
 		lines = append(lines, "  By stage: "+strings.Join(stages, "; "))
 
-		// The biggest overs.
+		// The biggest overs, who bowled them and who scored them.
 		big := append([]flowOver(nil), overs...)
 		sort.SliceStable(big, func(i, j int) bool { return big[i].runs > big[j].runs })
 		var bigs []string
@@ -154,10 +191,20 @@ func matchFlow(matchID string, teams map[int]string) (lines []string) {
 			if o.bowler != "" {
 				who = append(who, "bowled by "+o.bowler)
 			}
-			if sc := scorers[[2]int{inn, o.n - 1}]; len(sc) > 0 {
+			if len(o.scorers) > 0 {
+				names := make([]string, 0, len(o.scorers))
+				for n := range o.scorers {
+					names = append(names, n)
+				}
+				sort.Slice(names, func(i, j int) bool {
+					if o.scorers[names[i]] != o.scorers[names[j]] {
+						return o.scorers[names[i]] > o.scorers[names[j]]
+					}
+					return names[i] < names[j]
+				})
 				var bits []string
-				for _, x := range sc {
-					bits = append(bits, fmt.Sprintf("%s %d", x[0], x[1]))
+				for _, n := range names {
+					bits = append(bits, fmt.Sprintf("%s %d", n, o.scorers[n]))
 				}
 				who = append(who, strings.Join(bits, ", ")+" off the bat")
 			}

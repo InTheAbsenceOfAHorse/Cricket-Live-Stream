@@ -78,7 +78,7 @@ func TestPlayCricketReportAddsTheBallByBall(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(summary, "From the app's live feed during the match:\nRival CC's innings, from the ball by ball (overs 1-4):") ||
+	if !strings.Contains(summary, "Rival CC's innings, ball by ball from the live feed (overs 1-4):") ||
 		strings.Contains(summary, "There is no ball by ball") {
 		t.Errorf("no ball by ball in:\n%s", summary)
 	}

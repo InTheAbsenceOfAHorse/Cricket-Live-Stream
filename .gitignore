@@ -126,3 +126,4 @@ CricketStream-*.zip
 /bin/
 /dist/
 autostart_day.txt*
+match-files/
