@@ -454,7 +454,9 @@ problem + what to do + pause) or print and `console.Pause()`.
   graphics keep them. The overlay's `fmtSurname`/`fmtInitial` look them up (`shortName`), and the
   scorebar draws them in two spans (`setBarName`) so Block's `sb-tight` cuts the surname, never
   the "MA". Off in junior mode (its labels are unique already). The line-up card shows full
-  names (`lineupName`).
+  names (`lineupName`). NV Play's scoreboard fields have no PlayCricket player ID (only
+  shirt numbers), so two brothers in one XI are told apart only by a full Scorecard Name set
+  in Play-Cricket Scorer, or by the roster's shirt numbers.
 - **Two players sharing a surname silently suppress season-stat matching, by design.** PCS Pro
   only reports a bare surname, so if it's ambiguous (e.g. brothers), the surname-only stats
   lookup is deliberately withheld rather than risk crediting the wrong player. The fix is data,

@@ -448,8 +448,10 @@ func todaysSurnames(st M, lineups M) *CheckResult {
 		return &r
 	}
 	r := chk("warn", "Sharing a surname in today's match: "+strings.Join(clashes, "; ")+".",
-		"The scorebar may show only the surname, so add them to the Squad Roster (Setup) with "+
-			"shirt numbers. Everyone else is told apart by today's teams on PlayCricket.")
+		"The scorer's feed may give only the surname. In Play-Cricket Scorer, set each one's "+
+			"Scorecard Name to his full name (Tools > Edit Database > Player; once is enough), or "+
+			"add them to the Squad Roster (Setup) with shirt numbers. Everyone else is told apart "+
+			"by today's teams on PlayCricket.")
 	return &r
 }
 
