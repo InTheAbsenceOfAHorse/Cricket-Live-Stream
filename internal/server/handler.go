@@ -750,6 +750,10 @@ func (c *ctx) doGET() {
 		}
 		c.json(M{"ok": len(agents) > 0, "agents": agents, "chosen": chosen, "error": errMsg})
 
+	case path == "/report/matchfile":
+		// Whether a report has NV Play's match file to read (reportpc.go).
+		c.json(reportMatchFile(c.q("match")))
+
 	case path == "/report/generate":
 		// It spends Anthropic credit, so it's a POST (handler_post.go): a GET is something
 		// a link, a prefetch or a reload can make.

@@ -114,6 +114,7 @@ var routes = []route{
 	{"GET", "/rehearsal", false, accSession},
 	{"GET", "/report/generate", false, accSession},
 	{"GET", "/report/log", false, accSession},
+	{"GET", "/report/matchfile", false, accSession},
 	{"GET", "/save/test", false, accSession},
 	{"GET", "/settings/info", false, accSession},
 	{"GET", "/social/clips", false, accSession},

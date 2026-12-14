@@ -41,7 +41,10 @@ func TestMatchFlowTellsHowTheInningsWent(t *testing.T) {
 			}
 		}
 	}
-	lines := matchFlow(mid, map[int]string{1: "Home CC"})
+	lines, source := matchFlow(mid, map[int]string{1: "Home CC"}, false)
+	if source != "the live feed" {
+		t.Errorf("source %q", source)
+	}
 	got := strings.Join(lines, "\n")
 	for _, want := range []string{
 		"Home CC's innings, ball by ball from the live feed (overs 1-20; 1 of them not logged):",
@@ -59,8 +62,8 @@ func TestMatchFlowTellsHowTheInningsWent(t *testing.T) {
 		t.Error("the balls table's batter column is never used")
 	}
 	// No ball by ball, no lines.
-	if l := matchFlow("nothing", nil); len(l) != 0 {
-		t.Errorf("%v", l)
+	if l, source := matchFlow("nothing", nil, false); len(l) != 0 || source != "" {
+		t.Errorf("%v %q", l, source)
 	}
 }
 

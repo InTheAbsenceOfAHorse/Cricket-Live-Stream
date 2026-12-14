@@ -425,6 +425,12 @@ func (c *ctx) doPOST() {
 		if c.q("type") == "social" {
 			rtype = "social"
 		}
+		// No key is said at once: the cooldown is for the AI's credit, and a press that never
+		// reached the AI shouldn't make the next one wait two minutes.
+		if anthropicKey(LoadState()) == "" {
+			c.json(M{"ok": false, "error": "No Anthropic API key set"})
+			return
+		}
 		if !c.rateLimit(path, path+":"+rtype) {
 			return
 		}

@@ -223,14 +223,18 @@ problem + what to do + pause) or print and `console.Pause()`.
   saved by NV Play after every over, gzip around DataContract XML; every ball's batter and bowler
   by player, every player's PlayCricket ID (`SourceSystemId`), and the match's own PlayCricket id,
   so a file finds its match. `matchFlow` prefers it (`findCRI`: uploaded to `match-files/<id>.cri`
-  by POST `/report/matchfile`, or the fullest save in `nvplay_matches_folder`), never in junior
-  mode (full names). ScoringFlags 2 wide, 4 no-ball, 8 leg byes, 16 byes, 32 boundary, 128 not a
+  by POST `/report/matchfile`, or the fullest save in `nvplay_matches_folder`); in a junior
+  match its full names go through `juniorLabeller` first. ScoringFlags 2 wide, 4 no-ball, 8 leg byes, 16 byes, 32 boundary, 128 not a
   ball; WicketTypeId 1 ct, 2 b, 3 run out, 4 lbw; defaults are left out of the XML. Overs are
   numbered from the ones with balls: NV Play can leave an empty over record and its numbers then
   run one ahead. Checked against a real match's PlayCricket scorecard, every figure. The report
   from a PlayCricket link (`reportpc.go`, `pcMatchSummary`, POST `/report/generate` with `match`)
-  is the full scorecard plus `matchFlow`; no report for a junior match;
-  an innings' bowling is labelled with the FIELDING side.
+  is the full scorecard plus `matchFlow`; an innings' bowling is labelled with the FIELDING
+  side. A junior match's report (an age-group side, or today's match in junior mode) names
+  everyone through `juniorLabeller`: today's match uses its own `junior_names.json` book, so the
+  report's "Patrick E" is the stream's; a past match gets a fresh book that's never saved
+  (`noSave`) so today's labels are never overwritten. The panel asks GET `/report/matchfile`
+  first and offers the file before writing; the answer's `ball_by_ball` says what was used.
 - **Match graphics come from PlayCricket's scorecard, never the live feed** (`internal/matchgraphics`,
   `internal/server/matchgraphics.go`, the After the match tab). `ReadMatch` decides which side is
   ours from `home_club_id` and refuses a match the club didn't play; every player card is about one

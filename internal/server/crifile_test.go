@@ -157,7 +157,11 @@ func TestMatchFileFeedsTheReport(t *testing.T) {
 	if d["ok"] != true || d["match"] != "7000001" || d["balls"] != float64(20) {
 		t.Fatalf("%v", d)
 	}
-	lines := strings.Join(matchFlow("7000001", nil), "\n")
+	flow, source := matchFlow("7000001", nil, false)
+	if source != "NV Play's match file" {
+		t.Errorf("source %q", source)
+	}
+	lines := strings.Join(flow, "\n")
 	for _, want := range []string{
 		"Home CC's innings, ball by ball from NV Play's match file (overs 1-3):",
 		"Biggest overs: 36 off the 3rd over (bowled by Cal Bowler; Ann Opener 36 off the bat); 21 off the 2nd over (bowled by Cal Bowler; Ann Opener 17 off the bat)",
@@ -172,12 +176,12 @@ func TestMatchFileFeedsTheReport(t *testing.T) {
 	if d := s.raw("POST", "/report/matchfile", short, map[string]string{"Content-Type": "application/octet-stream"}).json(t); d["ok"] != false {
 		t.Errorf("a shorter save replaced it: %v", d)
 	}
-	// Junior mode: the report holds only labels, so the file's full names stay out.
-	setState(t, M{"junior_mode": true})
-	if l := strings.Join(matchFlow("7000001", nil), "\n"); strings.Contains(l, "Ann Opener") {
-		t.Errorf("full names in a junior report:\n%s", l)
+	// A junior match: the file's full names become the stream's labels.
+	jf, _ := matchFlow("7000001", nil, true)
+	if l := strings.Join(jf, "\n"); strings.Contains(l, "Opener") || strings.Contains(l, "Bowler") ||
+		!strings.Contains(l, "bowled by Cal B; Ann O 36 off the bat") || !strings.Contains(l, "Ann O reached 50 off 12 balls") {
+		t.Errorf("a junior report's names:\n%s", l)
 	}
-	setState(t, M{"junior_mode": false})
 
 	// Found in NV Play's folder instead, the newest save winning.
 	os.RemoveAll(matchFilesDir())
@@ -194,5 +198,33 @@ func TestMatchFileFeedsTheReport(t *testing.T) {
 	}
 	if findCRI("7999999") != nil {
 		t.Error("another match")
+	}
+}
+
+// Today's junior match: the report uses the very labels the stream showed, extra letters too.
+func TestJuniorReportUsesTheStreamsLabels(t *testing.T) {
+	s := newTestServer(t, "")
+	setState(t, M{"pc_match_id": "7000001", "junior_mode": true})
+	if CurrentMatchID() != "7000001" {
+		t.Skipf("today's match id is %q", CurrentMatchID())
+	}
+	if _, err := SaveCRI(sampleCRI(t)); err != nil {
+		t.Fatal(err)
+	}
+	juniorMu.Lock()
+	juniorBookFor("7000001").Labels["full:"+nameKeys("Ann Opener").full] = "Ann Op" // a clash on the day
+	juniorMu.Unlock()
+	flow, _ := matchFlow("7000001", nil, true)
+	if l := strings.Join(flow, "\n"); !strings.Contains(l, "Ann Op 36 off the bat") {
+		t.Errorf("not the stream's label:\n%s", l)
+	}
+	// The panel asks first whether there's a file.
+	_, d := s.getJSON("/report/matchfile")
+	if d["has"] != true || d["match"] != "7000001" {
+		t.Errorf("%v", d)
+	}
+	_, d = s.getJSON("/report/matchfile?match=7999999")
+	if d["has"] != false {
+		t.Errorf("%v", d)
 	}
 }

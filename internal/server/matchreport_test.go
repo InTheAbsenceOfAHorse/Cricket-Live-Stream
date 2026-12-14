@@ -131,6 +131,10 @@ func TestReportEndpointRefusesWithoutCallingModel(t *testing.T) {
 func TestReportAndSocialPostHaveSeparateCooldowns(t *testing.T) {
 	s := newTestServer(t, "")
 	noModel(t)
+	// With no key, nothing reaches the AI, so nothing starts the cooldown.
+	mustEq(t, s.post("/report/generate", nil).status, 200)
+	mustEq(t, s.post("/report/generate", nil).status, 200)
+	setState(t, M{"anthropic_api_key": "sk-test"})
 	mustEq(t, s.post("/report/generate", nil).status, 200)
 	mustEq(t, s.post("/report/generate?type=social", nil).status, 200)
 	mustEq(t, s.post("/report/generate", nil).status, 429)

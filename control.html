@@ -1350,6 +1350,14 @@
       <button class="btn btn-test" onclick="generateReport('report')" style="flex:1;">&#128240; Generate match report</button>
       <button class="btn btn-test" onclick="generateReport('social')" style="flex:1;">&#128241; Generate social post</button>
     </div>
+    <div id="report-ask" style="display:none;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);">
+      <div style="font-size:13px;margin-bottom:8px;">Add NV Play's match file for a fuller report?</div>
+      <p class="hint" style="margin:0 0 8px;">The app has no match file for this match: without it the report can't say who scored the runs in the big overs or how quickly the fifties came. On the scorer's computer it's the newest .cri file NV Play saved for this match.</p>
+      <div class="pic-row">
+        <label class="btn btn-test" style="width:auto;flex:0 0 auto;margin:0;height:34px;box-sizing:border-box;display:inline-flex;align-items:center;padding:0 18px;">Add file&hellip;<input type="file" accept=".cri" hidden onchange="reportAskAdd(this)"></label>
+        <button type="button" class="btn btn-test" style="width:auto;flex:0 0 auto;margin:0;height:34px;box-sizing:border-box;display:inline-flex;align-items:center;padding:0 18px;" onclick="reportAskWithout()">Write it without</button>
+      </div>
+    </div>
     <textarea id="report-output" placeholder="Generated text will appear here — edit freely before copying." style="width:100%;margin-top:12px;min-height:140px;background:var(--surface-2);border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:var(--text);padding:10px;font-size:13px;line-height:1.5;resize:vertical;box-sizing:border-box;"></textarea>
     <div style="display:flex;gap:8px;margin-top:8px;align-items:center;">
       <button class="btn btn-test" onclick="copyReport()" style="flex:0 0 auto;width:auto;padding-left:18px;padding-right:18px;">&#128203; Copy</button>
@@ -4425,9 +4433,33 @@ async function compileHighlights() {
   } catch(e) { st.textContent = 'Could not reach server'; st.style.color='var(--bad)'; }
 }
 
-async function generateReport(type) {
+// Before writing a report, ask for NV Play's match file if the app has none for the match.
+let _reportPending = null;
+async function reportAskAdd(input) {
+  const type = _reportPending;
+  if (await uploadMatchFile(input) && type) { document.getElementById('report-ask').style.display = 'none'; generateReport(type, true); }
+}
+function reportAskWithout() {
+  const type = _reportPending;
+  document.getElementById('report-ask').style.display = 'none';
+  if (type) generateReport(type, true);
+}
+async function generateReport(type, asked) {
   const out = document.getElementById('report-output');
   const st  = document.getElementById('report-status');
+  if (!asked) {
+    try {
+      const m = (document.getElementById('report-match').value || '').trim();
+      const c = await (await apiFetch('/report/matchfile?match=' + encodeURIComponent(m))).json();
+      if (c.ok && !c.has) {
+        _reportPending = type;
+        document.getElementById('report-ask').style.display = '';
+        st.textContent = ''; return;
+      }
+    } catch (e) {}
+  }
+  _reportPending = null;
+  document.getElementById('report-ask').style.display = 'none';
   out.value = 'Generating ' + (type==='social'?'social post':'match report') + '...';
   st.textContent = ''; st.style.color = 'var(--muted)';
   try {
@@ -4437,7 +4469,10 @@ async function generateReport(type) {
       body: JSON.stringify(match ? {match: match} : {})})).json();
     if (d.ok) {
       out.value = d.text;
-      st.textContent = 'Generated ' + new Date().toLocaleTimeString() + ' · edit before posting';
+      const from = d.ball_by_ball === "NV Play's match file" ? "with the ball by ball from NV Play's match file"
+                 : d.ball_by_ball ? 'with the ball by ball from ' + d.ball_by_ball + ' (no match file)'
+                 : 'without the ball by ball (no match file)';
+      st.textContent = 'Generated ' + new Date().toLocaleTimeString() + ' ' + from + ' · edit before posting';
       st.style.color = 'var(--ok)';
       if (type==='social') loadSocialPhotos();
     } else {
@@ -4457,7 +4492,7 @@ async function generateReport(type) {
 async function uploadMatchFile(input) {
   const file = input.files && input.files[0]; input.value = '';
   const st = document.getElementById('matchfile-status');
-  if (!file) return;
+  if (!file) return false;
   st.style.color = 'var(--muted)'; st.textContent = 'Reading ' + file.name + '...';
   try {
     const r = await apiFetch('/report/matchfile', {method: 'POST', headers: {'Content-Type': 'application/octet-stream'}, body: file});
@@ -4466,7 +4501,8 @@ async function uploadMatchFile(input) {
     document.getElementById('report-match').value = d.match;
     st.style.color = 'var(--ok)';
     st.textContent = 'PlayCricket match ' + d.match + ': ' + d.innings.join(', ') + ' (' + d.balls + ' balls). Ready to generate.';
-  } catch (e) { st.style.color = 'var(--bad)'; st.textContent = e.message; }
+    return true;
+  } catch (e) { st.style.color = 'var(--bad)'; st.textContent = e.message; return false; }
 }
 
 function copyReport() {

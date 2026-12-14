@@ -29,13 +29,7 @@ func fetchPCMatch(in string) (det M, id string, msg string, code int) {
 		return nil, "", "Add the club's PlayCricket ID first (Setup).", 400
 	}
 	if in = trim(in); in != "" {
-		for _, re := range []*regexp.Regexp{pcIDInPath, pcIDAny} {
-			if m := re.FindStringSubmatch(in); m != nil {
-				id = m[1]
-				break
-			}
-		}
-		if id == "" {
+		if id = pcMatchIDFrom(in); id == "" {
 			return nil, "", "That isn't a PlayCricket match link or match ID.", 400
 		}
 	} else if id = trim(gs(st, "pc_match_id", "")); id == "" {
@@ -48,9 +42,44 @@ func fetchPCMatch(in string) (det M, id string, msg string, code int) {
 	return det, id, "", 0
 }
 
-// pcHowOut is a dismissal the way a scorecard prints it.
-func pcHowOut(b M) string {
+// juniorReportNote tells the AI how a junior match's players are named.
+const juniorReportNote = "A junior match: every player is named by first name and initial only, exactly as " +
+	"given here. Never add or guess a surname."
+
+// pcMatchIDFrom is the match ID in a PlayCricket link (or the ID itself), or "".
+func pcMatchIDFrom(in string) string {
+	for _, re := range []*regexp.Regexp{pcIDInPath, pcIDAny} {
+		if m := re.FindStringSubmatch(trim(in)); m != nil {
+			return m[1]
+		}
+	}
+	return ""
+}
+
+// reportMatchFile is GET /report/matchfile?match=: whether the report of that match (a
+// PlayCricket link or ID; blank for the match being streamed) has NV Play's match file to
+// read, so the panel can ask for one before writing it.
+func reportMatchFile(match string) M {
+	id := ""
+	if trim(match) != "" {
+		if id = pcMatchIDFrom(match); id == "" {
+			return M{"ok": false, "error": "That isn't a PlayCricket match link or match ID."}
+		}
+	} else {
+		id = CurrentMatchID()
+	}
+	return M{"ok": true, "match": id, "has": isDigits(id) && findCRI(id) != nil}
+}
+
+// pcHowOut is a dismissal the way a scorecard prints it, its names through nm.
+func pcHowOut(b M, nm func(string) string) string {
 	f, w := trim(gs(b, "fielder_name", "")), trim(gs(b, "bowler_name", ""))
+	if f != "" && !strings.EqualFold(f, "unsure") {
+		f = nm(f)
+	}
+	if w != "" {
+		w = nm(w)
+	}
 	switch how := strings.ToLower(trim(gs(b, "how_out", ""))); how {
 	case "ct", "c", "caught":
 		if f == "" || f == w {
@@ -76,20 +105,42 @@ func pcHowOut(b M) string {
 }
 
 // pcMatchSummary is the facts for the report, from one PlayCricket scorecard: which side is
-// ours, the scorecard in words, and the ball by ball if the app has it (matchID). ok is
-// false with a reason for a match that can't have one.
-func pcMatchSummary(det M, club string) (summary, ours string, err error) {
+// ours, the scorecard in words, and the ball by ball if the app has it (source says where
+// from). A junior match (an age-group side's, or today's match in junior mode) names every
+// child by the label the stream gave them ("Patrick E"), never their surname.
+func pcMatchSummary(det M, club string) (summary, ours, source string, err error) {
 	m, err := matchgraphics.ReadMatch(det, club, LooksJunior)
 	if err != nil {
-		return "", "", err
-	}
-	if m.Junior {
-		return "", "", fmt.Errorf("this is an age-group match: match reports aren't written about named children")
+		return "", "", "", err
 	}
 	if !m.Played {
-		return "", "", fmt.Errorf("PlayCricket doesn't have this match's scorecard yet; try again once the scorer has finished")
+		return "", "", "", fmt.Errorf("PlayCricket doesn't have this match's scorecard yet; try again once the scorer has finished")
 	}
 	md := firstDetail(det)
+	junior := m.Junior || (juniorMode(LoadState()) && m.ID == CurrentMatchID())
+	nm := func(n string) string { return n }
+	if junior {
+		var known []string
+		for _, grp := range gl(md, "players") {
+			g, _ := grp.(map[string]any)
+			for _, side := range []string{"home_team", "away_team"} {
+				for _, x := range gl(g, side) {
+					p, _ := x.(map[string]any)
+					known = append(known, trim(gs(p, "player_name", "")))
+				}
+			}
+		}
+		for _, x := range gl(md, "innings") {
+			in, _ := x.(map[string]any)
+			for _, rb := range gl(in, "bat") {
+				known = append(known, trim(gs(rb.(map[string]any), "batsman_name", "")))
+			}
+			for _, rw := range gl(in, "bowl") {
+				known = append(known, trim(gs(rw.(map[string]any), "bowler_name", "")))
+			}
+		}
+		nm = juniorLabeller(m.ID, known)
+	}
 	c := m.Common
 	ours = c["our_team"]
 	clubOf := map[string]string{ // team id -> club name
@@ -109,6 +160,9 @@ func pcMatchSummary(det M, club string) (summary, ours string, err error) {
 	lines := []string{head,
 		fmt.Sprintf("We are %s: this report is for our club's website.", ours),
 		"Date: " + c["date"]}
+	if junior {
+		lines = append(lines, juniorReportNote)
+	}
 	if c["ground"] != "" {
 		lines = append(lines, "Ground: "+c["ground"])
 	}
@@ -152,6 +206,7 @@ func pcMatchSummary(det M, club string) (summary, ours string, err error) {
 			if name == "" || strings.EqualFold(name, "unsure") {
 				continue
 			}
+			name = nm(name)
 			how := strings.ToLower(trim(gs(b, "how_out", "")))
 			if how == "" || how == "did not bat" || how == "dnb" {
 				dnb = append(dnb, name)
@@ -171,7 +226,7 @@ func pcMatchSummary(det M, club string) (summary, ours string, err error) {
 			if len(det) > 0 {
 				s += " (" + strings.Join(det, ", ") + ")"
 			}
-			bat = append(bat, s+", "+pcHowOut(b))
+			bat = append(bat, s+", "+pcHowOut(b, nm))
 		}
 		lines = append(lines, "  Batting:")
 		lines = append(lines, bat...)
@@ -182,7 +237,7 @@ func pcMatchSummary(det M, club string) (summary, ours string, err error) {
 		for _, rw := range gl(in, "bowl") {
 			w, _ := rw.(map[string]any)
 			if name := trim(gs(w, "bowler_name", "")); name != "" {
-				bowl = append(bowl, fmt.Sprintf("%s %s-%s-%s-%s", name, anyStr(w, "overs", "0"),
+				bowl = append(bowl, fmt.Sprintf("%s %s-%s-%s-%s", nm(name), anyStr(w, "overs", "0"),
 					anyStr(w, "maidens", "0"), anyStr(w, "runs", "0"), anyStr(w, "wickets", "0")))
 			}
 		}
@@ -202,7 +257,7 @@ func pcMatchSummary(det M, club string) (summary, ours string, err error) {
 		for _, rf := range gl(in, "fow") {
 			f, _ := rf.(map[string]any)
 			runs, w := pcParseIntOr0(f["runs"]), pcParseIntOr0(f["wickets"])
-			out := trim(gs(f, "batsman_out_name", ""))
+			out := nm(trim(gs(f, "batsman_out_name", "")))
 			fow = append(fow, fmt.Sprintf("%d-%d (%s)", runs, w, out))
 			parts = append(parts, fmt.Sprintf("%s wicket %d", ordinal(w), runs-prev))
 			prev = runs
@@ -219,13 +274,14 @@ func pcMatchSummary(det M, club string) (summary, ours string, err error) {
 			lines = append(lines, "  Partnerships: "+strings.Join(parts, ", "))
 		}
 	}
-	if flow := matchFlow(m.ID, teams); len(flow) > 0 {
+	flow, source := matchFlow(m.ID, teams, junior)
+	if len(flow) > 0 {
 		lines = append(lines, flow...)
 	} else {
 		lines = append(lines, "There is no ball by ball for this match: say nothing about how the innings "+
 			"unfolded beyond what the scorecard shows.")
 	}
-	return strings.Join(lines, "\n"), ours, nil
+	return strings.Join(lines, "\n"), ours, source, nil
 }
 
 func pcParseFloat(v any) float64 {
@@ -246,9 +302,11 @@ var GeneratePCReport = func(reportType, match string) M {
 	if msg != "" {
 		return M{"ok": false, "error": msg}
 	}
-	summary, ours, err := pcMatchSummary(det, trim(gs(cfg, "home_club_id", "")))
+	summary, ours, source, err := pcMatchSummary(det, trim(gs(cfg, "home_club_id", "")))
 	if err != nil {
 		return M{"ok": false, "error": capitalise(err.Error()) + "."}
 	}
-	return writeMatchReport(reportType, summary, ours, key)
+	out := writeMatchReport(reportType, summary, ours, key)
+	out["ball_by_ball"] = source
+	return out
 }

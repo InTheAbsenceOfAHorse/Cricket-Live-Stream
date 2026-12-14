@@ -424,6 +424,13 @@ func mergedMatchFacts() (M, M) {
 // there are any. hasData is false until an innings has actually started — callers must
 // refuse rather than let the model invent a match.
 func buildMatchSummary(cfg M) (string, bool) {
+	summary, has, _ := buildMatchSummarySource(cfg)
+	return summary, has
+}
+
+// buildMatchSummarySource is buildMatchSummary, and where its ball by ball came from
+// (matchFlow's source; "" for none).
+func buildMatchSummarySource(cfg M) (string, bool, string) {
 	snap := matchLogCopy()
 	db, innings := mergedMatchFacts()
 	// The DB names every wicket; the memory list starts afresh at a restart.
@@ -449,6 +456,9 @@ func buildMatchSummary(cfg M) (string, bool) {
 		head += " (" + comp + ")"
 	}
 	lines := []string{head}
+	if juniorMode(cfg) {
+		lines = append(lines, juniorReportNote)
+	}
 	tops := gm(db, "top_scorers")
 	for _, k := range sortedKeys(innings) {
 		r := innings[k].(M)
@@ -468,7 +478,8 @@ func buildMatchSummary(cfg M) (string, bool) {
 	for _, k := range sortedKeys(innings) {
 		teams[atoiOr0(k)] = gs(innings[k].(M), "batting_team", "")
 	}
-	lines = append(lines, matchFlow(CurrentMatchID(), teams)...)
+	flow, source := matchFlow(CurrentMatchID(), teams, juniorMode(cfg))
+	lines = append(lines, flow...)
 	if len(fow) > 0 {
 		lines = append(lines, "Wickets:")
 		for i, w := range fow {
@@ -500,7 +511,7 @@ func buildMatchSummary(cfg M) (string, bool) {
 		}
 		lines = append(lines, "Key moments: "+strings.Join(s, " | "))
 	}
-	return strings.Join(lines, "\n"), len(innings) > 0
+	return strings.Join(lines, "\n"), len(innings) > 0, source
 }
 
 // GenerateMatchReport writes an AI match report ("report") or short social post
@@ -511,11 +522,13 @@ var GenerateMatchReport = func(reportType string) M {
 	if key == "" {
 		return M{"ok": false, "error": "No Anthropic API key set"}
 	}
-	summary, hasData := buildMatchSummary(cfg)
+	summary, hasData, source := buildMatchSummarySource(cfg)
 	if !hasData {
 		return M{"ok": false, "error": NoMatchDataError}
 	}
-	return writeMatchReport(reportType, summary, gsOr(cfg, "home_team", gs(cfg, "name", "Home")), key)
+	out := writeMatchReport(reportType, summary, gsOr(cfg, "home_team", gs(cfg, "name", "Home")), key)
+	out["ball_by_ball"] = source
+	return out
 }
 
 // writeMatchReport asks the AI for the report or social post from the facts in summary.

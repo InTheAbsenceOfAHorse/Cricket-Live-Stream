@@ -27,7 +27,7 @@ func reportMatch(junior bool) M {
 
 func TestPlayCricketReportFacts(t *testing.T) {
 	sandbox(t, "")
-	summary, ours, err := pcMatchSummary(reportMatch(false), "100")
+	summary, ours, _, err := pcMatchSummary(reportMatch(false), "100")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,11 +54,24 @@ func TestPlayCricketReportFacts(t *testing.T) {
 			t.Errorf("missing %q in:\n%s", want, summary)
 		}
 	}
-	// A junior match gets no report; nor a match that isn't ours.
-	if _, _, err := pcMatchSummary(reportMatch(true), "100"); err == nil || !strings.Contains(err.Error(), "age-group") {
-		t.Errorf("junior: %v", err)
+	// A junior match is written with the stream's labels: first name and initial, no surname.
+	jr, _, _, err := pcMatchSummary(reportMatch(true), "100")
+	if err != nil {
+		t.Fatal(err)
 	}
-	if _, _, err := pcMatchSummary(reportMatch(false), "999"); err == nil {
+	for _, want := range []string{juniorReportNote, "  Jo S 77 (80 balls, 1x4), not out", "  Ray O 40 (50 balls, 1x4), c Jo S b ",
+		"Home CC's bowling (overs-maidens-runs-wickets): Sam H 8.0-1-22-5", "150-10 (Ray O)"} {
+		if !strings.Contains(jr, want) {
+			t.Errorf("junior: missing %q in:\n%s", want, jr)
+		}
+	}
+	for _, surname := range []string{"Smith", "Hatton", "Other", "One", "Two"} {
+		if strings.Contains(jr, surname) {
+			t.Errorf("junior: %q in:\n%s", surname, jr)
+		}
+	}
+	// Not our match.
+	if _, _, _, err := pcMatchSummary(reportMatch(false), "999"); err == nil {
 		t.Error("not our match")
 	}
 }
@@ -74,12 +87,12 @@ func TestPlayCricketReportAddsTheBallByBall(t *testing.T) {
 				" VALUES (?,?,?,?,?,?,?,?,?,?,?)", "7000001", 1, over, b, "Sam Hatton", "1", 1, 0, 1, cum, 0)
 		}
 	}
-	summary, _, err := pcMatchSummary(reportMatch(false), "100")
+	summary, _, source, err := pcMatchSummary(reportMatch(false), "100")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(summary, "Rival CC's innings, ball by ball from the live feed (overs 1-4):") ||
-		strings.Contains(summary, "There is no ball by ball") {
+		strings.Contains(summary, "There is no ball by ball") || source != "the live feed" {
 		t.Errorf("no ball by ball in:\n%s", summary)
 	}
 }
@@ -95,7 +108,7 @@ func TestReportFromAPlayCricketLink(t *testing.T) {
 	t.Cleanup(func() { ai.Ask = saved })
 	ai.Ask = func(_ context.Context, r ai.Request) (string, error) { prompt = r.Prompt; return " A fine win. ", nil }
 	_, d := s.postJSON("/report/generate", M{"match": "https://example.play-cricket.com/website/results/7000001"})
-	if d["ok"] != true || d["text"] != "A fine win." {
+	if d["ok"] != true || d["text"] != "A fine win." || d["ball_by_ball"] != "" {
 		t.Fatalf("%v", d)
 	}
 	if !strings.Contains(asked, "match_id=7000001") || !strings.Contains(prompt, "Home CC's club website") ||

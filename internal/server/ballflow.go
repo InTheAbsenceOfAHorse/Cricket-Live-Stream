@@ -74,13 +74,33 @@ func countOf(n int, one, many string) string {
 
 // matchFlow is the report's "how it went" lines for a match: from NV Play's match file
 // when there is one for it (team names from the file), else from the live feed's balls
-// table (team names from teams, by innings number). nil with no ball by ball. Never raises.
-func matchFlow(matchID string, teams map[int]string) []string {
-	// A junior match's report holds only its labels ("Patrick E"); the file has full names.
-	if cri := findCRI(matchID); cri != nil && !juniorMode(LoadState()) {
-		return matchFlowFrom(cri.Balls, cri.Teams, "NV Play's match file")
+// table (team names from teams, by innings number). nil with no ball by ball. source says
+// which: "NV Play's match file", "the live feed" or "". In a junior match (junior) the file's
+// full names become the labels the stream showed ("Patrick E"); the balls table already
+// holds them. Never raises.
+func matchFlow(matchID string, teams map[int]string, junior bool) (lines []string, source string) {
+	if cri := findCRI(matchID); cri != nil {
+		balls := cri.Balls
+		if junior {
+			var known []string
+			for n := range cri.Players {
+				known = append(known, n)
+			}
+			label := juniorLabeller(matchID, known)
+			balls = make([]flowBall, len(cri.Balls))
+			for i, b := range cri.Balls {
+				b.batter, b.bowler = label(b.batter), label(b.bowler)
+				balls[i] = b
+			}
+		}
+		if lines = matchFlowFrom(balls, cri.Teams, "NV Play's match file"); len(lines) > 0 {
+			return lines, "NV Play's match file"
+		}
 	}
-	return matchFlowFrom(matchFlowBalls(matchID), teams, "the live feed")
+	if lines = matchFlowFrom(matchFlowBalls(matchID), teams, "the live feed"); len(lines) > 0 {
+		return lines, "the live feed"
+	}
+	return nil, ""
 }
 
 // matchFlowFrom is the lines for these balls, in order. Never raises.
