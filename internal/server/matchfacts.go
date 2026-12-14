@@ -462,6 +462,13 @@ func buildMatchSummary(cfg M) (string, bool) {
 			lines = append(lines, "  Top scorers: "+strings.Join(s, "; "))
 		}
 	}
+	// How each innings went, from the scorer's ball by ball (ballflow.go): the story the
+	// totals can't tell.
+	teams := map[int]string{}
+	for _, k := range sortedKeys(innings) {
+		teams[atoiOr0(k)] = gs(innings[k].(M), "batting_team", "")
+	}
+	lines = append(lines, matchFlow(CurrentMatchID(), teams)...)
 	if len(fow) > 0 {
 		lines = append(lines, "Wickets:")
 		for i, w := range fow {
@@ -522,7 +529,9 @@ var GenerateMatchReport = func(reportType string) M {
 		prompt = fmt.Sprintf("You are a cricket correspondent writing a match report for %s's club website. ", home) +
 			"Write an engaging, accurate report of 150-250 words " +
 			"based ONLY on the facts below. Cover the key passages of play, standout performers, and the result. " +
-			"Warm local-paper tone, not hyperbole. Do NOT invent statistics or names not present.\n\n" +
+			"Warm local-paper tone, not hyperbole. Do NOT invent statistics or names not present. " +
+			"The ball-by-ball lines say how each innings unfolded but not who faced each ball, " +
+			"so never credit their runs to a batter.\n\n" +
 			summary + "\n\nMatch report:"
 		maxTok = 600
 	}

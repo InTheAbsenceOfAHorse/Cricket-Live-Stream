@@ -214,6 +214,12 @@ problem + what to do + pause) or print and `console.Pause()`.
   wasn't follows its ball instead, and every card has a time limit in case the signal never
   comes. A wicket's cards are read from the last-wicket fields when they're due, only once
   they differ from the frame before the wicket (they lag it, and until then hold the last one).
+- **The AI report's "how it went" comes from the balls table** (`ballflow.go`, `matchFlow`, in
+  `buildMatchSummary`): runs by stage, biggest overs with their bowler (the over's FIRST ball's
+  bowler: the last write's has rotated), sixes, maidens, wickets together, the slowest stretch.
+  Never the batter column (see "Post-match facts"), and the prompt says not to credit these runs
+  to a batter. Overs missing from the table are named as missing; a stretch with a gap is never
+  called slow. PlayCricket's API has no ball by ball, so this is the only source of it.
 - **Match graphics come from PlayCricket's scorecard, never the live feed** (`internal/matchgraphics`,
   `internal/server/matchgraphics.go`, the After the match tab). `ReadMatch` decides which side is
   ours from `home_club_id` and refuses a match the club didn't play; every player card is about one
