@@ -51,7 +51,8 @@ var (
 // matchTables is every table keyed by match_id, for FollowMatchID. A new match-keyed
 // table must be added here or it gets left behind when the id changes.
 var matchTables = []string{"balls", "live_innings", "live_batting", "live_bowling", "live_fow",
-	"live_fielding", "innings_totals", "batting", "bowling", "clips", "moments", "yt_uploads"}
+	"live_fielding", "innings_totals", "batting", "bowling", "clips", "moments", "yt_uploads",
+	"batter_balls"}
 
 var (
 	loggedMid   string
@@ -515,7 +516,11 @@ var GenerateMatchReport = func(reportType string) M {
 	if !hasData {
 		return M{"ok": false, "error": NoMatchDataError}
 	}
-	home := gsOr(cfg, "home_team", gs(cfg, "name", "Home"))
+	return writeMatchReport(reportType, summary, gsOr(cfg, "home_team", gs(cfg, "name", "Home")), key)
+}
+
+// writeMatchReport asks the AI for the report or social post from the facts in summary.
+func writeMatchReport(reportType, summary, home, key string) M {
 	var prompt string
 	var maxTok int64
 	if reportType == "social" {
@@ -530,8 +535,8 @@ var GenerateMatchReport = func(reportType string) M {
 			"Write an engaging, accurate report of 150-250 words " +
 			"based ONLY on the facts below. Cover the key passages of play, standout performers, and the result. " +
 			"Warm local-paper tone, not hyperbole. Do NOT invent statistics or names not present. " +
-			"The ball-by-ball lines say how each innings unfolded but not who faced each ball, " +
-			"so never credit their runs to a batter.\n\n" +
+			"The ball-by-ball lines say how each innings unfolded; credit runs to a batter only " +
+			"where a line names the batter.\n\n" +
 			summary + "\n\nMatch report:"
 		maxTok = 600
 	}

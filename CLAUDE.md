@@ -220,6 +220,13 @@ problem + what to do + pause) or print and `console.Pause()`.
   Never the batter column (see "Post-match facts"), and the prompt says not to credit these runs
   to a batter. Overs missing from the table are named as missing; a stretch with a gap is never
   called slow. PlayCricket's API has no ball by ball, so this is the only source of it.
+  Who scored the runs comes from `batter_balls` (`batterballs.go`, `LogBatterBalls` on each
+  /live frame): each batter's own runs after his nth ball, keyed (match, innings, batter,
+  ball_no), so it needs no striker flag and the ends swapping can't move runs; an undone ball's
+  rows are deleted, a correction updates the runs and keeps the over. The report from a
+  PlayCricket link (`reportpc.go`, `pcMatchSummary`, POST `/report/generate` with `match`) is
+  the full scorecard plus `matchFlow` under the PlayCricket id; no report for a junior match;
+  an innings' bowling is labelled with the FIELDING side.
 - **Match graphics come from PlayCricket's scorecard, never the live feed** (`internal/matchgraphics`,
   `internal/server/matchgraphics.go`, the After the match tab). `ReadMatch` decides which side is
   ours from `home_club_id` and refuses a match the club didn't play; every player card is about one

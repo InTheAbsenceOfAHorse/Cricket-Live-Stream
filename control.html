@@ -1332,13 +1332,18 @@
   <div class="card full">
     <h2>&#128221; Match Report &amp; Social Posts</h2>
     <p class="section-note">Generate an AI-written match report or a short social media post from the match so far. Needs an Anthropic API key (Setup → Accounts &amp; keys). Best run at the end of the match.</p>
+    <div class="field" style="margin-top:4px;">
+      <label>From a PlayCricket match <span style="color:var(--muted);font-weight:400;">(optional)</span></label>
+      <input type="text" id="report-match" placeholder="Paste any of the club's matches' PlayCricket link (or its ID) &mdash; blank for the match being streamed">
+      <p class="hint">With a link, the report is written from PlayCricket's full scorecard (full names, every figure, the toss, the points and the partnerships), plus the ball by ball if this app streamed the match: how each innings went, who scored the big overs and how quickly the fifties came. Blank: the match being streamed, from the scorer's live figures.</p>
+    </div>
     <div class="btn-row" style="margin-top:4px;">
       <button class="btn btn-test" onclick="generateReport('report')" style="flex:1;">&#128240; Generate match report</button>
       <button class="btn btn-test" onclick="generateReport('social')" style="flex:1;">&#128241; Generate social post</button>
     </div>
     <textarea id="report-output" placeholder="Generated text will appear here — edit freely before copying." style="width:100%;margin-top:12px;min-height:140px;background:var(--surface-2);border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:var(--text);padding:10px;font-size:13px;line-height:1.5;resize:vertical;box-sizing:border-box;"></textarea>
     <div style="display:flex;gap:8px;margin-top:8px;align-items:center;">
-      <button class="btn btn-test" onclick="copyReport()" style="flex:0 0 auto;">&#128203; Copy</button>
+      <button class="btn btn-test" onclick="copyReport()" style="flex:0 0 auto;width:auto;padding-left:18px;padding-right:18px;">&#128203; Copy</button>
       <span id="report-status" style="font-size:12px;color:var(--muted);"></span>
     </div>
     <div id="social-photos" style="margin-top:12px;"></div>
@@ -4418,7 +4423,9 @@ async function generateReport(type) {
   st.textContent = ''; st.style.color = 'var(--muted)';
   try {
     const url = '/report/generate' + (type==='social' ? '?type=social' : '');
-    const d = await (await apiFetch(url, {method: 'POST'})).json();
+    const match = (document.getElementById('report-match').value || '').trim();
+    const d = await (await apiFetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(match ? {match: match} : {})})).json();
     if (d.ok) {
       out.value = d.text;
       st.textContent = 'Generated ' + new Date().toLocaleTimeString() + ' · edit before posting';

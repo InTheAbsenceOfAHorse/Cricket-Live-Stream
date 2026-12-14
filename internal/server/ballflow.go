@@ -6,9 +6,9 @@ package server
 // the biggest overs, when the sixes were hit, a collapse.
 //
 // Only what the balls table holds firmly: runs, extras, wickets, the over and its bowler.
-// Never the batter: its batter column is whoever was batter1 at the over's last write, not
-// who faced each ball (CLAUDE.md, "Post-match facts"). Who scored what comes from the
-// scorer's own figures, as before.
+// Never its batter column: that's whoever was batter1 at the over's last write, not who
+// faced each ball (CLAUDE.md, "Post-match facts"). Who scored the runs comes from
+// batter_balls (batterballs.go), each batter's own tally after every ball he faced.
 
 import (
 	"database/sql"
@@ -107,6 +107,8 @@ func matchFlow(matchID string, teams map[int]string) (lines []string) {
 		byInnings[b.innings] = overs
 	}
 	sort.Ints(order)
+	bb := batterBallsFor(matchID)
+	scorers, landmarks := overScorers(bb), batterLandmarks(bb)
 	for _, inn := range order {
 		overs := byInnings[inn]
 		if len(overs) < 3 {
@@ -148,8 +150,19 @@ func matchFlow(matchID string, teams map[int]string) (lines []string) {
 				break
 			}
 			s := fmt.Sprintf("%d off the %s over", o.runs, ordinal(o.n))
+			var who []string
 			if o.bowler != "" {
-				s += " (bowled by " + o.bowler + ")"
+				who = append(who, "bowled by "+o.bowler)
+			}
+			if sc := scorers[[2]int{inn, o.n - 1}]; len(sc) > 0 {
+				var bits []string
+				for _, x := range sc {
+					bits = append(bits, fmt.Sprintf("%s %d", x[0], x[1]))
+				}
+				who = append(who, strings.Join(bits, ", ")+" off the bat")
+			}
+			if len(who) > 0 {
+				s += " (" + strings.Join(who, "; ") + ")"
 			}
 			bigs = append(bigs, s)
 		}
@@ -182,6 +195,9 @@ func matchFlow(matchID string, teams map[int]string) (lines []string) {
 			b += "; " + countOf(maidens, "maiden", "maidens")
 		}
 		lines = append(lines, b)
+		if l := landmarks[inn]; len(l) > 0 {
+			lines = append(lines, "  Landmarks: "+strings.Join(l, "; "))
+		}
 
 		// Wickets that fell together: three or more within five overs.
 		for i := 0; i < len(overs); i++ {

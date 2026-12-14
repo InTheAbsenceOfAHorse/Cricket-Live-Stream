@@ -383,6 +383,11 @@ func (c *ctx) doPOST() {
 		if !c.rateLimit(path, path+":"+rtype) {
 			return
 		}
+		// A PlayCricket match (link or ID): the report from its scorecard (reportpc.go).
+		if match := trim(str(jsonObject(body), "match", "")); match != "" {
+			c.json(GeneratePCReport(rtype, match))
+			return
+		}
 		c.json(GenerateMatchReport(rtype))
 
 	case path == "/rehearsal":

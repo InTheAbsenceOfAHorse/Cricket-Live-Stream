@@ -128,6 +128,11 @@ CREATE TABLE IF NOT EXISTS live_fow (
 CREATE TABLE IF NOT EXISTS live_fielding (
     match_id TEXT, innings INTEGER, batter TEXT, fielder TEXT, how TEXT,
     PRIMARY KEY (match_id, innings, batter));
+-- Each batter's runs after every ball he faced (batterballs.go): who scored the runs.
+CREATE TABLE IF NOT EXISTS batter_balls (
+    match_id TEXT, innings INTEGER, batter TEXT, ball_no INTEGER, runs INTEGER,
+    over INTEGER, ts TEXT,
+    PRIMARY KEY (match_id, innings, batter, ball_no));
 -- Moments for the match video's chapters (chapters.go), with when they happened.
 CREATE TABLE IF NOT EXISTS moments (
     match_id TEXT, key TEXT, ts REAL, kind TEXT, text TEXT,

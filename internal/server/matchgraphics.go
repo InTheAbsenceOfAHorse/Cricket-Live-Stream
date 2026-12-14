@@ -217,36 +217,16 @@ var outNameJunk = strings.NewReplacer("/", "", `\`, "", ":", "", "*", "", "?", "
 // makeMatchGraphics is POST /graphics/make {match, when}: the PlayCricket match (a link
 // or its ID; today's when blank), its after- or pre-match graphics, saved as PNGs.
 func makeMatchGraphics(d M) (M, int) {
-	st := LoadState()
-	key, club := trim(gs(st, "playcricket_api_key", "")), trim(gs(st, "home_club_id", ""))
-	if key == "" {
-		return M{"ok": false, "error": "Add the club's PlayCricket API key first (Setup)."}, 400
-	}
-	if club == "" {
-		return M{"ok": false, "error": "Add the club's PlayCricket ID first (Setup)."}, 400
-	}
 	when := str(d, "when", "after")
 	if when != "after" && when != "before" {
 		return M{"ok": false, "error": "when must be after or before"}, 400
 	}
-	id := ""
-	if in := trim(str(d, "match", "")); in != "" {
-		for _, re := range []*regexp.Regexp{pcIDInPath, pcIDAny} {
-			if m := re.FindStringSubmatch(in); m != nil {
-				id = m[1]
-				break
-			}
-		}
-		if id == "" {
-			return M{"ok": false, "error": "That isn't a PlayCricket match link or match ID."}, 400
-		}
-	} else if id = trim(gs(st, "pc_match_id", "")); id == "" {
-		return M{"ok": false, "error": "No match today yet: paste the match's PlayCricket link (or Fetch today's match on Match day)."}, 400
+	det, _, msg, code := fetchPCMatch(str(d, "match", ""))
+	if msg != "" {
+		return M{"ok": false, "error": msg}, code
 	}
-	det, err := pcGetJSON(fmt.Sprintf("https://play-cricket.com/api/v2/match_detail.json?api_token=%s&match_id=%s", key, id), 20*time.Second)
-	if err != nil {
-		return M{"ok": false, "error": "PlayCricket didn't answer: " + err.Error()}, 502
-	}
+	st := LoadState()
+	club := trim(gs(st, "home_club_id", ""))
 	m, err := matchgraphics.ReadMatch(det, club, LooksJunior)
 	if err != nil {
 		return M{"ok": false, "error": capitalise(err.Error()) + "."}, 400
