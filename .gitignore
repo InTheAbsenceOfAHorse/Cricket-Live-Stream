@@ -13,6 +13,7 @@ talk_session.json*
 session_epoch.txt*
 junior_names.json*
 club_players.json*
+player_names.json*
 social_posts.json*
 __pycache__/
 *.pyc

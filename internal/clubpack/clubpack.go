@@ -84,6 +84,10 @@ var stateMachine = []string{"obs_password", "control_token", "obs_host", "obs_po
 	"replay_folder", "logos_folder", "headshots_folder", "socials_folder", "sponsors_folder",
 	"pcs_bridge_url", "agent_host"}
 
+// clubFiles are the club's own lists beside the app that travel with the pictures: the
+// players' Scorecard Names (the Players tab).
+var clubFiles = []string{"player_names.json"}
+
 // stateCredentialFiles are YouTube's sign-in files: secrets, beside the app.
 var stateCredentialFiles = []string{"yt_token.json", "yt_credentials.json"}
 
@@ -156,6 +160,14 @@ func Export(w io.Writer, secrets bool, version string) (Summary, error) {
 				if err := add(n, b); err != nil {
 					return sum, err
 				}
+			}
+		}
+	}
+
+	for _, n := range clubFiles {
+		if b, err := os.ReadFile(assets.Join(n)); err == nil {
+			if err := add(n, b); err != nil {
+				return sum, err
 			}
 		}
 	}
@@ -332,6 +344,13 @@ func Import(data []byte) (Summary, error) {
 			}
 		})
 		sum.Panel = true
+	}
+	for _, n := range clubFiles {
+		if f, ok := files[n]; ok {
+			if b, err := read(f, 1<<20); err == nil && json.Valid(b) {
+				writeAtomic(assets.Join(n), b)
+			}
+		}
 	}
 	if man.Secrets {
 		for _, n := range stateCredentialFiles {

@@ -787,6 +787,11 @@ func (c *ctx) doGET() {
 		c.w.WriteHeader(200)
 		io.WriteString(c.w, csvText)
 
+	case path == "/players":
+		// The Players tab (playersheet.go): every club player, their pictures, their
+		// Scorecard Name and who shares it.
+		c.json(PlayersSheet())
+
 	case path == "/socials/accounts":
 		// Which of the club's accounts are connected (social.go): never a key.
 		c.json(SocialStatus())

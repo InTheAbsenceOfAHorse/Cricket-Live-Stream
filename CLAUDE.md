@@ -503,6 +503,11 @@ problem + what to do + pause) or print and `console.Pause()`.
   player who can only be one club member is saved as `<id>.<ext>`; `/players/link` renames the
   old ones. One man can still have two IDs (see `careerMerge`): the ID on today's team sheet
   is the one used, and his name-named files still find him.
+- **The Players tab** (`playersheet.go`, GET `/players`, POST `/players/scorecard`): the club
+  list with each player's photo/sponsor (`pictureByID`, else a name only they can have) and
+  Scorecard Name. Those are the club's entries in `player_names.json` (git-ignored, carried by
+  clubpack's `clubFiles`), else the surname (`defaultScorecard`); shared ones are `clash`.
+  `whoIs` and `inSide` ask `scorecardPlayer` first: an exact Scorecard Name beats every rule.
 - **Two of one surname on the day get display names** (`shortnames.go`): "NICHOLLS MA" /
   "NICHOLLS MI", from today's XIs (`sameSurnameTags`), put on the /live frame as `short_names`
   (feed name -> tag) only when there are any, so a frame without them is the bytes it always

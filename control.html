@@ -41,6 +41,24 @@
   .half-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   /* The Pictures tab: the club's badges, player photos, sponsor logos and match photos. */
   .pic-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin:10px 0}
+  /* The Players tab. */
+  .pl-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .pl-bar input,.pl-bar select{flex:1;min-width:160px;background:var(--surface-2);border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:var(--text);padding:8px;font-size:13px;box-sizing:border-box}
+  .pl-list{border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .pl-row{display:grid;grid-template-columns:minmax(150px,1.3fr) minmax(150px,1fr) 150px 150px;gap:12px;align-items:center;padding:8px 10px;border-top:1px solid var(--line)}
+  .pl-row:first-child{border-top:0}
+  .pl-row.clash{background:rgba(255,170,0,0.07)}
+  .pl-head{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;background:var(--surface-2)}
+  .pl-name b{display:block;font-size:14px}
+  .pl-name span{font-size:11px;color:var(--muted)}
+  .pl-sc input{width:100%;box-sizing:border-box;background:var(--surface-2);border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:var(--text);padding:6px 8px;font-size:13px;text-transform:uppercase}
+  .pl-sc .pl-warn{font-size:11px;color:#ffb347;margin-top:3px}
+  .pl-pic{display:flex;align-items:center;gap:8px}
+  .pl-pic .pl-thumb{width:48px;height:48px;border-radius:6px;background:var(--surface-2);border:1px dashed rgba(255,255,255,0.15);flex:0 0 auto;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--muted)}
+  .pl-pic.sp img.pl-thumb{object-fit:contain;background:#fff}
+  .pl-pic .pl-acts{display:flex;flex-direction:column;gap:3px}
+  .pl-pic button{font:inherit;font-size:11px;padding:3px 8px;border-radius:5px;cursor:pointer;background:var(--surface-2);color:var(--text);border:1px solid var(--line)}
+  @media (max-width:760px){.pl-row{grid-template-columns:1fr 1fr}.pl-head{display:none}}
   /* Posting to Instagram and X. */
   .sp-pics { display:flex; flex-wrap:wrap; gap:8px; }
   .sp-pic { position:relative; width:110px; cursor:pointer; border:2px solid transparent; border-radius:6px; overflow:hidden; background:var(--surface-2); }
@@ -540,6 +558,7 @@
   <button type="button" role="tab" data-tab="match" onclick="showTab('match')">Match day</button>
   <button type="button" role="tab" data-tab="graphics" onclick="showTab('graphics')">Graphics<span class="long"> &amp; sponsors</span></button>
   <button type="button" role="tab" data-tab="after" onclick="showTab('after')">After<span class="long"> the match</span></button>
+  <button type="button" role="tab" data-tab="players" onclick="showTab('players')">Players</button>
   <button type="button" role="tab" data-tab="pictures" onclick="showTab('pictures')">Pictures</button>
   <button type="button" role="tab" data-tab="setup" onclick="showTab('setup')">Setup</button>
 </nav>
@@ -1521,6 +1540,33 @@
       </div>
       <div id="data-msg" style="margin-top:8px;font-size:12px;min-height:16px;"></div>
     </div>
+</div>
+</section>
+
+<section class="tab-panel" id="tab-players" role="tabpanel">
+<div class="grid">
+  <div class="card full">
+    <h2>Our players</h2>
+    <p class="hint">Everyone at the club on PlayCricket, with their photo, their sponsor and their
+      <b>Scorecard Name</b>: what Play-Cricket Scorer / NV Play calls them, and so what reaches the
+      scorebar (it doesn't send the PlayCricket ID). Players who share one (brothers, a father and son)
+      can't be told apart on the stream: give each a different Scorecard Name in Play-Cricket Scorer
+      (Tools &rarr; Edit Database &rarr; Player) and the same one here. Left blank, it's taken to be
+      the surname, as the scorer shows it.</p>
+    <div class="pl-bar">
+      <button type="button" class="btn btn-test" id="pl-fetch" onclick="plFetch()" style="width:auto;margin:0;padding:0 14px;height:34px;">Update from PlayCricket</button>
+      <input type="search" id="pl-find" placeholder="Find a player" oninput="plDraw()">
+      <select id="pl-show" onchange="plDraw()">
+        <option value="">Everyone</option>
+        <option value="clash">Sharing a Scorecard Name</option>
+        <option value="nophoto">Without a photo</option>
+        <option value="nosponsor">Without a sponsor</option>
+      </select>
+    </div>
+    <div id="pl-summary" class="hint" style="margin:6px 0;"></div>
+    <div id="pl-msg" class="hint" style="margin:0 0 6px;"></div>
+    <div id="pl-list" class="pl-list"></div>
+  </div>
 </div>
 </section>
 
@@ -2543,6 +2589,10 @@ function showTab(name) {
   if (name === 'pictures') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { loadAllPictures(); }, {once: true});
     else loadAllPictures();
+  }
+  if (name === 'players') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { plLoad(); }, {once: true});
+    else plLoad();
   }
   if (name === 'after') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { loadGraphicsTemplates(); spLoad(); }, {once: true});
@@ -4503,6 +4553,120 @@ function reportAskWithout() {
   document.getElementById('report-ask').style.display = 'none';
   if (type) generateReport(type, true);
 }
+// ── The Players tab (playersheet.go): every club player's photo, sponsor and Scorecard Name.
+var PL = {sheet: null};
+function plMsg(t, bad) { var el = document.getElementById('pl-msg'); el.textContent = t || ''; el.style.color = bad ? 'var(--bad)' : 'var(--muted)'; }
+async function plLoad() {
+  try { PL.sheet = await (await apiFetch('/players')).json(); } catch (e) { plMsg('Could not reach the server.', true); return; }
+  plDraw();
+}
+async function plFetch() {
+  var b = document.getElementById('pl-fetch'); b.disabled = true; b.textContent = 'Asking PlayCricket…';
+  try {
+    var j = await (await apiFetch('/players/fetch', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'})).json();
+    if (!j.ok) throw new Error(j.error || 'PlayCricket did not answer');
+    plMsg(j.players + ' players from PlayCricket.');
+  } catch (e) { plMsg(e.message, true); }
+  b.disabled = false; b.textContent = 'Update from PlayCricket';
+  plLoad();
+}
+function plThumb(kind, pic) {
+  if (!pic) { var d = document.createElement('div'); d.className = 'pl-thumb'; d.textContent = 'none'; return d; }
+  var img = document.createElement('img'); img.className = 'pl-thumb'; img.loading = 'lazy'; img.alt = '';
+  img.src = '/library/file?kind=' + kind + '&file=' + encodeURIComponent(pic.file) + '&t=' + (pic.mtime || 0);
+  return img;
+}
+function plPicCell(p, kind, label) {
+  var pic = kind === 'headshots' ? p.photo : p.sponsor;
+  var cell = document.createElement('div'); cell.className = 'pl-pic' + (kind === 'player_sponsors' ? ' sp' : '');
+  cell.appendChild(plThumb(kind, pic));
+  var acts = document.createElement('div'); acts.className = 'pl-acts';
+  var f = document.createElement('input'); f.type = 'file'; f.accept = 'image/png,image/jpeg,image/webp'; f.hidden = true;
+  var add = document.createElement('button'); add.type = 'button'; add.textContent = pic ? 'Change…' : 'Add ' + label + '…';
+  add.onclick = function () { f.click(); };
+  f.onchange = async function () {
+    var file = f.files && f.files[0]; f.value = '';
+    if (!file) return;
+    try {
+      await uploadPicture(kind, file, p.id);
+      plMsg((kind === 'headshots' ? 'Photo' : 'Sponsor') + ' saved for ' + p.name + '.');
+    } catch (e) { plMsg(e.message, true); }
+    plLoad();
+  };
+  acts.appendChild(add); acts.appendChild(f);
+  if (pic) {
+    var rm = document.createElement('button'); rm.type = 'button'; rm.textContent = 'Remove';
+    rm.onclick = async function () {
+      if (!rm.dataset.sure) { rm.dataset.sure = '1'; rm.textContent = 'Sure? Remove'; setTimeout(function () { rm.dataset.sure = ''; rm.textContent = 'Remove'; }, 4000); return; }
+      try {
+        var j = await (await apiFetch('/library/delete', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({kind: kind, file: pic.file})})).json();
+        if (!j.ok) throw new Error(j.error || 'Could not remove it');
+        plMsg((kind === 'headshots' ? 'Photo' : 'Sponsor') + ' removed for ' + p.name + '.');
+      } catch (e) { plMsg(e.message, true); }
+      plLoad();
+    };
+    acts.appendChild(rm);
+  }
+  cell.appendChild(acts);
+  return cell;
+}
+async function plSaveScorecard(p, input) {
+  var v = input.value.replace(/\s+/g, ' ').trim();
+  if (v === (p.scorecard || '')) return;
+  try {
+    var j = await (await apiFetch('/players/scorecard', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id: p.id, scorecard: v})})).json();
+    if (!j.ok) throw new Error(j.error || 'Not saved');
+    PL.sheet = j.sheet;
+    plMsg(v ? 'Scorecard Name for ' + p.name + ': ' + v.toUpperCase() + '.' : p.name + ' goes back to the surname.');
+    plDraw();
+  } catch (e) { plMsg(e.message, true); }
+}
+function plDraw() {
+  var d = PL.sheet || {}, list = document.getElementById('pl-list'), sum = document.getElementById('pl-summary');
+  list.textContent = '';
+  var players = d.players || [];
+  if (!players.length) {
+    sum.textContent = d.can_fetch ? 'No players yet: press Update from PlayCricket.' :
+      'Add the PlayCricket API key and the club\'s PlayCricket ID in Setup, then press Update from PlayCricket.';
+    return;
+  }
+  var photos = players.filter(function (p) { return p.photo; }).length, sps = players.filter(function (p) { return p.sponsor; }).length;
+  sum.textContent = players.length + ' players' + (d.fetched ? ' (from PlayCricket ' + d.fetched + ')' : '') + ' · ' + photos + ' with a photo · ' +
+    sps + ' with a sponsor · ' + (d.clashes ? d.clashes + ' sharing a Scorecard Name' : 'no Scorecard Name shared');
+  var t = (document.getElementById('pl-find').value || '').trim().toLowerCase(), show = document.getElementById('pl-show').value;
+  var head = document.createElement('div'); head.className = 'pl-row pl-head';
+  ['Player', 'Scorecard Name', 'Photo', 'Sponsor'].forEach(function (h) { var c = document.createElement('div'); c.textContent = h; head.appendChild(c); });
+  list.appendChild(head);
+  var n = 0;
+  players.forEach(function (p) {
+    if (t && p.name.toLowerCase().indexOf(t) < 0 && (p.scorecard || p.default || '').toLowerCase().indexOf(t) < 0) return;
+    if (show === 'clash' && !p.clash.length) return;
+    if (show === 'nophoto' && p.photo) return;
+    if (show === 'nosponsor' && p.sponsor) return;
+    n++;
+    var row = document.createElement('div'); row.className = 'pl-row' + (p.clash.length ? ' clash' : '');
+    var nm = document.createElement('div'); nm.className = 'pl-name';
+    var b = document.createElement('b'); b.textContent = p.name; nm.appendChild(b);
+    var id = document.createElement('span'); id.textContent = 'PlayCricket ' + p.id; nm.appendChild(id);
+    row.appendChild(nm);
+    var sc = document.createElement('div'); sc.className = 'pl-sc';
+    var inp = document.createElement('input'); inp.value = p.scorecard || ''; inp.placeholder = p.default; inp.maxLength = 40;
+    inp.onchange = function () { plSaveScorecard(p, inp); };
+    inp.onkeydown = function (e) { if (e.key === 'Enter') inp.blur(); };
+    sc.appendChild(inp);
+    if (p.clash.length) {
+      var w = document.createElement('div'); w.className = 'pl-warn';
+      w.textContent = '⚠ Same as ' + p.clash.join(', ');
+      sc.appendChild(w);
+    }
+    row.appendChild(sc);
+    row.appendChild(plPicCell(p, 'headshots', 'photo'));
+    row.appendChild(plPicCell(p, 'player_sponsors', 'sponsor'));
+    list.appendChild(row);
+  });
+  if (!n) { var none = document.createElement('div'); none.className = 'pl-row'; none.textContent = 'Nobody matches.'; list.appendChild(none); }
+}
+
 // ── Posting to Instagram and X (social.go). Nothing is sent until Post is pressed on a
 // summary of exactly what goes, and a match already posted asks again.
 var SP = {folders: [], picks: [], accounts: {}, pending: null, texts: {}};
