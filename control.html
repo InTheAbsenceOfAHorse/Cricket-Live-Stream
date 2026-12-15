@@ -1342,6 +1342,74 @@
       </div>
     </div>
   </div>
+  <div class="card full" id="sp-card">
+    <h2>&#128228; Post to Instagram and X</h2>
+    <p class="section-note">Posts the graphics made above, on your Canva templates, to the club's own accounts, with the match report as the Instagram caption and the social post on X (write them in Match Report &amp; Social Posts, below). Nothing goes until you've checked it and pressed Post.</p>
+    <div id="sp-accounts" class="hint" style="margin:0 0 8px;"></div>
+    <div class="field">
+      <label>Graphics</label>
+      <div class="split-grid">
+        <select id="sp-folder" onchange="spShowFolder()" style="flex:1;background:var(--surface-2);border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:var(--text);padding:8px;font-size:13px;box-sizing:border-box;"></select>
+        <button class="btn btn-test" onclick="spLoad()" style="white-space:nowrap;">&#8635; Refresh</button>
+      </div>
+      <p class="hint">Tick the pictures to post, in the order they should appear. X takes up to 4, Instagram up to 10.</p>
+      <div id="sp-pics" class="sp-pics"></div>
+    </div>
+    <div class="sp-two">
+      <div class="field">
+        <label>Instagram caption <span id="sp-ig-count" style="color:var(--muted);font-weight:400;"></span></label>
+        <textarea id="sp-ig-text" oninput="spCount()" placeholder="The match report goes here"></textarea>
+        <div class="btn-row" style="margin-top:6px;">
+          <button class="btn btn-test" onclick="spUseText('ig')" style="flex:1;">Use the match report</button>
+          <button class="btn btn-test" id="sp-ig-go" onclick="spAsk('instagram')" style="flex:1;">Post to Instagram&hellip;</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>X post <span id="sp-x-count" style="color:var(--muted);font-weight:400;"></span></label>
+        <textarea id="sp-x-text" oninput="spCount()" placeholder="The social post goes here (280 characters)"></textarea>
+        <div class="btn-row" style="margin-top:6px;">
+          <button class="btn btn-test" onclick="spUseText('x')" style="flex:1;">Use the social post</button>
+          <button class="btn btn-test" id="sp-x-go" onclick="spAsk('x')" style="flex:1;">Post to X&hellip;</button>
+        </div>
+      </div>
+    </div>
+    <div id="sp-confirm" class="sp-confirm" style="display:none;">
+      <div id="sp-confirm-text" style="font-size:13px;margin-bottom:8px;"></div>
+      <div class="pic-row">
+        <button type="button" class="btn btn-test" id="sp-yes" style="width:auto;flex:0 0 auto;margin:0;padding:0 18px;height:34px;" onclick="spPost()">Post</button>
+        <button type="button" class="btn btn-test" style="width:auto;flex:0 0 auto;margin:0;padding:0 18px;height:34px;" onclick="spCancel()">Cancel</button>
+      </div>
+    </div>
+    <div id="sp-status" class="hint" style="margin-top:8px;"></div>
+
+    <details style="margin-top:14px;">
+      <summary style="cursor:pointer;font-size:13px;">Connect the club's accounts</summary>
+      <div class="sp-two" style="margin-top:10px;">
+        <div>
+          <b style="font-size:13px;">Instagram</b>
+          <p class="hint">The club's account must be a <b>professional</b> one (business or creator: free, in Instagram's settings). At developers.facebook.com make an app, add the Instagram product (&ldquo;API setup with Instagram login&rdquo;), add the club's account and press <b>Generate token</b>. Paste that token here: the app renews it every week so it never runs out. Instagram fetches the pictures from the internet, so this laptop also needs Cloudflare's free <b>cloudflared</b> program (it's opened for the minute a post takes, showing only that post's pictures).</p>
+          <input type="password" id="sp-instagram_token" placeholder="Instagram token" autocomplete="off">
+          <div class="btn-row" style="margin-top:6px;">
+            <button class="btn btn-test" onclick="spSaveKeys('instagram')" style="flex:1;">Save and check</button>
+            <button class="btn btn-test" onclick="spForget('instagram')" style="flex:0 0 auto;width:auto;padding:0 14px;">Disconnect</button>
+          </div>
+        </div>
+        <div>
+          <b style="font-size:13px;">X</b>
+          <p class="hint">At developer.x.com, signed in as the club, make an app, set its permissions to <b>Read and write</b>, then generate its <b>API key and secret</b> and the <b>access token and secret</b>. X charges per post from credit you buy there (about a penny a post with pictures); the app never puts a link in a post, which costs more.</p>
+          <input type="password" id="sp-x_api_key" placeholder="API key" autocomplete="off">
+          <input type="password" id="sp-x_api_secret" placeholder="API key secret" autocomplete="off" style="margin-top:6px;">
+          <input type="password" id="sp-x_access_token" placeholder="Access token" autocomplete="off" style="margin-top:6px;">
+          <input type="password" id="sp-x_access_secret" placeholder="Access token secret" autocomplete="off" style="margin-top:6px;">
+          <div class="btn-row" style="margin-top:6px;">
+            <button class="btn btn-test" onclick="spSaveKeys('x')" style="flex:1;">Save and check</button>
+            <button class="btn btn-test" onclick="spForget('x')" style="flex:0 0 auto;width:auto;padding:0 14px;">Disconnect</button>
+          </div>
+        </div>
+      </div>
+      <p class="hint">The keys are kept in config.ini on this laptop and never shown again.</p>
+    </details>
+  </div>
   <div class="card full">
     <h2>&#128221; Match Report &amp; Social Posts</h2>
     <p class="section-note">Generate an AI-written match report or a short social media post from the match so far. Needs an Anthropic API key (Setup → Accounts &amp; keys). Best run at the end of the match.</p>
@@ -1411,74 +1479,6 @@
         <textarea id="ig-caption" placeholder="Caption will appear here." style="width:100%;margin-top:8px;min-height:70px;background:var(--surface-2);border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:var(--text);padding:10px;font-size:13px;line-height:1.5;resize:vertical;box-sizing:border-box;"></textarea>
       </div>
     </div>
-  </div>
-  <div class="card full" id="sp-card">
-    <h2>&#128228; Post to Instagram and X</h2>
-    <p class="section-note">Posts the match graphics with the match report (Instagram) or the social post (X) to the club's own accounts. Nothing goes until you've checked it and pressed Post.</p>
-    <div id="sp-accounts" class="hint" style="margin:0 0 8px;"></div>
-    <div class="field">
-      <label>Graphics</label>
-      <div class="split-grid">
-        <select id="sp-folder" onchange="spShowFolder()" style="flex:1;background:var(--surface-2);border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:var(--text);padding:8px;font-size:13px;box-sizing:border-box;"></select>
-        <button class="btn btn-test" onclick="spLoad()" style="white-space:nowrap;">&#8635; Refresh</button>
-      </div>
-      <p class="hint">Tick the pictures to post, in the order they should appear. X takes up to 4, Instagram up to 10.</p>
-      <div id="sp-pics" class="sp-pics"></div>
-    </div>
-    <div class="sp-two">
-      <div class="field">
-        <label>Instagram caption <span id="sp-ig-count" style="color:var(--muted);font-weight:400;"></span></label>
-        <textarea id="sp-ig-text" oninput="spCount()" placeholder="The match report goes here"></textarea>
-        <div class="btn-row" style="margin-top:6px;">
-          <button class="btn btn-test" onclick="spUseText('ig')" style="flex:1;">Use the text above</button>
-          <button class="btn btn-test" id="sp-ig-go" onclick="spAsk('instagram')" style="flex:1;">Post to Instagram&hellip;</button>
-        </div>
-      </div>
-      <div class="field">
-        <label>X post <span id="sp-x-count" style="color:var(--muted);font-weight:400;"></span></label>
-        <textarea id="sp-x-text" oninput="spCount()" placeholder="The social post goes here (280 characters)"></textarea>
-        <div class="btn-row" style="margin-top:6px;">
-          <button class="btn btn-test" onclick="spUseText('x')" style="flex:1;">Use the text above</button>
-          <button class="btn btn-test" id="sp-x-go" onclick="spAsk('x')" style="flex:1;">Post to X&hellip;</button>
-        </div>
-      </div>
-    </div>
-    <div id="sp-confirm" class="sp-confirm" style="display:none;">
-      <div id="sp-confirm-text" style="font-size:13px;margin-bottom:8px;"></div>
-      <div class="pic-row">
-        <button type="button" class="btn btn-test" id="sp-yes" style="width:auto;flex:0 0 auto;margin:0;padding:0 18px;height:34px;" onclick="spPost()">Post</button>
-        <button type="button" class="btn btn-test" style="width:auto;flex:0 0 auto;margin:0;padding:0 18px;height:34px;" onclick="spCancel()">Cancel</button>
-      </div>
-    </div>
-    <div id="sp-status" class="hint" style="margin-top:8px;"></div>
-
-    <details style="margin-top:14px;">
-      <summary style="cursor:pointer;font-size:13px;">Connect the club's accounts</summary>
-      <div class="sp-two" style="margin-top:10px;">
-        <div>
-          <b style="font-size:13px;">Instagram</b>
-          <p class="hint">The club's account must be a <b>professional</b> one (business or creator: free, in Instagram's settings). At developers.facebook.com make an app, add the Instagram product (&ldquo;API setup with Instagram login&rdquo;), add the club's account and press <b>Generate token</b>. Paste that token here: the app renews it every week so it never runs out. Instagram fetches the pictures from the internet, so this laptop also needs Cloudflare's free <b>cloudflared</b> program (it's opened for the minute a post takes, showing only that post's pictures).</p>
-          <input type="password" id="sp-instagram_token" placeholder="Instagram token" autocomplete="off">
-          <div class="btn-row" style="margin-top:6px;">
-            <button class="btn btn-test" onclick="spSaveKeys('instagram')" style="flex:1;">Save and check</button>
-            <button class="btn btn-test" onclick="spForget('instagram')" style="flex:0 0 auto;width:auto;padding:0 14px;">Disconnect</button>
-          </div>
-        </div>
-        <div>
-          <b style="font-size:13px;">X</b>
-          <p class="hint">At developer.x.com, signed in as the club, make an app, set its permissions to <b>Read and write</b>, then generate its <b>API key and secret</b> and the <b>access token and secret</b>. X charges per post from credit you buy there (about a penny a post with pictures); the app never puts a link in a post, which costs more.</p>
-          <input type="password" id="sp-x_api_key" placeholder="API key" autocomplete="off">
-          <input type="password" id="sp-x_api_secret" placeholder="API key secret" autocomplete="off" style="margin-top:6px;">
-          <input type="password" id="sp-x_access_token" placeholder="Access token" autocomplete="off" style="margin-top:6px;">
-          <input type="password" id="sp-x_access_secret" placeholder="Access token secret" autocomplete="off" style="margin-top:6px;">
-          <div class="btn-row" style="margin-top:6px;">
-            <button class="btn btn-test" onclick="spSaveKeys('x')" style="flex:1;">Save and check</button>
-            <button class="btn btn-test" onclick="spForget('x')" style="flex:0 0 auto;width:auto;padding:0 14px;">Disconnect</button>
-          </div>
-        </div>
-      </div>
-      <p class="hint">The keys are kept in config.ini on this laptop and never shown again.</p>
-    </details>
   </div>
   <div class="card">
       <h2>Match page</h2>
@@ -2116,7 +2116,7 @@ async function makeGraphics(when) {
     tile.appendChild(a);
     res.appendChild(tile);
   }
-  spLoad();
+  await spLoad(d.folder);
 }
 
 // ── The layout editor: the background with each box on it, dragged into place ──
@@ -4528,7 +4528,7 @@ function reportAskWithout() {
 }
 // ── Posting to Instagram and X (social.go). Nothing is sent until Post is pressed on a
 // summary of exactly what goes, and a match already posted asks again.
-var SP = {folders: [], picks: [], accounts: {}, pending: null};
+var SP = {folders: [], picks: [], accounts: {}, pending: null, texts: {}};
 function spMsg(text, bad) {
   var el = document.getElementById('sp-status');
   el.textContent = text || ''; el.style.color = bad ? 'var(--bad)' : 'var(--muted)';
@@ -4541,7 +4541,7 @@ function spAccountsLine() {
   if (ig.connected && !a.tunnel) bits.push('⚠ cloudflared isn\'t installed: Instagram can\'t fetch the pictures without it');
   document.getElementById('sp-accounts').textContent = bits.join(' · ');
 }
-async function spLoad() {
+async function spLoad(pick) {
   try { SP.accounts = await (await apiFetch('/socials/accounts')).json(); } catch (e) { SP.accounts = {}; }
   spAccountsLine();
   var d = {}; try { d = await (await apiFetch('/socials/graphics')).json(); } catch (e) {}
@@ -4554,8 +4554,13 @@ async function spLoad() {
   SP.folders.forEach(function (f) {
     var o = document.createElement('option'); o.value = f.folder; o.textContent = f.folder + ' (' + f.files.length + ')'; sel.appendChild(o);
   });
+  if (pick) keep = pick;
   if (keep && SP.folders.some(function (f) { return f.folder === keep; })) sel.value = keep;
   spShowFolder();
+  if (pick) {
+    var f = SP.folders.filter(function (x) { return x.folder === pick; })[0];
+    (f ? f.files : []).forEach(function (n) { spToggle(n); });
+  }
   spCount();
 }
 async function spShowFolder() {
@@ -4603,8 +4608,10 @@ function spCount() {
   b.textContent = '(' + xN + ' / 280)'; b.style.color = xN > 280 ? 'var(--bad)' : 'var(--muted)';
 }
 function spUseText(which) {
-  var t = document.getElementById('report-output').value || '';
-  if (!t || /^Generating /.test(t)) { spMsg('Generate the ' + (which === 'ig' ? 'match report' : 'social post') + ' above first.', true); return; }
+  // The one last written for it; else what's in the report box, if it's that kind.
+  var t = SP.texts[which] || '';
+  if (!t) t = document.getElementById('report-output').value || '';
+  if (!t || /^Generating /.test(t)) { spMsg('Generate the ' + (which === 'ig' ? 'match report' : 'social post') + ' in Match Report & Social Posts first.', true); return; }
   document.getElementById(which === 'ig' ? 'sp-ig-text' : 'sp-x-text').value = t.trim();
   spCount();
 }
@@ -4692,6 +4699,7 @@ async function generateReport(type, asked) {
       body: JSON.stringify(match ? {match: match} : {})})).json();
     if (d.ok) {
       out.value = d.text;
+      SP.texts[type === 'social' ? 'x' : 'ig'] = d.text;
       const from = d.ball_by_ball === "NV Play's match file" ? "with the ball by ball from NV Play's match file"
                  : d.ball_by_ball ? 'with the ball by ball from ' + d.ball_by_ball + ' (no match file)'
                  : 'without the ball by ball (no match file)';
