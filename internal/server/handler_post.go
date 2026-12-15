@@ -456,10 +456,18 @@ func (c *ctx) doPOST() {
 		}
 		// A PlayCricket match (link or ID): the report from its scorecard (reportpc.go).
 		if match := trim(str(jsonObject(body), "match", "")); match != "" {
-			c.json(GeneratePCReport(rtype, match))
+			out := GeneratePCReport(rtype, match)
+			if rtype == "report" && gb(out, "ok", false) {
+				saveReport(pcMatchIDFrom(match), gs(out, "text", "")) // the match page uses it
+			}
+			c.json(out)
 			return
 		}
-		c.json(GenerateMatchReport(rtype))
+		out := GenerateMatchReport(rtype)
+		if rtype == "report" && gb(out, "ok", false) {
+			saveReport(CurrentMatchID(), gs(out, "text", ""))
+		}
+		c.json(out)
 
 	case path == "/rehearsal":
 		d := jsonObject(body)

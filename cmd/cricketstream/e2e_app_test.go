@@ -158,22 +158,14 @@ func TestE2EFirstRunInTheAppThenMatchDayThenStop(t *testing.T) {
 		t.Errorf("closed while match day was running: %d", r.status)
 	}
 
-	// Stop: the report question comes up in the window; the server stays up until it's
-	// answered (the report needs it), then stops.
+	// Stop: no question any more (the report is written on the Social Media tab), just a
+	// clean stop.
 	pg.api("POST", "stop", map[string]any{})
-	st = pg.until("the report question", 30*time.Second, func(st map[string]any) bool { return st["question"] != nil })
-	q := sub(st, "question")
-	if q["kind"] != "confirm" || !strings.Contains(fmt.Sprint(q["text"]), "match report") {
-		t.Fatalf("question %v", q)
-	}
-	if r := get(t, a.base()+"/health"); r.status != 200 {
-		t.Errorf("server gone before the report question was answered: %d", r.status)
-	}
-	if r := pg.api("POST", "answer", map[string]any{"id": q["id"], "yes": false}); r.status != 200 {
-		t.Fatalf("answer: %d", r.status)
-	}
 	pg.phase("stopped", 30*time.Second)
-	mustContain(t, p.output(), "No report generated.", "Server stopped. Bye!", "Match day is over.")
+	mustContain(t, p.output(), "Server stopped. Bye!", "Match day is over.")
+	if strings.Contains(p.output(), "Generate an AI match report") {
+		t.Error("the end-of-match report question is back")
+	}
 	waitClosed(t, a.port, 10*time.Second)
 
 	if r := pg.api("POST", "close", map[string]any{}); r.status != 200 {
@@ -336,8 +328,8 @@ func TestE2EStartAtAConsoleStopsOnCtrlC(t *testing.T) {
 }
 
 // Ctrl+C at the terminal the app was started from (a Mac's, where its pages are in the
-// browser): the same clean stop as the window's Stop — the report question in the page,
-// the server stopped, nothing left running.
+// browser): the same clean stop as the window's Stop: the server stopped, nothing left
+// running.
 func TestE2ECtrlCStopsTheAppCleanly(t *testing.T) {
 	a := newApp(t)
 	a.streamingConfig("")
@@ -349,8 +341,6 @@ func TestE2ECtrlCStopsTheAppCleanly(t *testing.T) {
 	if err := interrupt(p); err != nil {
 		t.Skipf("can't send Ctrl+C here (%v)", err)
 	}
-	st := pg.until("the report question", 30*time.Second, func(st map[string]any) bool { return st["question"] != nil })
-	pg.api("POST", "answer", map[string]any{"id": sub(st, "question")["id"], "yes": false})
 	if code := p.wait(30 * time.Second); code != 0 {
 		t.Errorf("exit %d", code)
 	}
@@ -403,7 +393,5 @@ func TestE2ERemoteWithoutAPasswordStaysOnThisLaptop(t *testing.T) {
 		t.Error("claimed remote access")
 	}
 	pg.api("POST", "stop", map[string]any{})
-	st := pg.until("the report question", 30*time.Second, func(st map[string]any) bool { return st["question"] != nil })
-	pg.api("POST", "answer", map[string]any{"id": sub(st, "question")["id"], "yes": false})
 	pg.phase("stopped", 30*time.Second)
 }

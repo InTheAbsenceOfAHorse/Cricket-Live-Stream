@@ -281,7 +281,7 @@ func TestEveryKindHasABuiltInLook(t *testing.T) {
 			t.Errorf("%s: %v %v", k.Key, err, tp)
 		}
 		im := s.Render(tp, nil, "#1a3a5c", Sample(k.Key), nil)
-		if im.Bounds().Dx() != 1080 || im.NRGBAAt(5, 5) == (color.NRGBA{}) {
+		if im.Bounds().Dx() != tp.Width || im.NRGBAAt(5, 5) == (color.NRGBA{}) {
 			t.Errorf("%s: blank", k.Key)
 		}
 		for _, b := range tp.Boxes {

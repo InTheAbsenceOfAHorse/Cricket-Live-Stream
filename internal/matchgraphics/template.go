@@ -78,6 +78,13 @@ var Kinds = []Kind{
 		{"first_overs", "First overs", "45.0 overs"}, {"second_team", "Batted second", "Home CC"},
 		{"second_score", "Second score", "212/4"}, {"second_overs", "Second overs", "38.2 overs"},
 	}, commonFields)},
+	{"youtube_thumbnail", "YouTube thumbnail (1280×720)", "after", false, fields([]Field{
+		{"kicker", "Live cricket / Highlights", "Live cricket"},
+		{"result_word", "WON / LOST / TIED...", "WON"}, {"result_line", "Who won how", "Home CC won by 6 wickets"},
+		{"our_score", "Our score", "212/4"}, {"opp_score", "Their score", "208/9"},
+		{"first_team", "Batted first", "Rival CC"}, {"first_score", "First score", "208/9"},
+		{"second_team", "Batted second", "Home CC"}, {"second_score", "Second score", "212/4"},
+	}, commonFields)},
 	{"top_scorer", "Top scorer", "after", true, fields(playerName, batFields, commonFields)},
 	{"best_bowling", "Best bowling", "after", true, fields(playerName, bowlFields, commonFields)},
 	{"fielding", "Fielder with 2+ dismissals", "after", true, fields(playerName, []Field{
@@ -200,7 +207,8 @@ func (s Store) Load(kind string) (Template, error) {
 	}
 	t.Kind, t.Default = kind, false
 	if t.Width <= 0 || t.Height <= 0 {
-		t.Width, t.Height = 1080, 1350
+		d := DefaultTemplate(kind) // the graphic's own size: the thumbnail is 16:9
+		t.Width, t.Height = d.Width, d.Height
 	}
 	return t, nil
 }
@@ -372,6 +380,21 @@ func DefaultTemplate(kind string) Template {
 		)
 	}
 	switch kind {
+	case "youtube_thumbnail":
+		// YouTube's own size: 16:9. Before the result's known only the teams show.
+		t.Width, t.Height = 1280, 720
+		t.Boxes = []Box{
+			text("{kicker}", 60, 40, 700, 60, 48, "Barlow Condensed Bold", gold, "left", true),
+			text("{competition}", 60, 100, 900, 44, 34, "Barlow Condensed Medium", soft, "left", false),
+			{Type: "image", Image: "our_badge", X: 90, Y: 180, W: 300, H: 300, Fit: "contain"},
+			{Type: "image", Image: "opp_badge", X: 890, Y: 180, W: 300, H: 300, Fit: "contain"},
+			text("v", 560, 270, 160, 120, 110, "Barlow Condensed Black", white, "center", false),
+			text("{our_team}", 40, 500, 400, 70, 52, "Barlow Condensed Bold", white, "center", true),
+			text("{opp_team}", 840, 500, 400, 70, 52, "Barlow Condensed Bold", white, "center", true),
+			text("{our_score}", 40, 570, 400, 70, 60, "Barlow Condensed Black", gold, "center", false),
+			text("{opp_score}", 840, 570, 400, 70, 60, "Barlow Condensed Black", gold, "center", false),
+			text("{result_line}", 60, 650, 1160, 56, 46, "Barlow Condensed Bold", white, "center", false),
+		}
 	case "result":
 		t.Boxes = append(head,
 			Box{Type: "image", Image: "our_badge", X: 760, Y: 230, W: 240, H: 240, Fit: "contain"},

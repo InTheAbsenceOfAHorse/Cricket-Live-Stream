@@ -402,7 +402,7 @@ be on with CricketStream open.
 ### After the match
 
 11. Click **Stop Streaming** in OBS
-12. In the control panel's **After the match** tab → **Match Report & Social Posts**:
+12. In the control panel's **Social Media** tab → **Match report & social post**:
     - Click **Generate match report** for a full written report (edit it, then copy)
     - Click **Generate social post** for a ready-to-paste social media summary
     - The match figures are saved as the match goes, so this still works if the server

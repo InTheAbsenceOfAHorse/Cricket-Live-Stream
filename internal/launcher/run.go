@@ -1049,48 +1049,12 @@ func ReportSponsorAirtime() string {
 
 // OfferMatchReport offers an AI match report from the still-running server.
 func OfferMatchReport(token string) {
-	if token == "" {
-		// The server answered late (or match day started before it could log in): log in
-		// now, while it's still running.
-		token = SessionToken(assets.Join("config.ini"))
-	}
+	// The sponsors' airtime for the day. The match report used to be offered here too, a
+	// second way to do what the control panel's Social Media tab does (and the match page
+	// writes one by itself if there isn't one): it's written there now.
+	_ = token
 	fmt.Println()
-	airtime := ReportSponsorAirtime()
-	yes, ok := console.Confirm("Generate an AI match report for this game?", false)
-	if !ok {
-		return
-	}
-	if !yes {
-		fmt.Println("  No report generated.")
-		return
-	}
-	fmt.Println("  Generating report (needs your Anthropic API key)...")
-	d, err := postJSON("/report/generate", token, 60*time.Second)
-	if err != nil {
-		fmt.Printf("  Report generation failed: %v\n", err)
-		fmt.Println("  Tip: you can still generate it from the control panel (After the match tab) while the server is running.")
-		return
-	}
-	if d["ok"] != true {
-		fmt.Printf("  Could not generate report: %s\n", orStr(str(d, "error"), "unknown"))
-		return
-	}
-	text := str(d, "text")
-	fmt.Println()
-	fmt.Println("  ─── MATCH REPORT ─────────────────")
-	for _, l := range strings.Split(text, "\n") {
-		fmt.Println("  " + l)
-	}
-	fmt.Println("  ────────────────────────────────")
-	// Below the report, not in it: the report is written for the club's website, and an
-	// airtime figure in the middle would read like an advert.
-	if airtime != "" {
-		text += "\n\n---\nSponsor airtime\n" + airtime + "\n"
-	}
-	fn := assets.Join(fmt.Sprintf("match_report_%s.txt", time.Now().Format("2006-01-02")))
-	if os.WriteFile(fn, []byte(text), 0o644) == nil {
-		fmt.Printf("\n  Saved to: %s\n", fn)
-	}
+	ReportSponsorAirtime()
 }
 
 // ── Update check ──

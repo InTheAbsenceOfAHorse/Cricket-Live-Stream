@@ -59,6 +59,10 @@
   .pl-pic .pl-acts{display:flex;flex-direction:column;gap:3px}
   .pl-pic button{font:inherit;font-size:11px;padding:3px 8px;border-radius:5px;cursor:pointer;background:var(--surface-2);color:var(--text);border:1px solid var(--line)}
   @media (max-width:760px){.pl-row{grid-template-columns:1fr 1fr}.pl-head{display:none}}
+  /* The Social Media tab's section headings: words, not cards. */
+  .card.sm-head{background:none;border:0;box-shadow:none;padding:14px 2px 0;margin-bottom:-6px}
+  .card.sm-head h2{font-size:15px;color:var(--accent);border:0;padding:0;margin:0 0 2px}
+  .card.sm-head h2::before{display:none}
   /* Posting to Instagram and X. */
   .sp-pics { display:flex; flex-wrap:wrap; gap:8px; }
   .sp-pic { position:relative; width:110px; cursor:pointer; border:2px solid transparent; border-radius:6px; overflow:hidden; background:var(--surface-2); }
@@ -553,7 +557,7 @@
 <nav id="tabbar" role="tablist">
   <button type="button" role="tab" data-tab="match" onclick="showTab('match')">Match day</button>
   <button type="button" role="tab" data-tab="graphics" onclick="showTab('graphics')">Graphics<span class="long"> &amp; sponsors</span></button>
-  <button type="button" role="tab" data-tab="after" onclick="showTab('after')">After<span class="long"> the match</span></button>
+  <button type="button" role="tab" data-tab="after" onclick="showTab('after')">Social<span class="long"> Media</span></button>
   <button type="button" role="tab" data-tab="players" onclick="showTab('players')">Players</button>
   <button type="button" role="tab" data-tab="pictures" onclick="showTab('pictures')">Pictures</button>
   <button type="button" role="tab" data-tab="setup" onclick="showTab('setup')">Setup</button>
@@ -732,6 +736,11 @@
       <label>Replay scene duration (seconds)</label>
       <input type="number" id="replay_duration" min="5" max="60" style="width:90px">
       <p class="hint">How long to stay on the Replay scene before returning</p>
+    </div>
+    <div class="field">
+      <label>Replay clips to keep</label>
+      <input type="number" id="max_clips" min="10" max="500" style="width:90px">
+      <p class="hint">The oldest is deleted once there are this many. They make the highlights video, the social clips and the break show. <span id="clip-count-display"></span></p>
     </div>
     <button class="btn btn-test" onclick="testReplay()">&#9654; Test replay now</button>
   </div>
@@ -931,10 +940,12 @@
            <div class="toggle-desc">Once the match has a result and the stream has ended, the match's replays go up as a separate video, captioned, with a chapter for each and a link to the full match — same privacy as the match video. Needs FFmpeg and at least three replays; uploading takes a while on a slow line.</div></div>
       <label class="toggle"><input type="checkbox" id="youtube_highlights"><span class="track"></span></label>
     </div>
-    <div style="margin-top:8px">
-      <button class="btn btn-test" onclick="youtubeHighlights()">Upload the highlights now</button>
+    <div class="btn-row" style="margin-top:8px">
+      <button class="btn btn-test" onclick="youtubeHighlights()" style="flex:1;">Upload the highlights now</button>
+      <button class="btn btn-test" onclick="compileHighlights()" style="flex:1;">Save a copy on this laptop</button>
     </div>
     <div id="youtube-highlights-msg" style="margin-top:8px;font-size:12px;min-height:16px;"></div>
+    <div id="highlights-status" style="font-size:12px;min-height:16px;"></div>
     <div style="margin-top:10px;padding:10px;background:var(--surface-2);border-radius:5px;font-size:11px;color:var(--muted);line-height:1.6;">
       <strong style="color:var(--accent);">One-time setup:</strong><br>
       1. Go to <a href="https://console.cloud.google.com" target="_blank" style="color:var(--accent);">console.cloud.google.com</a><br>
@@ -1313,54 +1324,24 @@
 
 <section class="tab-panel" id="tab-after" role="tabpanel">
 <div class="grid">
-  <div class="card full" id="mg-card">
-    <h2>&#127942; Match graphics from PlayCricket</h2>
-    <p class="section-note">The result, our top scorer, our best bowling, any fielder with two or more dismissals and our milestones (fifties, hundreds, five-fors) &mdash; or before a match, the fixture and our team sheet &mdash; read from the match's PlayCricket scorecard and laid out on your own templates. Needs the PlayCricket API key and the club's PlayCricket ID (Setup). Works for any match, home or away, once the scorer has finished on PlayCricket. Saved on this laptop in <code>socials/match-graphics</code>.</p>
+  <div class="card full sm-head"><h2>Before the game</h2><p class="hint" style="margin:0;">Graphics to announce the match.</p></div>
+  <div class="card full" id="mg-before-card">
+    <h2>&#128197; Pre-match graphics</h2>
+    <p class="section-note">The fixture and our team sheet, from the match's PlayCricket page, on your own templates. Make them once the team's picked on PlayCricket.</p>
     <div class="field">
       <label>Match</label>
-      <input type="text" id="mg-match" placeholder="Paste the match's PlayCricket link (or its ID) &mdash; blank for today's match">
+      <input type="text" id="mg-match-before" placeholder="Paste the match's PlayCricket link (or its ID) &mdash; blank for today's match">
     </div>
     <div class="btn-row" style="margin-top:8px;">
-      <button class="btn btn-test" onclick="makeGraphics('after')" style="flex:1;">&#127942; Make result graphics</button>
       <button class="btn btn-test" onclick="makeGraphics('before')" style="flex:1;">&#128197; Make pre-match graphics</button>
     </div>
-    <div id="mg-status" class="hint" style="margin-top:8px;"></div>
-    <div id="mg-results" class="mg-results"></div>
-
-    <div style="margin-top:18px;padding-top:14px;border-top:1px solid rgba(255,255,255,0.08);">
-      <h2 style="margin-bottom:6px;">Templates</h2>
-      <p class="hint" style="margin-bottom:6px;">The graphics marked <b>(live)</b> are made during the match from the scorer's feed, as each wicket falls and at the change of innings. Design each graphic in Canva at the size you post (1080&times;1350 for an Instagram or Facebook post), leaving space for the words and pictures, and download it as a <b>PNG</b> (Share &rarr; Download &rarr; PNG). Upload it here, then <b>Edit layout</b> to place the words and pictures on it. A graphic with no template uses the built-in look. For Canva's own fonts, most are Google Fonts: download the font from fonts.google.com and add its .ttf here.</p>
-      <div id="mg-kinds"></div>
-      <div class="btn-row" style="margin-top:8px;align-items:center;">
-        <label class="btn btn-test" style="margin:0;cursor:pointer;width:auto;flex:0 0 auto;">Add a font (.ttf or .otf)&hellip;<input type="file" accept=".ttf,.otf" hidden onchange="addGraphicsFont(this)"></label>
-        <span id="mg-fonts" class="hint" style="margin:0;"></span>
-      </div>
-      <div id="mg-editor" class="mg-editor" style="display:none;">
-        <div class="mg-ed-head">
-          <b id="mg-ed-title"></b>
-          <button type="button" class="btn btn-test" onclick="mgAddBox('text')">+ Words</button>
-          <button type="button" class="btn btn-test" onclick="mgAddBox('image')">+ Picture</button>
-          <button type="button" class="btn btn-test" onclick="mgPreview()">Preview</button>
-          <button type="button" class="btn" style="background:var(--accent-strong);" onclick="mgSave()">Save</button>
-          <button type="button" class="btn btn-test" onclick="mgClose()">Close</button>
-          <span id="mg-bgcol" style="display:none;align-items:center;gap:6px;font-size:12px;color:var(--muted);">
-            Background colour <input type="color" id="mg-bgcol-in" oninput="mgSetColour(this.value)">
-            <button type="button" class="btn btn-test" onclick="mgSetColour('')">Club colour</button>
-          </span>
-          <span id="mg-ed-msg" class="hint" style="flex:1 1 100%;margin:0;"></span>
-        </div>
-        <div class="mg-ed-body">
-          <div id="mg-stage" class="mg-stage"></div>
-          <div id="mg-props" class="mg-props"></div>
-        </div>
-        <img id="mg-preview" class="mg-preview" alt="Preview with made-up data">
-      </div>
-    </div>
+    <div id="mg-status-before" class="hint" style="margin-top:8px;"></div>
+    <div id="mg-results-before" class="mg-results"></div>
   </div>
-  <div class="card full" id="sp-card">
-    <h2>&#128228; Post to Instagram and X</h2>
-    <p class="section-note">Posts the graphics made above, on your Canva templates, to the club's own accounts, with the match report as the Instagram caption and the social post on X (write them in Match Report &amp; Social Posts, below). Nothing goes until you've checked it and pressed Post.</p>
-    <div id="sp-accounts" class="hint" style="margin:0 0 8px;"></div>
+  <div class="card full sm-head"><h2>During the game</h2><p class="hint" style="margin:0;">Made and posted while you stream.</p></div>
+  <div class="card full" id="live-gfx-card">
+    <h2>&#9889; Live graphics</h2>
+    <p class="section-note">During the match the app makes a graphic on your templates for every wicket (ours and theirs: the bowler, the batter, or the fielder for a run out, with how it fell) and at the change of innings, from the scorer's feed. They're kept with the rest, in Post to Instagram and X under "… live", and can go out by themselves:</p>
     <div class="toggle-row">
       <div><div class="toggle-label">Post the live graphics to Instagram automatically</div>
            <div class="toggle-desc">During the match the app makes a graphic for every wicket (ours and theirs) and the change of innings, on your templates (below). With this on, each one goes straight to the club's Instagram as it's made, with a line saying what happened. Nobody checks it first.</div></div>
@@ -1371,6 +1352,63 @@
            <div class="toggle-desc">The same, to the club's X account.</div></div>
       <label class="toggle"><input type="checkbox" id="live_graphics_post_x" onchange="saveState()"><span class="track"></span></label>
     </div>
+  </div>
+  <div class="card full sm-head"><h2>After the game</h2><p class="hint" style="margin:0;">In order: the graphics, the words, then posting them; the clips, the match page and the match data.</p></div>
+  <div class="card full" id="mg-card">
+    <h2>&#127942; Result graphics</h2>
+    <p class="section-note">The result, our top scorer, our best bowling, any fielder with two or more dismissals and our milestones (fifties, hundreds, five-fors), read from the match's PlayCricket scorecard and laid out on your own templates. Needs the PlayCricket API key and the club's PlayCricket ID (Setup). Works for any match, home or away, once the scorer has finished on PlayCricket. Saved on this laptop in <code>socials/match-graphics</code>.</p>
+    <div class="field">
+      <label>Match</label>
+      <input type="text" id="mg-match" placeholder="Paste the match's PlayCricket link (or its ID) &mdash; blank for today's match">
+    </div>
+    <div class="btn-row" style="margin-top:8px;">
+      <button class="btn btn-test" onclick="makeGraphics('after')" style="flex:1;">&#127942; Make result graphics</button>
+    </div>
+    <div id="mg-status" class="hint" style="margin-top:8px;"></div>
+    <div id="mg-results" class="mg-results"></div>
+
+  </div>
+  <div class="card full">
+    <h2>&#128221; Match report &amp; social post</h2>
+    <p class="section-note">Generate an AI-written match report or a short social media post from the match so far. Needs an Anthropic API key (Setup → Accounts &amp; keys). Best run at the end of the match.</p>
+    <div class="field" style="margin-top:4px;">
+      <label>From a PlayCricket match <span style="color:var(--muted);font-weight:400;">(optional)</span></label>
+      <input type="text" id="report-match" placeholder="Paste any of the club's matches' PlayCricket link (or its ID) &mdash; blank for the match being streamed">
+      <p class="hint">With a link, the report is written from PlayCricket's full scorecard (full names, every figure, the toss, the points and the partnerships). Blank: the match being streamed, from the scorer's live figures.</p>
+    </div>
+    <div class="field">
+      <label>NV Play's match file <span style="color:var(--muted);font-weight:400;">(optional, the best ball by ball)</span></label>
+      <div class="pic-row">
+        <label class="btn btn-test" style="width:auto;flex:0 0 auto;margin:0;padding-left:18px;padding-right:18px;">Add a match file (.cri)&hellip;<input type="file" accept=".cri" hidden onchange="uploadMatchFile(this)"></label>
+        <span id="matchfile-status" class="hint" style="margin:0;"></span>
+      </div>
+      <p class="hint">NV Play saves the match on the scorer's computer after every over, as a .cri file; the newest is the whole match. With it, the report knows every ball: how each innings went, who scored the big overs and how many balls each fifty and hundred took. The app matches the file to its PlayCricket match by itself. If this is the scorer's computer, name NV Play's folder instead and it's found every time:</p>
+      <input type="text" id="nvplay_matches_folder" placeholder="NV Play's match folder, e.g. C:\Users\Scorer\Documents\Cricket Matches" onchange="saveState()">
+    </div>
+    <div class="btn-row" style="margin-top:4px;">
+      <button class="btn btn-test" onclick="generateReport('report')" style="flex:1;">&#128240; Generate match report</button>
+      <button class="btn btn-test" onclick="generateReport('social')" style="flex:1;">&#128241; Generate social post</button>
+    </div>
+    <div id="report-ask" style="display:none;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);">
+      <div style="font-size:13px;margin-bottom:8px;">Add NV Play's match file for a fuller report?</div>
+      <p class="hint" style="margin:0 0 8px;">The app has no match file for this match: without it the report can't say who scored the runs in the big overs or how quickly the fifties came. On the scorer's computer it's the newest .cri file NV Play saved for this match.</p>
+      <div class="pic-row">
+        <label class="btn btn-test" style="width:auto;flex:0 0 auto;margin:0;height:34px;box-sizing:border-box;display:inline-flex;align-items:center;padding:0 18px;">Add file&hellip;<input type="file" accept=".cri" hidden onchange="reportAskAdd(this)"></label>
+        <button type="button" class="btn btn-test" style="width:auto;flex:0 0 auto;margin:0;height:34px;box-sizing:border-box;display:inline-flex;align-items:center;padding:0 18px;" onclick="reportAskWithout()">Write it without</button>
+      </div>
+    </div>
+    <textarea id="report-output" placeholder="Generated text will appear here — edit freely before copying." style="width:100%;margin-top:12px;min-height:140px;background:var(--surface-2);border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:var(--text);padding:10px;font-size:13px;line-height:1.5;resize:vertical;box-sizing:border-box;"></textarea>
+    <div style="display:flex;gap:8px;margin-top:8px;align-items:center;">
+      <button class="btn btn-test" onclick="copyReport()" style="flex:0 0 auto;width:auto;padding-left:18px;padding-right:18px;">&#128203; Copy</button>
+      <span id="report-status" style="font-size:12px;color:var(--muted);"></span>
+    </div>
+    <div id="social-photos" style="margin-top:12px;"></div>
+
+  </div>
+  <div class="card full" id="sp-card">
+    <h2>&#128228; Post to Instagram and X</h2>
+    <p class="section-note">Posts the graphics, on your templates, to the club's own accounts, with the match report as the Instagram caption and the social post on X (write them in Match report &amp; social post, above). Connect the accounts once, under Set-up. Nothing goes until you've checked it and pressed Post.</p>
+    <div id="sp-accounts" class="hint" style="margin:0 0 8px;"></div>
     <div class="field">
       <label>Graphics</label>
       <div class="split-grid">
@@ -1407,8 +1445,82 @@
     </div>
     <div id="sp-status" class="hint" style="margin-top:8px;"></div>
 
-    <details style="margin-top:14px;">
-      <summary style="cursor:pointer;font-size:13px;">Connect the club's accounts</summary>
+  </div>
+  <div class="card">
+      <h2>Social clips</h2>
+      <p class="section-note">
+        Every wicket, six, four and milestone replay as a vertical video for Shorts, Reels
+        and TikTok &mdash; headline, a line about the moment and the club badge, with a
+        caption ready to paste. Made after the match (it uses a lot of the laptop's power).
+        Needs FFmpeg, like the highlights reel.
+      </p>
+      <div class="field">
+        <label>Channel / social handle shown on the clips</label>
+        <input type="text" id="social_handle" placeholder="@YourClubCC">
+      </div>
+      <button class="btn btn-test" id="social-clips-btn" onclick="makeSocialClips()" style="width:100%;">&#127909; Make social clips</button>
+      <div id="social-clips-status" style="margin-top:8px;font-size:12px;color:var(--muted);"></div>
+      <div id="social-clips-list" style="margin-top:8px;"></div>
+  </div>
+  <div class="card">
+      <h2>Match page</h2>
+      <p class="section-note">
+        One web page for the whole match &mdash; result, result card, match report, scorecard,
+        runs-by-over chart, a link to the stream and your sponsors &mdash; as a single file you
+        can put on the club website or send straight to the club WhatsApp. With YouTube signed
+        in, every wicket and milestone links to that moment in the video. Built automatically
+        a minute after the stream ends; build it here any time.
+      </p>
+      <button class="btn btn-test" onclick="buildMatchPage()" style="width:100%;">&#128196; Build match page</button>
+      <div id="match-page-status" style="margin-top:8px;font-size:12px;color:var(--muted);"></div>
+      <a id="match-page-open" class="btn btn-test" href="/match/page/latest" target="_blank" rel="noopener"
+         style="display:none;width:100%;margin-top:6px;text-align:center;">Open the match page</a>
+  </div>
+  <div class="card">
+      <h2>&#128202; Match data</h2>
+      <p class="section-note">Every ball is logged to a local database (<code>match_data.db</code>) as you stream — your own season-long dataset. The current over is rewritten live so scorer edits are captured; "Reconcile" then pulls the final scorecard from PlayCricket as the authoritative record.</p>
+      <div id="data-status" style="margin:8px 0;padding:10px;background:var(--surface-2);border-radius:6px;font-size:13px;color:var(--text-2);">Loading…</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button class="btn btn-test" onclick="reconcileMatch()" style="flex:1;">&#10003; Reconcile latest</button>
+        <button class="btn btn-test" onclick="exportLatestCsv()" style="flex:1;">&#8681; Export CSV</button>
+        <button class="btn btn-test" onclick="loadDataStatus()" style="flex:1;">&#8635; Refresh</button>
+      </div>
+      <div id="data-msg" style="margin-top:8px;font-size:12px;min-height:16px;"></div>
+    </div>
+  <div class="card full sm-head"><h2>Set-up</h2><p class="hint" style="margin:0;">Once, then only when something changes.</p></div>
+  <div class="card full" id="mg-templates-card">
+    <div>
+      <h2 style="margin-bottom:6px;">&#127912; Templates</h2>
+      <p class="hint" style="margin-bottom:6px;">One design for each graphic, before the game, during it and after it (the YouTube thumbnail too). Design each graphic in Canva at the size you post (1080&times;1350 for an Instagram or Facebook post), leaving space for the words and pictures, and download it as a <b>PNG</b> (Share &rarr; Download &rarr; PNG). Upload it here, then <b>Edit layout</b> to place the words and pictures on it. A graphic with no template uses the built-in look. For Canva's own fonts, most are Google Fonts: download the font from fonts.google.com and add its .ttf here.</p>
+      <div id="mg-kinds"></div>
+      <div class="btn-row" style="margin-top:8px;align-items:center;">
+        <label class="btn btn-test" style="margin:0;cursor:pointer;width:auto;flex:0 0 auto;">Add a font (.ttf or .otf)&hellip;<input type="file" accept=".ttf,.otf" hidden onchange="addGraphicsFont(this)"></label>
+        <span id="mg-fonts" class="hint" style="margin:0;"></span>
+      </div>
+      <div id="mg-editor" class="mg-editor" style="display:none;">
+        <div class="mg-ed-head">
+          <b id="mg-ed-title"></b>
+          <button type="button" class="btn btn-test" onclick="mgAddBox('text')">+ Words</button>
+          <button type="button" class="btn btn-test" onclick="mgAddBox('image')">+ Picture</button>
+          <button type="button" class="btn btn-test" onclick="mgPreview()">Preview</button>
+          <button type="button" class="btn" style="background:var(--accent-strong);" onclick="mgSave()">Save</button>
+          <button type="button" class="btn btn-test" onclick="mgClose()">Close</button>
+          <span id="mg-bgcol" style="display:none;align-items:center;gap:6px;font-size:12px;color:var(--muted);">
+            Background colour <input type="color" id="mg-bgcol-in" oninput="mgSetColour(this.value)">
+            <button type="button" class="btn btn-test" onclick="mgSetColour('')">Club colour</button>
+          </span>
+          <span id="mg-ed-msg" class="hint" style="flex:1 1 100%;margin:0;"></span>
+        </div>
+        <div class="mg-ed-body">
+          <div id="mg-stage" class="mg-stage"></div>
+          <div id="mg-props" class="mg-props"></div>
+        </div>
+        <img id="mg-preview" class="mg-preview" alt="Preview with made-up data">
+      </div>
+    </div>
+  </div>
+  <div class="card full" id="sp-accounts-card">
+    <h2>&#128273; Connect the club's accounts</h2>
       <div class="sp-two" style="margin-top:10px;">
         <div>
           <b style="font-size:13px;">Instagram</b>
@@ -1433,109 +1545,7 @@
         </div>
       </div>
       <p class="hint">The keys are kept in config.ini on this laptop and never shown again.</p>
-    </details>
   </div>
-  <div class="card full">
-    <h2>&#128221; Match Report &amp; Social Posts</h2>
-    <p class="section-note">Generate an AI-written match report or a short social media post from the match so far. Needs an Anthropic API key (Setup → Accounts &amp; keys). Best run at the end of the match.</p>
-    <div class="field" style="margin-top:4px;">
-      <label>From a PlayCricket match <span style="color:var(--muted);font-weight:400;">(optional)</span></label>
-      <input type="text" id="report-match" placeholder="Paste any of the club's matches' PlayCricket link (or its ID) &mdash; blank for the match being streamed">
-      <p class="hint">With a link, the report is written from PlayCricket's full scorecard (full names, every figure, the toss, the points and the partnerships). Blank: the match being streamed, from the scorer's live figures.</p>
-    </div>
-    <div class="field">
-      <label>NV Play's match file <span style="color:var(--muted);font-weight:400;">(optional, the best ball by ball)</span></label>
-      <div class="pic-row">
-        <label class="btn btn-test" style="width:auto;flex:0 0 auto;margin:0;padding-left:18px;padding-right:18px;">Add a match file (.cri)&hellip;<input type="file" accept=".cri" hidden onchange="uploadMatchFile(this)"></label>
-        <span id="matchfile-status" class="hint" style="margin:0;"></span>
-      </div>
-      <p class="hint">NV Play saves the match on the scorer's computer after every over, as a .cri file; the newest is the whole match. With it, the report knows every ball: how each innings went, who scored the big overs and how many balls each fifty and hundred took. The app matches the file to its PlayCricket match by itself. If this is the scorer's computer, name NV Play's folder instead and it's found every time:</p>
-      <input type="text" id="nvplay_matches_folder" placeholder="NV Play's match folder, e.g. C:\Users\Scorer\Documents\Cricket Matches" onchange="saveState()">
-    </div>
-    <div class="btn-row" style="margin-top:4px;">
-      <button class="btn btn-test" onclick="generateReport('report')" style="flex:1;">&#128240; Generate match report</button>
-      <button class="btn btn-test" onclick="generateReport('social')" style="flex:1;">&#128241; Generate social post</button>
-    </div>
-    <div id="report-ask" style="display:none;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);">
-      <div style="font-size:13px;margin-bottom:8px;">Add NV Play's match file for a fuller report?</div>
-      <p class="hint" style="margin:0 0 8px;">The app has no match file for this match: without it the report can't say who scored the runs in the big overs or how quickly the fifties came. On the scorer's computer it's the newest .cri file NV Play saved for this match.</p>
-      <div class="pic-row">
-        <label class="btn btn-test" style="width:auto;flex:0 0 auto;margin:0;height:34px;box-sizing:border-box;display:inline-flex;align-items:center;padding:0 18px;">Add file&hellip;<input type="file" accept=".cri" hidden onchange="reportAskAdd(this)"></label>
-        <button type="button" class="btn btn-test" style="width:auto;flex:0 0 auto;margin:0;height:34px;box-sizing:border-box;display:inline-flex;align-items:center;padding:0 18px;" onclick="reportAskWithout()">Write it without</button>
-      </div>
-    </div>
-    <textarea id="report-output" placeholder="Generated text will appear here — edit freely before copying." style="width:100%;margin-top:12px;min-height:140px;background:var(--surface-2);border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:var(--text);padding:10px;font-size:13px;line-height:1.5;resize:vertical;box-sizing:border-box;"></textarea>
-    <div style="display:flex;gap:8px;margin-top:8px;align-items:center;">
-      <button class="btn btn-test" onclick="copyReport()" style="flex:0 0 auto;width:auto;padding-left:18px;padding-right:18px;">&#128203; Copy</button>
-      <span id="report-status" style="font-size:12px;color:var(--muted);"></span>
-    </div>
-    <div id="social-photos" style="margin-top:12px;"></div>
-
-  </div>
-  <div class="card">
-      <h2>Match page</h2>
-      <p class="section-note">
-        One web page for the whole match &mdash; result, result card, match report, scorecard,
-        runs-by-over chart, a link to the stream and your sponsors &mdash; as a single file you
-        can put on the club website or send straight to the club WhatsApp. With YouTube signed
-        in, every wicket and milestone links to that moment in the video. Built automatically
-        a minute after the stream ends; build it here any time.
-      </p>
-      <button class="btn btn-test" onclick="buildMatchPage()" style="width:100%;">&#128196; Build match page</button>
-      <div id="match-page-status" style="margin-top:8px;font-size:12px;color:var(--muted);"></div>
-      <a id="match-page-open" class="btn btn-test" href="/match/page/latest" target="_blank" rel="noopener"
-         style="display:none;width:100%;margin-top:6px;text-align:center;">Open the match page</a>
-  </div>
-  <div class="card">
-      <h2>Social clips</h2>
-      <p class="section-note">
-        Every wicket, six, four and milestone replay as a vertical video for Shorts, Reels
-        and TikTok &mdash; headline, a line about the moment and the club badge, with a
-        caption ready to paste. Made after the match (it uses a lot of the laptop's power).
-        Needs FFmpeg, like the highlights reel.
-      </p>
-      <div class="field">
-        <label>Channel / social handle shown on the clips</label>
-        <input type="text" id="social_handle" placeholder="@YourClubCC">
-      </div>
-      <button class="btn btn-test" id="social-clips-btn" onclick="makeSocialClips()" style="width:100%;">&#127909; Make social clips</button>
-      <div id="social-clips-status" style="margin-top:8px;font-size:12px;color:var(--muted);"></div>
-      <div id="social-clips-list" style="margin-top:8px;"></div>
-  </div>
-  <div class="card">
-      <h2>Post-match Highlights</h2>
-      <p class="section-note">
-        Stitches all saved replay clips into a single highlights reel.
-        Requires FFmpeg — <a href="https://ffmpeg.org/download.html" target="_blank" style="color:var(--accent);">download here</a> and add to PATH.
-      </p>
-      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;padding:8px 10px;
-                  background:var(--surface-2);border-radius:5px;font-size:12px;">
-        <span style="color:var(--accent);">&#127916;</span>
-        <span id="clip-count-display" style="color:var(--text);">— clips saved</span>
-        <span style="color:var(--muted);margin-left:auto;font-size:10px;overflow:hidden;
-                     text-overflow:ellipsis;max-width:180px;" id="clip-folder-display"></span>
-      </div>
-      <div class="field">
-        <label>Max clips to keep (rolling buffer)</label>
-        <input type="number" id="max_clips" min="10" max="500" style="width:90px">
-        <p class="hint">Oldest deleted automatically once limit reached. Default: 100.</p>
-      </div>
-      <button class="btn btn-test" onclick="compileHighlights()" style="margin-top:4px;">
-        &#127916; Compile highlights reel
-      </button>
-      <div id="highlights-status" style="margin-top:8px;font-size:12px;color:var(--muted);"></div>
-    </div>
-  <div class="card">
-      <h2>&#128202; Match data</h2>
-      <p class="section-note">Every ball is logged to a local database (<code>match_data.db</code>) as you stream — your own season-long dataset. The current over is rewritten live so scorer edits are captured; "Reconcile" then pulls the final scorecard from PlayCricket as the authoritative record.</p>
-      <div id="data-status" style="margin:8px 0;padding:10px;background:var(--surface-2);border-radius:6px;font-size:13px;color:var(--text-2);">Loading…</div>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;">
-        <button class="btn btn-test" onclick="reconcileMatch()" style="flex:1;">&#10003; Reconcile latest</button>
-        <button class="btn btn-test" onclick="exportLatestCsv()" style="flex:1;">&#8681; Export CSV</button>
-        <button class="btn btn-test" onclick="loadDataStatus()" style="flex:1;">&#8635; Refresh</button>
-      </div>
-      <div id="data-msg" style="margin-top:8px;font-size:12px;min-height:16px;"></div>
-    </div>
 </div>
 </section>
 
@@ -1596,20 +1606,6 @@
     <label class="btn btn-test pic-add">Add a sponsor logo…<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden onchange="addSponsorPicture(this)"></label>
     <div class="pic-msg" id="pics-sponsors-msg"></div>
   </div>
-  <div class="card">
-    <h2>Match photos</h2>
-    <p class="hint">Photos for the result card and social posts (After the match) to use as a backdrop.
-      A team's own photos are used for that team's matches when it has some.</p>
-    <div class="pic-row"><label style="margin:0;white-space:nowrap">Team</label>
-      <select id="pics-photo-team" onchange="loadPictures('photos')">
-        <option value="">Every team</option><option value="1st">1st XI</option><option value="2nd">2nd XI</option>
-        <option value="3rd">3rd XI</option><option value="youth">Youth sides (stock photos — no players' faces)</option>
-      </select></div>
-    <div class="pic-grid" id="pics-photos-grid"></div>
-    <div id="pics-photos-pending"></div>
-    <label class="btn btn-test pic-add">Add photos…<input type="file" accept="image/png,image/jpeg,image/webp" multiple hidden onchange="stagePictures('photos', this)"></label>
-    <div class="pic-msg" id="pics-photos-msg"></div>
-  </div>
 </div>
 </section>
 
@@ -1650,7 +1646,7 @@ async function refreshBadgeStatus() {
     checkBadges(st.home_club_id || '', st.away_club_id || '', st.home_abbrev || 'Home', st.away_abbrev || 'Away');
   } catch (e) {}
 }
-function loadAllPictures() { ['badges', 'sponsors', 'photos'].forEach(loadPictures); }  // players' photos and sponsors: the Players tab
+function loadAllPictures() { ['badges', 'sponsors'].forEach(loadPictures); }  // players' photos and sponsors: the Players tab
 
 async function uploadPicture(kind, file, name) {
   var r = await apiFetch('/library/upload?kind=' + encodeURIComponent(kp(kind)) + '&name=' + encodeURIComponent(name || ''),
@@ -1958,16 +1954,19 @@ async function resetGraphicsTemplate(kind) {
 }
 
 async function makeGraphics(when) {
-  var match = (document.getElementById('mg-match').value || '').trim();
-  var res = document.getElementById('mg-results');
+  // Pre-match graphics have their own card (Before the game), with their own box and results.
+  var sfx = when === 'before' ? '-before' : '';
+  var status = 'mg-status' + sfx;
+  var match = (document.getElementById('mg-match' + sfx).value || '').trim();
+  var res = document.getElementById('mg-results' + sfx);
   res.textContent = '';
-  mgMsg('mg-status', 'Asking PlayCricket for the scorecard…');
+  mgMsg(status, 'Asking PlayCricket for the scorecard…');
   var r = await apiFetch('/graphics/make', {method: 'POST', body: JSON.stringify({match: match, when: when})});
   var d = {}; try { d = await r.json(); } catch (e) {}
-  if (!r.ok || !d.ok) { mgMsg('mg-status', d.error || ('Failed (' + r.status + ')'), true); return; }
+  if (!r.ok || !d.ok) { mgMsg(status, d.error || ('Failed (' + r.status + ')'), true); return; }
   var head = d.match.our_team + ' v ' + d.match.opp_team + ', ' + d.match.date + ': ' + d.files.length + ' graphic' + (d.files.length === 1 ? '' : 's') +
     ', saved in ' + d.path + '.';
-  mgMsg('mg-status', head + ((d.warnings || []).length ? ' ' + d.warnings.join(' ') : ''));
+  mgMsg(status, head + ((d.warnings || []).length ? ' ' + d.warnings.join(' ') : ''));
   for (var i = 0; i < d.files.length; i++) {
     var f = d.files[i];
     var url = await mgBlobURL('/graphics/file?folder=' + encodeURIComponent(d.folder) + '&file=' + encodeURIComponent(f.file));
@@ -2393,7 +2392,7 @@ async function useSponsor(id) {
     <div class="field" style="margin-top:10px;">
       <label>Socials folder <span style="color:var(--muted);font-weight:400;">(optional — leave blank to use socials/ in the CricketStream folder)</span></label>
       <input type="text" id="socials_folder" placeholder="e.g. /Users/yourname/Documents/CricketStream/socials">
-      <p class="hint">Match photos for social posts (JPG/PNG). The match report tool lists these so you can attach one.</p>
+      <p class="hint">Where the graphics you make on the Social Media tab are saved (in <code>match-graphics</code> inside it).</p>
     </div>
   </div>
   <div class="card">

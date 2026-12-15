@@ -86,7 +86,7 @@ var slugRe = regexp.MustCompile(`[^a-z0-9]+`)
 // Swappable for tests: the parts the page is gathered from.
 var (
 	pageDBFacts    = MatchFactsFromDB
-	pageCard       = BuildInstagramImage
+	pageCard       = func() ([]byte, error) { return renderResultKind("result", nil) }
 	pageVideoURL   = todaysStreamURL
 	pageMatchVideo = theMatchVideo
 	startPageJob   = StartMatchPageBuild
@@ -241,30 +241,24 @@ func BuildMatchPage() (bool, string, string) {
 		}
 		return nil
 	})
-	report := ""
-	func() {
-		defer func() { recover() }() // a failed report just leaves that section out
-		if r := GenerateMatchReport("report"); gb(r, "ok", false) {
-			report = gs(r, "text", "")
-		}
-	}()
+	// The report the club wrote (the Social Media tab), else one written now and kept,
+	// so the page and the posts tell the same story.
+	report := savedReport(CurrentMatchID())
+	if report == "" {
+		func() {
+			defer func() { recover() }() // a failed report just leaves that section out
+			if r := GenerateMatchReport("report"); gb(r, "ok", false) {
+				report = gs(r, "text", "")
+				saveReport(CurrentMatchID(), report)
+			}
+		}()
+	}
+	// The result on the club's own result template, like the posts.
 	card := ""
 	func() {
 		defer func() { recover() }()
-		photos := listSocialPhotos("")
-		photo := ""
-		if len(photos) > 0 {
-			dir := socialsDir("")
-			best := -1.0
-			for _, p := range photos {
-				if t := mtime(filepath.Join(dir, p)); t > best {
-					best, photo = t, filepath.Join(dir, p)
-				}
-			}
-		}
-		tmp := filepath.Join(os.TempDir(), "match_page_card.png")
-		if _, err := pageCard(facts, photo, tmp); err == nil {
-			card, _ = b64File(tmp)
+		if png, err := pageCard(); err == nil {
+			card = base64.StdEncoding.EncodeToString(png)
 		}
 	}()
 	crest := ""

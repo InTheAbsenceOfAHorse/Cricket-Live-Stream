@@ -236,14 +236,14 @@ problem + what to do + pause) or print and `console.Pause()`.
   (`noSave`) so today's labels are never overwritten. The panel asks GET `/report/matchfile`
   first and offers the file before writing; the answer's `ball_by_ball` says what was used.
 - **Match graphics come from PlayCricket's scorecard, never the live feed** (`internal/matchgraphics`,
-  `internal/server/matchgraphics.go`, the After the match tab). `ReadMatch` decides which side is
+  `internal/server/matchgraphics.go`, the Social Media tab). `ReadMatch` decides which side is
   ours from `home_club_id` and refuses a match the club didn't play; every player card is about one
   of ours. A template is a background (a Canva PNG) in `graphics-templates/<kind>/` plus boxes in
   its own pixels, saved from the panel (`boxesFrom` keeps only known boxes and pictures); words
   shrink until they fit their box, so a long name never runs off. Images reach the panel through
   `apiFetch` as `data:` URLs: its CSP has no `blob:`. A junior match makes the result and fixture
   only. PlayCricket has no ball by ball, so no hat-trick card.
-- **Posting to Instagram and X** (`social.go`, `socialx.go`, `socialig.go`, the After the match
+- **Posting to Instagram and X** (`social.go`, `socialx.go`, `socialig.go`, the Social Media
   tab's card; routes `/socials/accounts`, `/socials/graphics`, `/socials/post` — not `/social/`,
   whose prefixes the older routes own). Nothing posts without a press on the panel's summary of
   exactly what goes; `social_posts.json` (git-ignored) makes a second post of one match's graphics
@@ -278,6 +278,13 @@ problem + what to do + pause) or print and `console.Pause()`.
   first-word guess. Live wicket graphics wait (`pendingWicket`, `wicketWait` 45s) for the
   last-wicket fields to change and name the batter (`aboutBatter`), for the mode of dismissal; a
   run out goes to the fielder (`wicket_fielder`).
+- **Every result picture is the club's template** (`resultgfx.go`): the match page's result
+  graphic (`pageCard`) and the YouTube thumbnail (`buildThumbnail`, kind `youtube_thumbnail`,
+  1280×720) render `resultFields(GenerateSocialGraphicFacts())` on the club's templates, never
+  `resultcard` (its photo-backdrop card and thumbnail are no longer drawn). The match page uses
+  the report the club wrote (`saveReport`/`savedReport`, `match-files/report-<id>.txt`, kept by
+  POST `/report/generate`) and writes one only when there's none. The panel's tab is "Social
+  Media" (`data-tab="after"`, kept for saved tab orders), in before/during/after/set-up order.
 - **The graphics delay holds whole frames, in order** (`applyLiveFrame`, `_heldFrames`).
   Everything that follows from a `/live` frame is drawn in `applyLiveFrame`; `poll()` only
   fetches and queues. Draw nothing from a frame in `poll()` itself, or it shows early with
