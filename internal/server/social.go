@@ -189,10 +189,11 @@ func socialPostsFile() string { return filepath.Join(appDir, "social_posts.json"
 var socialPostsMu, socialPostMu sync.Mutex
 
 type socialPost struct {
-	Platform string `json:"platform"`
-	Folder   string `json:"folder"`
-	URL      string `json:"url"`
-	At       string `json:"at"`
+	Platform string   `json:"platform"`
+	Folder   string   `json:"folder"`
+	Files    []string `json:"files,omitempty"`
+	URL      string   `json:"url"`
+	At       string   `json:"at"`
 }
 
 func socialPosts() []socialPost {
@@ -203,12 +204,24 @@ func socialPosts() []socialPost {
 	return out
 }
 
-// socialPostedBefore is the earlier post of this match's graphics to platform, if any.
-func socialPostedBefore(platform, folder string) *socialPost {
+// socialPostedBefore is an earlier post of any of these graphics to platform, if any:
+// another wicket from the same match is a new post, the same graphic again isn't.
+func socialPostedBefore(platform, folder string, files []string) *socialPost {
 	socialPostsMu.Lock()
 	defer socialPostsMu.Unlock()
+	want := map[string]bool{}
+	for _, f := range files {
+		want[f] = true
+	}
 	for _, p := range socialPosts() {
-		if p.Platform == platform && p.Folder == folder {
+		if p.Platform != platform || p.Folder != folder {
+			continue
+		}
+		hit := len(files) == 0 && len(p.Files) == 0
+		for _, f := range p.Files {
+			hit = hit || want[f]
+		}
+		if hit {
 			p := p
 			return &p
 		}
@@ -311,6 +324,23 @@ func PostSocial(d M) (M, error) {
 			files = append(files, s)
 		}
 	}
+	return postSocialChecked(platform, text, folder, files, d["again"] == true)
+}
+
+// postSocial posts made graphics with text, unless those same pictures have been posted
+// to that platform already (a live graphic is made once and posted once).
+func postSocial(platform, text, folder string, files []string) (M, error) {
+	socialPostMu.Lock()
+	defer socialPostMu.Unlock()
+	out, err := postSocialChecked(platform, text, folder, files, false)
+	if err == nil && out["ok"] != true {
+		return out, fmt.Errorf("already posted (%s)", gs(out, "posted_before", ""))
+	}
+	return out, err
+}
+
+func postSocialChecked(platform, text, folder string, files []string, again bool) (M, error) {
+	text = strings.TrimSpace(text)
 	if !utf8.ValidString(text) {
 		return nil, fmt.Errorf("the text isn't valid")
 	}
@@ -338,7 +368,7 @@ func PostSocial(d M) (M, error) {
 	default:
 		return nil, fmt.Errorf("post to x or instagram")
 	}
-	if prev := socialPostedBefore(platform, folder); prev != nil && d["again"] != true {
+	if prev := socialPostedBefore(platform, folder, files); prev != nil && !again {
 		return M{"ok": false, "posted_before": prev.URL, "at": prev.At}, nil
 	}
 	var images [][]byte
@@ -358,6 +388,6 @@ func PostSocial(d M) (M, error) {
 	if err != nil {
 		return nil, err
 	}
-	noteSocialPost(socialPost{platform, folder, url, time.Now().Format("2006-01-02 15:04")})
+	noteSocialPost(socialPost{platform, folder, files, url, time.Now().Format("2006-01-02 15:04")})
 	return M{"ok": true, "url": url}, nil
 }

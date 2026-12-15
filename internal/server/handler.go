@@ -2125,6 +2125,7 @@ func (c *ctx) live(mutate bool) {
 				LogBallData(pcsState)       // our own ball-by-ball database
 				LogLiveFigures(pcsState)    // the scorer's totals, for the report/card
 				LogMoments(pcsState)        // wickets and milestones, for the video's chapters
+				MakeLiveGraphics(pcsState)  // wicket and innings graphics (livegraphics.go)
 				LogClubMilestones(pcsState) // "passes 1,000 runs for the club" (career.go)
 			}()
 			// Hand buffered events to the overlay and clear — under the lock, so an

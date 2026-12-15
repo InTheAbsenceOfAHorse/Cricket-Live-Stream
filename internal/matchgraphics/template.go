@@ -90,6 +90,21 @@ var Kinds = []Kind{
 		{"milestone", "Milestone", "Hundred"}, {"figure", "The figure", "112*"},
 		{"detail", "The detail", "98 balls · 12 fours · 4 sixes"},
 	}, batFields, commonFields)},
+	{"wicket_taken", "Wicket: we take one (live)", "live", true, fields(playerName, []Field{
+		{"figures", "Figures (O-M-R-W)", "6-1-24-2"}, {"overs", "Overs", "6"}, {"maidens", "Maidens", "1"},
+		{"runs", "Runs", "24"}, {"wickets", "Wickets", "2"},
+		{"opp_score", "Their score", "87/4"}, {"opp_overs", "Their overs", "23.4 overs"},
+		{"batter_out", "Batter out", "A Smith 34"},
+	}, commonFields)},
+	{"wicket_lost", "Wicket: we lose one (live)", "live", true, fields(playerName, []Field{
+		{"runs", "Runs", "34"}, {"balls", "Balls", "41"}, {"score_line", "Runs (balls)", "34 (41)"},
+		{"our_score", "Our score", "87/4"}, {"our_overs", "Our overs", "23.4 overs"},
+	}, commonFields)},
+	{"innings_break", "Change of innings (live)", "live", false, fields([]Field{
+		{"team", "Team batting first", "Home CC"}, {"score", "Their score", "212/8"},
+		{"overs", "Overs", "45.0 overs"}, {"target", "Target", "213"},
+		{"chasing", "Team chasing", "Rival CC"}, {"needs", "What's needed", "Rival CC need 213 to win"},
+	}, commonFields)},
 	{"fixture", "Fixture (pre-match)", "before", false, fields(commonFields, []Field{
 		{"overs_limit", "Overs", "50"}, {"toss", "Toss", ""},
 	})},
@@ -118,6 +133,7 @@ func KindByKey(key string) *Kind {
 var Pictures = []Field{
 	{"photo", "Player's photo", ""}, {"sponsor", "Player's sponsor", ""},
 	{"our_badge", "Our badge", ""}, {"opp_badge", "Their badge", ""},
+	{"club_sponsor", "Our main sponsor (the youth sponsor in junior games), only when we batted first", ""},
 }
 
 // Box is one thing placed on the background: words, or a picture. Positions and sizes
@@ -371,6 +387,28 @@ func DefaultTemplate(kind string) Template {
 		t.Boxes = player("In the field", "{count}", "{what}", "{dismissed}")
 	case "milestone":
 		t.Boxes = player("{milestone}", "{figure}", "{milestone}", "{detail}")
+	case "wicket_taken":
+		t.Boxes = append(player("Wicket", "{figures}", "{opp_team} {opp_score}", "{opp_overs}"),
+			text("O-M-R-W", 84, 600, 400, 44, 36, "Barlow Condensed SemiBold", soft, "left", true))
+	case "wicket_lost":
+		t.Boxes = append(head,
+			Box{Type: "image", Image: "photo", X: 640, Y: 230, W: 360, H: 360, Fit: "cover", Round: true},
+			text("Wicket", 80, 250, 540, 60, 48, "Barlow Condensed Bold", gold, "left", true),
+			text("{first_name}", 80, 320, 560, 110, 100, "Barlow Condensed Bold", soft, "left", true),
+			text("{last_name}", 80, 420, 560, 170, 170, "Barlow Condensed Black", white, "left", true),
+			text("{runs}", 80, 640, 920, 300, 300, "Barlow Condensed Black", gold, "left", false),
+			text("{balls} balls", 84, 950, 900, 60, 48, "Barlow Condensed Bold", white, "left", true),
+			text("{our_team} {our_score} · {our_overs}", 84, 1030, 920, 60, 48, "Barlow Condensed SemiBold", soft, "left", false),
+		)
+	case "innings_break":
+		t.Boxes = append(head,
+			text("Innings break", 80, 230, 920, 80, 72, "Barlow Condensed Bold", gold, "left", true),
+			text("{team}", 80, 340, 920, 120, 100, "Barlow Condensed Black", white, "left", true),
+			text("{score}", 70, 470, 920, 300, 280, "Barlow Condensed Black", white, "left", false),
+			text("{overs}", 84, 780, 900, 60, 48, "Barlow Condensed SemiBold", soft, "left", false),
+			text("{needs}", 84, 880, 900, 70, 56, "Barlow Condensed Bold", gold, "left", true),
+			Box{Type: "image", Image: "club_sponsor", X: 640, Y: 990, W: 360, H: 220, Fit: "contain"},
+		)
 	case "fixture":
 		t.Boxes = append(head[:2],
 			Box{Type: "image", Image: "our_badge", X: 120, Y: 300, W: 340, H: 340, Fit: "contain"},

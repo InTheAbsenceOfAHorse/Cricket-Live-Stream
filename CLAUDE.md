@@ -258,6 +258,17 @@ problem + what to do + pause) or print and `console.Pause()`.
   the panel. Every Instagram error goes through `igClean` (the token is in the form). Tests stub
   `xAPI`, `igAPI` and `startPostTunnel`; never point a test at the real APIs (it posts publicly).
   Not yet run against the real Instagram or X.
+- **Live graphics** (`livegraphics.go`, `MakeLiveGraphics` on every /live poll after the loggers;
+  the matchgraphics kinds with `when: "live"`): a wicket we take (bowler's figures from the
+  frame; on the over's last ball the feed has already rotated the bowler, so the last one's are
+  finished from the score, as in `LogLiveFigures`), a wicket we lose (the batter who left the
+  pair, as last seen), the change of innings (all out, the last ball of the overs, or innings 2
+  appearing). Ours is `liveOurs` (the club name's first word as a WHOLE word): the original's
+  `isOurTeam` finds "old" in "Garboldisham". The file is the record (made once, even across a
+  restart), and `social_posts.json` now records the files, so each graphic posts once while
+  another from the same match is a new post. Made and posted one at a time on
+  `liveGfxQueue`. Auto-posting is `live_graphics_post_instagram`/`_x`, off by default. Junior
+  mode: the innings card only.
 - **The graphics delay holds whole frames, in order** (`applyLiveFrame`, `_heldFrames`).
   Everything that follows from a `/live` frame is drawn in `applyLiveFrame`; `poll()` only
   fetches and queues. Draw nothing from a frame in `poll()` itself, or it shows early with

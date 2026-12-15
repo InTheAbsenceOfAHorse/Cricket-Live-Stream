@@ -53,6 +53,7 @@ func Start() {
 	StartPCSBridgeSync()
 	StartSideCam()
 	StartTalkWatch()
+	startLiveGraphics()
 	startInstagramRefresh() // keeps the club's Instagram token from running out
 	TalkResume()            // only after a crash: a clean stop leaves nothing to pick up
 	if CloudflareTunnel {
