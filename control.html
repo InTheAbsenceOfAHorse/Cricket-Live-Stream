@@ -41,6 +41,19 @@
   .half-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   /* The Pictures tab: the club's badges, player photos, sponsor logos and match photos. */
   .pic-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin:10px 0}
+  /* Posting to Instagram and X. */
+  .sp-pics { display:flex; flex-wrap:wrap; gap:8px; }
+  .sp-pic { position:relative; width:110px; cursor:pointer; border:2px solid transparent; border-radius:6px; overflow:hidden; background:var(--surface-2); }
+  .sp-pic img { display:block; width:100%; height:auto; }
+  .sp-pic.on { border-color:var(--accent); }
+  .sp-pic .sp-n { position:absolute; top:4px; left:4px; min-width:20px; height:20px; border-radius:10px; background:rgba(0,0,0,0.7); color:#fff; font-size:12px; text-align:center; line-height:20px; display:none; }
+  .sp-pic.on .sp-n { display:block; }
+  .sp-pic .sp-t { font-size:10px; color:var(--muted); padding:2px 4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .sp-two { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width:700px) { .sp-two { grid-template-columns:1fr; } }
+  .sp-two textarea { width:100%; min-height:120px; background:var(--surface-2); border:1px solid rgba(255,255,255,0.1); border-radius:6px; color:var(--text); padding:10px; font-size:13px; line-height:1.5; resize:vertical; box-sizing:border-box; }
+  .sp-two input { width:100%; box-sizing:border-box; }
+  .sp-confirm { margin-top:10px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--surface-2); }
   /* Match graphics from PlayCricket: what was made, the templates, and the layout editor. */
   @font-face{font-family:'MG Barlow Condensed';src:url('/fonts/BarlowCondensed-Medium.ttf');font-weight:500}
   @font-face{font-family:'MG Barlow Condensed';src:url('/fonts/BarlowCondensed-SemiBold.ttf');font-weight:600}
@@ -1399,6 +1412,74 @@
       </div>
     </div>
   </div>
+  <div class="card full" id="sp-card">
+    <h2>&#128228; Post to Instagram and X</h2>
+    <p class="section-note">Posts the match graphics with the match report (Instagram) or the social post (X) to the club's own accounts. Nothing goes until you've checked it and pressed Post.</p>
+    <div id="sp-accounts" class="hint" style="margin:0 0 8px;"></div>
+    <div class="field">
+      <label>Graphics</label>
+      <div class="split-grid">
+        <select id="sp-folder" onchange="spShowFolder()" style="flex:1;background:var(--surface-2);border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:var(--text);padding:8px;font-size:13px;box-sizing:border-box;"></select>
+        <button class="btn btn-test" onclick="spLoad()" style="white-space:nowrap;">&#8635; Refresh</button>
+      </div>
+      <p class="hint">Tick the pictures to post, in the order they should appear. X takes up to 4, Instagram up to 10.</p>
+      <div id="sp-pics" class="sp-pics"></div>
+    </div>
+    <div class="sp-two">
+      <div class="field">
+        <label>Instagram caption <span id="sp-ig-count" style="color:var(--muted);font-weight:400;"></span></label>
+        <textarea id="sp-ig-text" oninput="spCount()" placeholder="The match report goes here"></textarea>
+        <div class="btn-row" style="margin-top:6px;">
+          <button class="btn btn-test" onclick="spUseText('ig')" style="flex:1;">Use the text above</button>
+          <button class="btn btn-test" id="sp-ig-go" onclick="spAsk('instagram')" style="flex:1;">Post to Instagram&hellip;</button>
+        </div>
+      </div>
+      <div class="field">
+        <label>X post <span id="sp-x-count" style="color:var(--muted);font-weight:400;"></span></label>
+        <textarea id="sp-x-text" oninput="spCount()" placeholder="The social post goes here (280 characters)"></textarea>
+        <div class="btn-row" style="margin-top:6px;">
+          <button class="btn btn-test" onclick="spUseText('x')" style="flex:1;">Use the text above</button>
+          <button class="btn btn-test" id="sp-x-go" onclick="spAsk('x')" style="flex:1;">Post to X&hellip;</button>
+        </div>
+      </div>
+    </div>
+    <div id="sp-confirm" class="sp-confirm" style="display:none;">
+      <div id="sp-confirm-text" style="font-size:13px;margin-bottom:8px;"></div>
+      <div class="pic-row">
+        <button type="button" class="btn btn-test" id="sp-yes" style="width:auto;flex:0 0 auto;margin:0;padding:0 18px;height:34px;" onclick="spPost()">Post</button>
+        <button type="button" class="btn btn-test" style="width:auto;flex:0 0 auto;margin:0;padding:0 18px;height:34px;" onclick="spCancel()">Cancel</button>
+      </div>
+    </div>
+    <div id="sp-status" class="hint" style="margin-top:8px;"></div>
+
+    <details style="margin-top:14px;">
+      <summary style="cursor:pointer;font-size:13px;">Connect the club's accounts</summary>
+      <div class="sp-two" style="margin-top:10px;">
+        <div>
+          <b style="font-size:13px;">Instagram</b>
+          <p class="hint">The club's account must be a <b>professional</b> one (business or creator: free, in Instagram's settings). At developers.facebook.com make an app, add the Instagram product (&ldquo;API setup with Instagram login&rdquo;), add the club's account and press <b>Generate token</b>. Paste that token here: the app renews it every week so it never runs out. Instagram fetches the pictures from the internet, so this laptop also needs Cloudflare's free <b>cloudflared</b> program (it's opened for the minute a post takes, showing only that post's pictures).</p>
+          <input type="password" id="sp-instagram_token" placeholder="Instagram token" autocomplete="off">
+          <div class="btn-row" style="margin-top:6px;">
+            <button class="btn btn-test" onclick="spSaveKeys('instagram')" style="flex:1;">Save and check</button>
+            <button class="btn btn-test" onclick="spForget('instagram')" style="flex:0 0 auto;width:auto;padding:0 14px;">Disconnect</button>
+          </div>
+        </div>
+        <div>
+          <b style="font-size:13px;">X</b>
+          <p class="hint">At developer.x.com, signed in as the club, make an app, set its permissions to <b>Read and write</b>, then generate its <b>API key and secret</b> and the <b>access token and secret</b>. X charges per post from credit you buy there (about a penny a post with pictures); the app never puts a link in a post, which costs more.</p>
+          <input type="password" id="sp-x_api_key" placeholder="API key" autocomplete="off">
+          <input type="password" id="sp-x_api_secret" placeholder="API key secret" autocomplete="off" style="margin-top:6px;">
+          <input type="password" id="sp-x_access_token" placeholder="Access token" autocomplete="off" style="margin-top:6px;">
+          <input type="password" id="sp-x_access_secret" placeholder="Access token secret" autocomplete="off" style="margin-top:6px;">
+          <div class="btn-row" style="margin-top:6px;">
+            <button class="btn btn-test" onclick="spSaveKeys('x')" style="flex:1;">Save and check</button>
+            <button class="btn btn-test" onclick="spForget('x')" style="flex:0 0 auto;width:auto;padding:0 14px;">Disconnect</button>
+          </div>
+        </div>
+      </div>
+      <p class="hint">The keys are kept in config.ini on this laptop and never shown again.</p>
+    </details>
+  </div>
   <div class="card">
       <h2>Match page</h2>
       <p class="section-note">
@@ -2035,6 +2116,7 @@ async function makeGraphics(when) {
     tile.appendChild(a);
     res.appendChild(tile);
   }
+  spLoad();
 }
 
 // ── The layout editor: the background with each box on it, dragged into place ──
@@ -2486,8 +2568,8 @@ function showTab(name) {
     else loadAllPictures();
   }
   if (name === 'after') {
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { loadGraphicsTemplates(); }, {once: true});
-    else loadGraphicsTemplates();
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { loadGraphicsTemplates(); spLoad(); }, {once: true});
+    else { loadGraphicsTemplates(); spLoad(); }
   }
 }
 (function () {
@@ -4444,6 +4526,147 @@ function reportAskWithout() {
   document.getElementById('report-ask').style.display = 'none';
   if (type) generateReport(type, true);
 }
+// ── Posting to Instagram and X (social.go). Nothing is sent until Post is pressed on a
+// summary of exactly what goes, and a match already posted asks again.
+var SP = {folders: [], picks: [], accounts: {}, pending: null};
+function spMsg(text, bad) {
+  var el = document.getElementById('sp-status');
+  el.textContent = text || ''; el.style.color = bad ? 'var(--bad)' : 'var(--muted)';
+}
+function spAccountsLine() {
+  var a = SP.accounts || {}, bits = [];
+  var ig = a.instagram || {}, x = a.x || {};
+  bits.push('Instagram: ' + (ig.connected ? '@' + (ig.username || '?') + (ig.expires ? ' (token good to ' + ig.expires + ', renewed weekly)' : '') : 'not connected'));
+  bits.push('X: ' + (x.connected ? '@' + (x.username || '?') : 'not connected'));
+  if (ig.connected && !a.tunnel) bits.push('⚠ cloudflared isn\'t installed: Instagram can\'t fetch the pictures without it');
+  document.getElementById('sp-accounts').textContent = bits.join(' · ');
+}
+async function spLoad() {
+  try { SP.accounts = await (await apiFetch('/socials/accounts')).json(); } catch (e) { SP.accounts = {}; }
+  spAccountsLine();
+  var d = {}; try { d = await (await apiFetch('/socials/graphics')).json(); } catch (e) {}
+  SP.folders = d.folders || [];
+  var sel = document.getElementById('sp-folder'), keep = sel.value;
+  sel.textContent = '';
+  if (!SP.folders.length) {
+    var o = document.createElement('option'); o.value = ''; o.textContent = 'No match graphics yet: make them above'; sel.appendChild(o);
+  }
+  SP.folders.forEach(function (f) {
+    var o = document.createElement('option'); o.value = f.folder; o.textContent = f.folder + ' (' + f.files.length + ')'; sel.appendChild(o);
+  });
+  if (keep && SP.folders.some(function (f) { return f.folder === keep; })) sel.value = keep;
+  spShowFolder();
+  spCount();
+}
+async function spShowFolder() {
+  var folder = document.getElementById('sp-folder').value, box = document.getElementById('sp-pics');
+  box.textContent = ''; SP.picks = [];
+  var f = SP.folders.filter(function (x) { return x.folder === folder; })[0];
+  if (!f) return;
+  for (var i = 0; i < f.files.length; i++) {
+    var name = f.files[i];
+    var tile = document.createElement('div'); tile.className = 'sp-pic'; tile.dataset.file = name;
+    var n = document.createElement('span'); n.className = 'sp-n'; tile.appendChild(n);
+    var img = document.createElement('img'); img.alt = name; tile.appendChild(img);
+    var t = document.createElement('div'); t.className = 'sp-t'; t.textContent = name; tile.appendChild(t);
+    tile.onclick = (function (nm) { return function () { spToggle(nm); }; })(name);
+    box.appendChild(tile);
+    mgBlobURL('/graphics/file?folder=' + encodeURIComponent(folder) + '&file=' + encodeURIComponent(name)).then((function (im) {
+      return function (url) { if (url) im.src = url; };
+    })(img));
+  }
+}
+function spToggle(name) {
+  var i = SP.picks.indexOf(name);
+  if (i >= 0) SP.picks.splice(i, 1); else SP.picks.push(name);
+  document.querySelectorAll('#sp-pics .sp-pic').forEach(function (el) {
+    var k = SP.picks.indexOf(el.dataset.file);
+    el.classList.toggle('on', k >= 0);
+    el.querySelector('.sp-n').textContent = k >= 0 ? String(k + 1) : '';
+  });
+  spCancel();
+}
+// How X counts a post: most characters 1, emoji and the like 2 (xWeight in social.go).
+function spXWeight(s) {
+  var n = 0;
+  for (var ch of s) {
+    var c = ch.codePointAt(0);
+    n += (c <= 0x10FF || (c >= 0x2000 && c <= 0x200D) || (c >= 0x2010 && c <= 0x201F) || (c >= 0x2032 && c <= 0x2037)) ? 1 : 2;
+  }
+  return n;
+}
+function spCount() {
+  var ig = document.getElementById('sp-ig-text').value, x = document.getElementById('sp-x-text').value;
+  var igN = Array.from(ig).length, xN = spXWeight(x);
+  var a = document.getElementById('sp-ig-count'), b = document.getElementById('sp-x-count');
+  a.textContent = '(' + igN + ' / 2200)'; a.style.color = igN > 2200 ? 'var(--bad)' : 'var(--muted)';
+  b.textContent = '(' + xN + ' / 280)'; b.style.color = xN > 280 ? 'var(--bad)' : 'var(--muted)';
+}
+function spUseText(which) {
+  var t = document.getElementById('report-output').value || '';
+  if (!t || /^Generating /.test(t)) { spMsg('Generate the ' + (which === 'ig' ? 'match report' : 'social post') + ' above first.', true); return; }
+  document.getElementById(which === 'ig' ? 'sp-ig-text' : 'sp-x-text').value = t.trim();
+  spCount();
+}
+function spAsk(platform, again, before) {
+  var folder = document.getElementById('sp-folder').value;
+  var text = document.getElementById(platform === 'x' ? 'sp-x-text' : 'sp-ig-text').value.trim();
+  var acc = (SP.accounts || {})[platform] || {};
+  var label = platform === 'x' ? 'X' : 'Instagram';
+  if (!acc.connected) { spMsg('Connect the club\'s ' + label + ' account first (below).', true); return; }
+  var pics = SP.picks.slice();
+  if (platform === 'x' && pics.length > 4) { spMsg('X takes up to 4 pictures: untick ' + (pics.length - 4) + '.', true); return; }
+  if (platform === 'instagram' && !pics.length) { spMsg('Tick at least one picture for Instagram.', true); return; }
+  if (platform === 'x' && spXWeight(text) > 280) { spMsg('The X post is too long: X takes 280 characters.', true); return; }
+  if (platform === 'instagram' && Array.from(text).length > 2200) { spMsg('The caption is too long: Instagram takes 2,200 characters.', true); return; }
+  if (!text && !pics.length) { spMsg('Nothing to post.', true); return; }
+  SP.pending = {platform: platform, folder: folder, files: pics, text: text, again: !!again};
+  var what = pics.length ? pics.length + ' picture' + (pics.length === 1 ? '' : 's') + ' (' + pics.join(', ') + ')' : 'no pictures';
+  var head = (before ? 'This match was already posted to ' + label + ' (' + before + '). Post it again? ' : '') +
+    'Post ' + what + (text ? ' and the text in the box' : ' with no text') + ' to @' + (acc.username || '?') + ' on ' + label + '? It\'s public at once.';
+  document.getElementById('sp-confirm-text').textContent = head;
+  document.getElementById('sp-confirm').style.display = '';
+  spMsg('');
+}
+function spCancel() { SP.pending = null; document.getElementById('sp-confirm').style.display = 'none'; }
+async function spPost() {
+  var p = SP.pending; if (!p) return;
+  var yes = document.getElementById('sp-yes'); yes.disabled = true;
+  document.getElementById('sp-confirm').style.display = 'none';
+  spMsg(p.platform === 'x' ? 'Posting to X…' : 'Posting to Instagram… (this takes up to a minute)');
+  var d = {};
+  try {
+    var r = await apiFetch('/socials/post', {method: 'POST', body: JSON.stringify(p)});
+    d = await r.json();
+  } catch (e) { d = {error: 'Could not reach the server'}; }
+  yes.disabled = false; SP.pending = null;
+  if (d.posted_before) { spAsk(p.platform, true, d.at); return; }
+  if (!d.ok) { spMsg(d.error || 'It didn\'t post.', true); return; }
+  var el = document.getElementById('sp-status');
+  el.textContent = 'Posted: '; el.style.color = 'var(--ok)';
+  var a = document.createElement('a'); a.href = d.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = d.url; el.appendChild(a);
+}
+async function spSaveKeys(platform) {
+  var keys = platform === 'x' ? ['x_api_key', 'x_api_secret', 'x_access_token', 'x_access_secret'] : ['instagram_token'];
+  var body = {};
+  keys.forEach(function (k) { var el = document.getElementById('sp-' + k); if (el.value.trim()) body[k] = el.value.trim(); });
+  if (!Object.keys(body).length) { spMsg('Paste the ' + (platform === 'x' ? 'keys' : 'token') + ' first.', true); return; }
+  spMsg('Checking with ' + (platform === 'x' ? 'X' : 'Instagram') + '…');
+  var d = {};
+  try { d = await (await apiFetch('/socials/accounts', {method: 'POST', body: JSON.stringify(body)})).json(); } catch (e) { d = {error: 'Could not reach the server'}; }
+  keys.forEach(function (k) { document.getElementById('sp-' + k).value = ''; });
+  if (d.accounts) { SP.accounts = d.accounts; spAccountsLine(); }
+  if (!d.ok) { spMsg(d.error || 'Not saved.', true); return; }
+  var acc = (d.accounts || {})[platform] || {};
+  spMsg(acc.connected ? 'Connected to @' + acc.username + '.' : 'Saved: ' + (platform === 'x' ? 'all four keys are needed.' : 'not checked yet.'));
+}
+async function spForget(platform) {
+  var d = {};
+  try { d = await (await apiFetch('/socials/accounts', {method: 'POST', body: JSON.stringify({clear: platform})})).json(); } catch (e) {}
+  if (d.accounts) { SP.accounts = d.accounts; spAccountsLine(); }
+  spMsg(d.ok ? 'Disconnected: the keys are gone from this laptop.' : (d.error || 'Could not.'), !d.ok);
+}
+
 async function generateReport(type, asked) {
   const out = document.getElementById('report-output');
   const st  = document.getElementById('report-status');

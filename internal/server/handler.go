@@ -787,6 +787,13 @@ func (c *ctx) doGET() {
 		c.w.WriteHeader(200)
 		io.WriteString(c.w, csvText)
 
+	case path == "/socials/accounts":
+		// Which of the club's accounts are connected (social.go): never a key.
+		c.json(SocialStatus())
+
+	case path == "/socials/graphics":
+		c.json(M{"folders": SocialGraphics()})
+
 	case path == "/social/photos":
 		tk := c.q("team")
 		c.json(M{"photos": listSocialPhotos(tk), "team": tk})

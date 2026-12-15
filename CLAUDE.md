@@ -243,6 +243,21 @@ problem + what to do + pause) or print and `console.Pause()`.
   shrink until they fit their box, so a long name never runs off. Images reach the panel through
   `apiFetch` as `data:` URLs: its CSP has no `blob:`. A junior match makes the result and fixture
   only. PlayCricket has no ball by ball, so no hat-trick card.
+- **Posting to Instagram and X** (`social.go`, `socialx.go`, `socialig.go`, the After the match
+  tab's card; routes `/socials/accounts`, `/socials/graphics`, `/socials/post` — not `/social/`,
+  whose prefixes the older routes own). Nothing posts without a press on the panel's summary of
+  exactly what goes; `social_posts.json` (git-ignored) makes a second post of one match's graphics
+  need `again`. The keys are config.ini `[Social]` (`persistConfigValue`, line in place), never
+  the state, never the browser, and in clubpack's `configSecrets`. X: the club's own developer
+  app, OAuth 1.0a (`oauthHeader`, checked against X's documented example), multipart
+  `/2/media/upload` then `/2/tweets`; pay per use, and a link costs ~13x, so never add one.
+  Instagram: "Instagram API with Instagram Login" (graph.instagram.com), a 60-day token renewed
+  weekly (`igRefreshIfDue`); it only FETCHES pictures from a public `image_url`, JPEG only, so
+  `servePictures` serves just that post's JPEGs at a random path on loopback and
+  `startPostTunnel` opens a cloudflared quick tunnel to that server alone for the post — never
+  the panel. Every Instagram error goes through `igClean` (the token is in the form). Tests stub
+  `xAPI`, `igAPI` and `startPostTunnel`; never point a test at the real APIs (it posts publicly).
+  Not yet run against the real Instagram or X.
 - **The graphics delay holds whole frames, in order** (`applyLiveFrame`, `_heldFrames`).
   Everything that follows from a `/live` frame is drawn in `applyLiveFrame`; `poll()` only
   fetches and queues. Draw nothing from a frame in `poll()` itself, or it shows early with

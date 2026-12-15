@@ -373,6 +373,26 @@ func (c *ctx) doPOST() {
 	}
 
 	switch {
+	case path == "/socials/accounts":
+		out, err := SaveSocialSettings(jsonObject(body))
+		if err != nil {
+			c.json(M{"ok": false, "error": err.Error(), "accounts": out})
+			return
+		}
+		c.json(M{"ok": true, "accounts": out})
+
+	case path == "/socials/post":
+		// Posts to the club's public account, one at a time: a double click waits for the
+		// first, then finds it in social_posts.json and asks before posting again.
+		socialPostMu.Lock()
+		out, err := PostSocial(jsonObject(body))
+		socialPostMu.Unlock()
+		if err != nil {
+			c.json(M{"ok": false, "error": err.Error()})
+			return
+		}
+		c.json(out)
+
 	case path == "/graphics/save":
 		out, status := graphicsSave(jsonObject(body))
 		c.json(out, status)
