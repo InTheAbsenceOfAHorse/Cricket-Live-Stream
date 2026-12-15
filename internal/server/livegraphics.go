@@ -22,7 +22,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-	"unicode"
 
 	"cricketstream/internal/matchgraphics"
 )
@@ -37,7 +36,36 @@ type liveGfxPrevT struct {
 	pair               map[string]M // name -> batter as last seen
 	bowler             M
 	inningsDone        bool
+	lastW              wicketFields    // the feed's last-wicket fields as last seen
+	pending            []pendingWicket // wickets waiting for those fields to describe them
 }
+
+// wicketFields are the feed's description of the last wicket. They lag the wicket count
+// (CLAUDE.md, highlight cards), so a wicket's graphic waits for them to change.
+type wicketFields struct{ how, batter, fielder, typ string }
+
+func wicketFieldsOf(state M) wicketFields {
+	return wicketFields{trim(gs(state, "lastWicketHowOut", "")), trim(gs(state, "lastWicketBatter", "")),
+		trim(gs(state, "lastWicketFielder", "")), trim(gs(state, "lastWicketType", ""))}
+}
+
+// pendingWicket is a wicket seen in the count, its graphic not made yet.
+type pendingWicket struct {
+	at                       time.Time
+	snap                     wicketFields // the fields before the wicket
+	ours                     bool         // we lost it
+	innings, w, score, balls int
+	wkts                     int
+	out                      string // the batter, as the feed names them ("" if unseen)
+	outNum                   string
+	outRuns, outBalls        int
+	bowler                   string
+	figures                  M
+}
+
+// wicketWait is how long a wicket's graphic waits for the feed to say how it fell; then
+// it's made without.
+const wicketWait = 45 * time.Second
 
 var (
 	liveGfxMu   sync.Mutex
@@ -121,43 +149,60 @@ func MakeLiveGraphics(state M) {
 		due = append(due, inningsCard(st, common, p.batting, p.bowling, p.score, p.wkts, p.balls))
 	}
 
+	pending := p.pending
+	if !same || p.innings != innings {
+		pending = nil
+	}
 	if same && p.innings == innings && wkts > p.wkts && !junior {
-		ours := liveOurs(batting, st)
-		if ours {
-			// Each batter who left the pair, with their score as last seen.
-			w := p.wkts
-			for n, b := range p.pair {
-				if _, still := pair[n]; still || w >= wkts {
-					continue
-				}
-				w++
-				due = append(due, wicketLostCard(common, n, gs(b, "number", ""), gi(b, "runs", 0), gi(b, "balls", 0), innings, w, score, wkts, balls))
+		ours := isOurTeam(batting, st)
+		name, b := cleanName(gs(bowler, "name", "")), bowler
+		if prevName := cleanName(gs(p.bowler, "name", "")); prevName != "" && prevName != name && balls%6 == 0 && balls > p.balls {
+			// The over's last ball: the feed has already moved on to the next bowler.
+			// Finish the last one's figures from the score, as LogLiveFigures does.
+			name = prevName
+			b = M{"overs": ballsToOvers((oversToBalls(valOr(p.bowler, "overs", 0))/6 + 1) * 6),
+				"maidens": gi(p.bowler, "maidens", 0), "runs": gi(p.bowler, "runs", 0) + max(score-p.score, 0),
+				"wickets": gi(p.bowler, "wickets", 0) + (wkts - p.wkts), "number": gs(p.bowler, "number", "")}
+		}
+		// Each batter who left the pair is a wicket, with their score as last seen.
+		w := p.wkts
+		for _, n := range sortedKeys(p.pair) {
+			if _, still := pair[n]; still || w >= wkts {
+				continue
 			}
-		} else {
-			name, b := cleanName(gs(bowler, "name", "")), bowler
-			if prevName := cleanName(gs(p.bowler, "name", "")); prevName != "" && prevName != name && balls%6 == 0 && balls > p.balls {
-				// The over's last ball: the feed has already moved on to the next bowler.
-				// Finish the last one's figures from the score, as LogLiveFigures does.
-				name = prevName
-				b = M{"overs": ballsToOvers((oversToBalls(valOr(p.bowler, "overs", 0))/6 + 1) * 6),
-					"maidens": gi(p.bowler, "maidens", 0), "runs": gi(p.bowler, "runs", 0) + max(score-p.score, 0),
-					"wickets": gi(p.bowler, "wickets", 0) + (wkts - p.wkts), "number": gs(p.bowler, "number", "")}
+			w++
+			pb := p.pair[n]
+			pending = append(pending, pendingWicket{at: liveGfxNow(), snap: p.lastW, ours: ours, innings: innings, w: w,
+				score: score, wkts: wkts, balls: balls, out: n, outNum: gs(pb, "number", ""), outRuns: gi(pb, "runs", 0),
+				outBalls: gi(pb, "balls", 0), bowler: name, figures: b})
+		}
+		for ; w < wkts; w++ { // a wicket with nobody seen leaving
+			pending = append(pending, pendingWicket{at: liveGfxNow(), snap: p.lastW, ours: ours, innings: innings, w: w + 1,
+				score: score, wkts: wkts, balls: balls, bowler: name, figures: b})
+		}
+	}
+	// A wicket's graphic once the feed says how it fell (or it's waited long enough).
+	cur := wicketFieldsOf(state)
+	var still []pendingWicket
+	for _, pw := range pending {
+		said := cur != pw.snap && (cur.how != "" || cur.batter != "") && aboutBatter(cur.batter, pw.out)
+		switch {
+		case said:
+			if c, ok := wicketCard(common, pw, cur); ok {
+				due = append(due, c)
 			}
-			out := ""
-			for n, pb := range p.pair {
-				if _, still := pair[n]; !still {
-					out = strings.TrimSpace(fmt.Sprintf("%s %d", pyTitle(n), gi(pb, "runs", 0)))
-				}
+		case liveGfxNow().Sub(pw.at) >= wicketWait:
+			if c, ok := wicketCard(common, pw, wicketFields{}); ok {
+				due = append(due, c)
 			}
-			if name != "" {
-				due = append(due, wicketTakenCard(common, name, b, out, innings, wkts, score, balls))
-			}
+		default:
+			still = append(still, pw)
 		}
 	}
 
 	liveGfxPrev = liveGfxPrevT{set: true, mid: mid, innings: innings, wkts: wkts, score: score, balls: balls,
 		remaining: remaining, batting: batting, bowling: bowling, pair: pair, bowler: bowler,
-		inningsDone: done}
+		inningsDone: done, lastW: cur, pending: still}
 	if len(due) == 0 {
 		return
 	}
@@ -173,9 +218,9 @@ func MakeLiveGraphics(state M) {
 func liveCommon(st M, batting, bowling string) map[string]string {
 	our, opp := trim(gs(st, "home_team", "")), ""
 	switch {
-	case liveOurs(batting, st):
+	case isOurTeam(batting, st):
 		our, opp = orStr(batting, our), bowling
-	case liveOurs(bowling, st):
+	case isOurTeam(bowling, st):
 		our, opp = orStr(bowling, our), batting
 	default:
 		opp = orStr(trim(gs(st, "away_team", "")), bowling)
@@ -212,29 +257,128 @@ func livePlayer(name, num string) (id, full, first, last string) {
 	return id, full, first, last
 }
 
-func wicketTakenCard(common map[string]string, name string, b M, out string, innings, wkts, score, balls int) liveCard {
-	id, full, first, last := livePlayer(name, gs(b, "number", ""))
-	overs := trim(fmt.Sprint(valOr(b, "overs", "0")))
-	fig := fmt.Sprintf("%s-%d-%d-%d", overs, gi(b, "maidens", 0), gi(b, "runs", 0), gi(b, "wickets", 0))
-	opp := fmt.Sprintf("%d/%d", score, wkts)
-	data := withCommon(common, map[string]string{"name": full, "first_name": first, "last_name": last,
-		"figures": fig, "overs": overs, "maidens": fmt.Sprint(gi(b, "maidens", 0)), "runs": fmt.Sprint(gi(b, "runs", 0)),
-		"wickets": fmt.Sprint(gi(b, "wickets", 0)), "opp_score": opp, "opp_overs": ballsToOvers(balls) + " overs",
-		"batter_out": out})
-	return liveCard{card: matchgraphics.Card{Kind: "wicket_taken", File: fmt.Sprintf("i%d-w%02d-taken", innings, wkts),
-		Title: fmt.Sprintf("Wicket: %s %s", full, fig), Data: data, Player: full, Ours: true, PlayerID: id},
-		caption: fmt.Sprintf("WICKET! %s strikes. Figures %s. %s %s (%s ov)", full, fig, common["opp_team"], opp, ballsToOvers(balls))}
+// aboutBatter: the feed's last-wicket batter ("MARTY 12") is this one, or can't be told.
+func aboutBatter(fieldBatter, out string) bool {
+	if fieldBatter == "" || out == "" {
+		return true
+	}
+	w := strings.Fields(strings.ToUpper(out))
+	return strings.Contains(strings.ToUpper(fieldBatter), w[len(w)-1])
 }
 
-func wicketLostCard(common map[string]string, name, num string, runs, faced, innings, w, score, wkts, balls int) liveCard {
-	id, full, first, last := livePlayer(name, num)
-	ours := fmt.Sprintf("%d/%d", score, wkts)
+// howOutWords is how it fell as a scorecard writes it: "C JONES B HOGGARD" -> "c Jones b
+// Hoggard", "RUN OUT (GILCHRIST)" -> "run out (Gilchrist)".
+func howOutWords(f wicketFields) string {
+	how := f.how
+	if how == "" {
+		how = f.typ
+	}
+	var out []string
+	for _, t := range strings.Fields(how) {
+		switch strings.ToLower(t) {
+		case "c", "ct", "b", "lbw", "st", "run", "out", "hit", "wicket", "caught", "bowled", "stumped", "retired",
+			"hurt", "not", "obstructing", "the", "field", "handled", "ball", "timed", "&", "c&b", "and":
+			out = append(out, strings.ToLower(t))
+		default:
+			out = append(out, pyTitle(t))
+		}
+	}
+	return strings.Join(out, " ")
+}
+
+func isRunOut(f wicketFields) bool {
+	return fieldingHow(f.typ) == "ro" || strings.Contains(strings.ToUpper(f.how), "RUN OUT")
+}
+
+// runOutBy is the fielder who ran the batter out: the feed's fielder, else the name in
+// "RUN OUT (GILCHRIST)".
+func runOutBy(f wicketFields) string {
+	if f.fielder != "" {
+		return f.fielder
+	}
+	if i, j := strings.Index(f.how, "("), strings.LastIndex(f.how, ")"); i >= 0 && j > i {
+		return trim(f.how[i+1 : j])
+	}
+	return ""
+}
+
+// wicketCard is a wicket's graphic: the batter's when we lost it, the bowler's when we
+// took it, or the fielder's for a run out.
+func wicketCard(common map[string]string, pw pendingWicket, f wicketFields) (liveCard, bool) {
+	how := howOutWords(f)
+	if pw.ours {
+		if pw.out == "" {
+			return liveCard{}, false
+		}
+		return wicketLostCard(common, pw, how), true
+	}
+	out := ""
+	if pw.out != "" {
+		out = fmt.Sprintf("%s %d", pyTitle(pw.out), pw.outRuns)
+	}
+	if isRunOut(f) {
+		if by := runOutBy(f); by != "" {
+			return runOutCard(common, pw, by, out, how), true
+		}
+	}
+	if pw.bowler == "" {
+		return liveCard{}, false
+	}
+	return wicketTakenCard(common, pw, out, how), true
+}
+
+func wicketTakenCard(common map[string]string, pw pendingWicket, out, how string) liveCard {
+	b := pw.figures
+	id, full, first, last := livePlayer(pw.bowler, gs(b, "number", ""))
+	overs := trim(fmt.Sprint(valOr(b, "overs", "0")))
+	fig := fmt.Sprintf("%s-%d-%d-%d", overs, gi(b, "maidens", 0), gi(b, "runs", 0), gi(b, "wickets", 0))
+	opp := fmt.Sprintf("%d/%d", pw.score, pw.wkts)
 	data := withCommon(common, map[string]string{"name": full, "first_name": first, "last_name": last,
-		"runs": fmt.Sprint(runs), "balls": fmt.Sprint(faced), "score_line": fmt.Sprintf("%d (%d)", runs, faced),
-		"our_score": ours, "our_overs": ballsToOvers(balls) + " overs"})
-	return liveCard{card: matchgraphics.Card{Kind: "wicket_lost", File: fmt.Sprintf("i%d-w%02d-lost", innings, w),
-		Title: fmt.Sprintf("Wicket: %s %d", full, runs), Data: data, Player: full, Ours: true, PlayerID: id},
-		caption: fmt.Sprintf("Wicket. %s goes for %d (%d balls). %s %s (%s ov)", full, runs, faced, common["our_team"], ours, ballsToOvers(balls))}
+		"figures": fig, "overs": overs, "maidens": fmt.Sprint(gi(b, "maidens", 0)), "runs": fmt.Sprint(gi(b, "runs", 0)),
+		"wickets": fmt.Sprint(gi(b, "wickets", 0)), "opp_score": opp, "opp_overs": ballsToOvers(pw.balls) + " overs",
+		"batter_out": out, "how_out": how})
+	what := ""
+	if out != "" {
+		what = strings.TrimSpace(fmt.Sprintf(" %s %s.", out, how))
+	}
+	return liveCard{card: matchgraphics.Card{Kind: "wicket_taken", File: fmt.Sprintf("i%d-w%02d-taken", pw.innings, pw.w),
+		Title: fmt.Sprintf("Wicket: %s %s", full, fig), Data: data, Player: full, Ours: true, PlayerID: id},
+		caption: fmt.Sprintf("WICKET! %s strikes. %sFigures %s. %s %s (%s ov)", full, spaced(what), fig,
+			common["opp_team"], opp, ballsToOvers(pw.balls))}
+}
+
+func runOutCard(common map[string]string, pw pendingWicket, by, out, how string) liveCard {
+	id, full, first, last := livePlayer(by, "")
+	opp := fmt.Sprintf("%d/%d", pw.score, pw.wkts)
+	data := withCommon(common, map[string]string{"name": full, "first_name": first, "last_name": last,
+		"how_out": how, "batter_out": out, "opp_score": opp, "opp_overs": ballsToOvers(pw.balls) + " overs"})
+	who := "a batter"
+	if pw.out != "" {
+		who = fmt.Sprintf("%s for %d", pyTitle(pw.out), pw.outRuns)
+	}
+	return liveCard{card: matchgraphics.Card{Kind: "wicket_fielder", File: fmt.Sprintf("i%d-w%02d-runout", pw.innings, pw.w),
+		Title: fmt.Sprintf("Run out: %s", full), Data: data, Player: full, Ours: true, PlayerID: id},
+		caption: fmt.Sprintf("RUN OUT! %s runs out %s. %s %s (%s ov)", full, who, common["opp_team"], opp, ballsToOvers(pw.balls))}
+}
+
+func wicketLostCard(common map[string]string, pw pendingWicket, how string) liveCard {
+	id, full, first, last := livePlayer(pw.out, pw.outNum)
+	ours := fmt.Sprintf("%d/%d", pw.score, pw.wkts)
+	data := withCommon(common, map[string]string{"name": full, "first_name": first, "last_name": last,
+		"runs": fmt.Sprint(pw.outRuns), "balls": fmt.Sprint(pw.outBalls), "score_line": fmt.Sprintf("%d (%d)", pw.outRuns, pw.outBalls),
+		"our_score": ours, "our_overs": ballsToOvers(pw.balls) + " overs", "how_out": how})
+	return liveCard{card: matchgraphics.Card{Kind: "wicket_lost", File: fmt.Sprintf("i%d-w%02d-lost", pw.innings, pw.w),
+		Title: fmt.Sprintf("Wicket: %s %d", full, pw.outRuns), Data: data, Player: full, Ours: true, PlayerID: id},
+		caption: fmt.Sprintf("Wicket. %s %sgoes for %d (%d balls). %s %s (%s ov)", full, spaced(how), pw.outRuns, pw.outBalls,
+			common["our_team"], ours, ballsToOvers(pw.balls))}
+}
+
+// spaced is s and a space, or nothing.
+func spaced(s string) string {
+	if s = strings.TrimSpace(s); s == "" {
+		return ""
+	}
+	return s + " "
 }
 
 func inningsCard(st M, common map[string]string, batting, bowling string, score, wkts, balls int) liveCard {
@@ -248,7 +392,7 @@ func inningsCard(st M, common map[string]string, batting, bowling string, score,
 		"target": fmt.Sprint(score + 1), "chasing": chasing, "needs": needs})
 	return liveCard{card: matchgraphics.Card{Kind: "innings_break", File: "innings-1", Title: fmt.Sprintf("Innings break: %s %s", team, sc), Data: data},
 		caption: fmt.Sprintf("Innings break. %s %s (%s ov). %s.", team, sc, ballsToOvers(balls), needs),
-		sponsor: liveOurs(batting, st)}
+		sponsor: isOurTeam(batting, st)}
 }
 
 func liveGraphicsFolder(common map[string]string) string {
@@ -316,17 +460,4 @@ func makeLiveGraphic(st M, folder string, common map[string]string, c liveCard) 
 		}
 		say("  ✓  Posted to %s: %s", label, gs(out, "url", ""))
 	}
-}
-
-// liveOurs: the feed's team name is our club's — its first word as a whole word, so
-// "Old Buckenham CC 2nd XI" is ours and "Garboldisham CC" isn't. (isOurTeam, the
-// Python original's test, looks for it anywhere: "Garb-old-isham".)
-func liveOurs(team string, st M) bool {
-	frag := clubFragment(st)
-	for _, w := range strings.FieldsFunc(strings.ToLower(team), func(r rune) bool { return !unicode.IsLetter(r) && !unicode.IsDigit(r) }) {
-		if w == frag {
-			return true
-		}
-	}
-	return false
 }

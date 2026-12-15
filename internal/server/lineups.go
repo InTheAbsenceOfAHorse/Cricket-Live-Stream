@@ -85,6 +85,12 @@ func TodaysLineups() (out M) {
 	}
 	out = M{"ok": true, "home": side("home", gsOr(cfg, "home_team", gs(md, "home_club_name", ""))),
 		"away": side("away", gsOr(cfg, "away_team", gs(md, "away_club_name", "")))}
+	// Which XI is ours, by PlayCricket's club ID (ourside.go). Today's match is a home
+	// one, but a match id typed in by hand may not be.
+	out["ours"] = "home"
+	if club := trim(gs(cfg, "home_club_id", "")); club != "" && anyStr(md, "away_club_id", "") == club {
+		out["ours"] = "away"
+	}
 	lineupsOut, lineupsKey, lineupsAt = out, mid, time.Now()
 	return out
 }

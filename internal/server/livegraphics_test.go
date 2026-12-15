@@ -39,6 +39,12 @@ func lbowl(name, overs string, m, r, w int) M {
 
 const ob, garb = "Old Buckenham CC", "Garboldisham CC"
 
+// out is a frame with the feed's last-wicket fields saying how it fell.
+func out(f M, how, batter, fielder, typ string) M {
+	f["lastWicketHowOut"], f["lastWicketBatter"], f["lastWicketFielder"], f["lastWicketType"] = how, batter, fielder, typ
+	return f
+}
+
 func liveFolderFiles(t *testing.T) []string {
 	dir := filepath.Join(graphicsOutRoot(), "2026-08-01 Old Buckenham CC v Garboldisham CC live")
 	entries, _ := os.ReadDir(dir)
@@ -52,11 +58,13 @@ func liveFolderFiles(t *testing.T) []string {
 func TestWicketWeTake(t *testing.T) {
 	made := liveSandbox(t, nil)
 	MakeLiveGraphics(liveFrame(1, garb, ob, 40, 1, "10.2", lbat("SMITH", 20, 30), lbat("JONES", 5, 9), lbowl("MCKEGG", "4.2", 1, 18, 1)))
-	MakeLiveGraphics(liveFrame(1, garb, ob, 40, 2, "10.3", lbat("BROWN", 0, 0), lbat("JONES", 5, 9), lbowl("MCKEGG", "4.3", 1, 18, 2)))
+	MakeLiveGraphics(out(liveFrame(1, garb, ob, 40, 2, "10.3", lbat("BROWN", 0, 0), lbat("JONES", 5, 9), lbowl("MCKEGG", "4.3", 1, 18, 2)),
+		"C JONES B MCKEGG", "SMITH 20", "JONES", "Caught"))
 	if len(*made) != 1 {
 		t.Fatalf("made %d", len(*made))
 	}
 	c := (*made)[0]
+	mustEq(t, c.card.Data["how_out"], "c Jones b Mckegg")
 	d := c.card.Data
 	mustEq(t, c.card.Kind, "wicket_taken")
 	mustEq(t, d["figures"], "4.3-1-18-2")
@@ -68,7 +76,8 @@ func TestWicketWeTake(t *testing.T) {
 	// The same wicket seen again (a restart that missed nothing) makes nothing new.
 	liveGfxPrev = liveGfxPrevT{}
 	MakeLiveGraphics(liveFrame(1, garb, ob, 40, 1, "10.2", lbat("SMITH", 20, 30), lbat("JONES", 5, 9), lbowl("MCKEGG", "4.2", 1, 18, 1)))
-	MakeLiveGraphics(liveFrame(1, garb, ob, 40, 2, "10.3", lbat("BROWN", 0, 0), lbat("JONES", 5, 9), lbowl("MCKEGG", "4.3", 1, 18, 2)))
+	MakeLiveGraphics(out(liveFrame(1, garb, ob, 40, 2, "10.3", lbat("BROWN", 0, 0), lbat("JONES", 5, 9), lbowl("MCKEGG", "4.3", 1, 18, 2)),
+		"C JONES B MCKEGG", "SMITH 20", "JONES", "Caught"))
 	mustEq(t, len(*made), 1)
 }
 
@@ -77,17 +86,22 @@ func TestWicketWithTheOversLastBall(t *testing.T) {
 	made := liveSandbox(t, nil)
 	MakeLiveGraphics(liveFrame(1, garb, ob, 40, 1, "10.5", lbat("SMITH", 20, 30), lbat("JONES", 5, 9), lbowl("MCKEGG", "4.5", 0, 18, 1)))
 	MakeLiveGraphics(liveFrame(1, garb, ob, 44, 2, "11", lbat("BROWN", 0, 0), lbat("JONES", 9, 10), lbowl("ESTLEA", "3", 1, 10, 0)))
+	mustEq(t, len(*made), 0, "made before the feed said how")
+	MakeLiveGraphics(out(liveFrame(1, garb, ob, 44, 2, "11.1", lbat("BROWN", 0, 1), lbat("JONES", 9, 10), lbowl("ESTLEA", "3.1", 1, 10, 0)),
+		"LBW B MCKEGG", "SMITH 20", "", "LBW"))
 	if len(*made) != 1 {
 		t.Fatalf("made %d", len(*made))
 	}
 	mustEq(t, (*made)[0].card.Data["figures"], "5-0-22-2")
 	mustEq(t, (*made)[0].card.Data["last_name"], "Mckegg")
+	mustEq(t, (*made)[0].card.Data["how_out"], "lbw b Mckegg")
 }
 
 func TestWicketWeLose(t *testing.T) {
 	made := liveSandbox(t, nil)
 	MakeLiveGraphics(liveFrame(2, ob, garb, 120, 3, "25.1", lbat("MCKEGG", 64, 70), lbat("ESTLEA", 31, 28), lbowl("SMITH", "6.1", 0, 30, 1)))
-	MakeLiveGraphics(liveFrame(2, ob, garb, 120, 4, "25.2", lbat("NICHOLLS", 0, 0), lbat("ESTLEA", 31, 28), lbowl("SMITH", "6.2", 0, 30, 2)))
+	MakeLiveGraphics(out(liveFrame(2, ob, garb, 120, 4, "25.2", lbat("NICHOLLS", 0, 0), lbat("ESTLEA", 31, 28), lbowl("SMITH", "6.2", 0, 30, 2)),
+		"ST WHITE B SMITH", "MCKEGG 64", "WHITE", "Stumped"))
 	if len(*made) != 1 {
 		t.Fatalf("made %d", len(*made))
 	}
@@ -97,6 +111,7 @@ func TestWicketWeLose(t *testing.T) {
 	mustEq(t, d["score_line"], "64 (70)")
 	mustEq(t, d["our_score"], "120/4")
 	mustEq(t, d["our_overs"], "25.2 overs")
+	mustEq(t, d["how_out"], "st White b Smith")
 	mustEq(t, strings.Join(liveFolderFiles(t), ","), "i2-w04-lost.png")
 }
 
@@ -165,7 +180,8 @@ func TestLiveGraphicsPostedAutomatically(t *testing.T) {
 		"x_access_secret": "ts", "x_username": "OldBuckCC"})
 	wicket := func(n int) {
 		MakeLiveGraphics(liveFrame(1, garb, ob, 40, n-1, "10.2", lbat("SMITH", 20, 30), lbat("JONES", 5, 9), lbowl("MCKEGG", "4.2", 1, 18, n-1)))
-		MakeLiveGraphics(liveFrame(1, garb, ob, 40, n, "10.3", lbat("BROWN", 0, 0), lbat("JONES", 5, 9), lbowl("MCKEGG", "4.3", 1, 18, n)))
+		MakeLiveGraphics(out(liveFrame(1, garb, ob, 40, n, "10.3", lbat("BROWN", 0, 0), lbat("JONES", 5, 9), lbowl("MCKEGG", "4.3", 1, 18, n)),
+			"C JONES B MCKEGG", "SMITH 20", "JONES", "Caught"))
 	}
 	wicket(2)
 	if len(*made) != 1 || len(fx.tweets) != 0 {
@@ -176,7 +192,7 @@ func TestLiveGraphicsPostedAutomatically(t *testing.T) {
 	if len(fx.tweets) != 1 || len(fx.media) != 1 {
 		t.Fatalf("posts %d, pictures %d", len(fx.tweets), len(fx.media))
 	}
-	if txt := gs(fx.tweets[0], "text", ""); !strings.Contains(txt, "WICKET! Mckegg strikes. Figures 4.3-1-18-3") || !strings.Contains(txt, "Garboldisham CC 40/3") {
+	if txt := gs(fx.tweets[0], "text", ""); !strings.Contains(txt, "WICKET! Mckegg strikes. Smith 20 c Jones b Mckegg. Figures 4.3-1-18-3") || !strings.Contains(txt, "Garboldisham CC 40/3") {
 		t.Fatalf("text: %s", txt)
 	}
 	// The same wicket again (the file's gone, so it's made again): never posted twice.
@@ -184,4 +200,75 @@ func TestLiveGraphicsPostedAutomatically(t *testing.T) {
 	liveGfxPrev = liveGfxPrevT{}
 	wicket(3)
 	mustEq(t, len(fx.tweets), 1)
+}
+
+// A run out is the fielder's: their graphic, with how it happened.
+func TestRunOutIsTheFieldersGraphic(t *testing.T) {
+	made := liveSandbox(t, nil)
+	MakeLiveGraphics(out(liveFrame(1, garb, ob, 40, 1, "10.2", lbat("SMITH", 20, 30), lbat("JONES", 5, 9), lbowl("MCKEGG", "4.2", 1, 18, 1)),
+		"C ESTLEA B MCKEGG", "TAYLOR 3", "ESTLEA", "Caught"))
+	MakeLiveGraphics(out(liveFrame(1, garb, ob, 41, 2, "10.3", lbat("BROWN", 0, 0), lbat("JONES", 5, 9), lbowl("MCKEGG", "4.3", 1, 19, 1)),
+		"RUN OUT (NICHOLLS)", "SMITH 21", "NICHOLLS", "Run Out"))
+	if len(*made) != 1 {
+		t.Fatalf("made %d", len(*made))
+	}
+	c := (*made)[0]
+	mustEq(t, c.card.Kind, "wicket_fielder")
+	mustEq(t, c.card.Data["last_name"], "Nicholls")
+	mustEq(t, c.card.Data["how_out"], "run out (Nicholls)")
+	mustEq(t, c.card.Data["batter_out"], "Smith 20")
+	if !strings.Contains(c.caption, "RUN OUT! Nicholls runs out Smith for 20") {
+		t.Fatalf("caption: %s", c.caption)
+	}
+	mustEq(t, strings.Join(liveFolderFiles(t), ","), "i1-w02-runout.png")
+}
+
+// The feed never says how it fell: the graphic still comes, without it, after a wait.
+func TestWicketMadeWithoutHowOutAfterAWait(t *testing.T) {
+	made := liveSandbox(t, nil)
+	start := liveGfxNow()
+	MakeLiveGraphics(liveFrame(1, garb, ob, 40, 1, "10.2", lbat("SMITH", 20, 30), lbat("JONES", 5, 9), lbowl("MCKEGG", "4.2", 1, 18, 1)))
+	MakeLiveGraphics(liveFrame(1, garb, ob, 40, 2, "10.3", lbat("BROWN", 0, 0), lbat("JONES", 5, 9), lbowl("MCKEGG", "4.3", 1, 18, 2)))
+	liveGfxNow = func() time.Time { return start.Add(30 * time.Second) }
+	MakeLiveGraphics(liveFrame(1, garb, ob, 41, 2, "10.4", lbat("BROWN", 1, 1), lbat("JONES", 5, 9), lbowl("MCKEGG", "4.4", 1, 19, 2)))
+	mustEq(t, len(*made), 0)
+	liveGfxNow = func() time.Time { return start.Add(46 * time.Second) }
+	MakeLiveGraphics(liveFrame(1, garb, ob, 41, 2, "10.5", lbat("BROWN", 1, 2), lbat("JONES", 5, 9), lbowl("MCKEGG", "4.5", 1, 19, 2)))
+	if len(*made) != 1 || (*made)[0].card.Data["figures"] != "4.3-1-18-2" || (*made)[0].card.Data["how_out"] != "" {
+		t.Fatalf("%+v", *made)
+	}
+}
+
+// Whose innings it is comes from today's team sheets on PlayCricket, whatever the scorer
+// called the teams; without them, from the club names.
+func TestOurSideFromTodaysTeamSheets(t *testing.T) {
+	sandbox(t, "")
+	setState(t, M{"home_team": "Old Buckenham CC", "away_team": "Garboldisham CC", "pc_match_id": "7435038"})
+	saved, savedKey := lineupsOut, lineupsKey
+	t.Cleanup(func() { lineupsOut, lineupsKey = saved, savedKey; ourSideNames = nil })
+	lineupsMu.Lock()
+	lineupsKey = "7435038"
+	lineupsOut = M{"ok": true, "ours": "home",
+		"home": M{"players": []any{M{"name": "Ben McKegg", "id": "1"}, M{"name": "Craig Estlea", "id": "2"}, M{"name": "Tom Nicholls", "id": "3"}}},
+		"away": M{"players": []any{M{"name": "John Smith", "id": "9"}, M{"name": "Ali Jones", "id": "8"}}}}
+	lineupsMu.Unlock()
+
+	// By the names alone: shared words with our club or theirs, never "old" in "Garboldisham".
+	st := LoadState()
+	mustEq(t, isOurTeam("Garboldisham CC 1st XI", st), false)
+	mustEq(t, isOurTeam("Old Buckenham 2nd XI", st), true)
+	mustEq(t, isOurTeam("OBCC", st), false) // nothing to go on yet
+
+	// The scorer calls us "OBCC": our batters and their bowler say it's us.
+	LearnOurSide(M{"battingTeamName": "OBCC", "bowlingTeamName": "GCC",
+		"batter1": M{"name": "MCKEGG"}, "batter2": M{"name": "ESTLEA"}, "bowler": M{"name": "SMITH"}})
+	st = LoadState()
+	mustEq(t, isOurTeam("OBCC", st), true)
+	mustEq(t, isOurTeam("GCC", st), false)
+
+	// And the other way round, from a different spelling.
+	LearnOurSide(M{"battingTeamName": "Garbo", "bowlingTeamName": "Old Buck",
+		"batter1": M{"name": "J SMITH"}, "batter2": M{"name": "JONES"}, "bowler": M{"name": "NICHOLLS"}})
+	mustEq(t, isOurTeam("Garbo", LoadState()), false)
+	mustEq(t, isOurTeam("Old Buck", LoadState()), true)
 }

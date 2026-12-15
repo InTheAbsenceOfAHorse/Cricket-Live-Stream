@@ -269,6 +269,15 @@ problem + what to do + pause) or print and `console.Pause()`.
   another from the same match is a new post. Made and posted one at a time on
   `liveGfxQueue`. Auto-posting is `live_graphics_post_instagram`/`_x`, off by default. Junior
   mode: the innings card only.
+- **Which team is ours is the players' say** (`ourside.go`). `isOurTeam` (every caller) is
+  `teamIsOurs`: a team name `LearnOurSide` has settled from a /live frame's batters and bowler
+  against today's two XIs (`lineupsOut`, our side by `home_club_id`: `ours`), or the club's
+  player list (two signs needed: opposition surnames overlap); else the words a name shares with
+  `home_team` vs `away_team`; else the club name's first word as a WHOLE word. The frame carries
+  `ourBatting` and the overlay's `homeIsBatting` believes it (`_ourTeams`) before its own
+  first-word guess. Live wicket graphics wait (`pendingWicket`, `wicketWait` 45s) for the
+  last-wicket fields to change and name the batter (`aboutBatter`), for the mode of dismissal; a
+  run out goes to the fielder (`wicket_fielder`).
 - **The graphics delay holds whole frames, in order** (`applyLiveFrame`, `_heldFrames`).
   Everything that follows from a `/live` frame is drawn in `applyLiveFrame`; `poll()` only
   fetches and queues. Draw nothing from a frame in `poll()` itself, or it shows early with

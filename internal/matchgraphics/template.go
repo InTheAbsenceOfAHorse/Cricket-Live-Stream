@@ -94,11 +94,16 @@ var Kinds = []Kind{
 		{"figures", "Figures (O-M-R-W)", "6-1-24-2"}, {"overs", "Overs", "6"}, {"maidens", "Maidens", "1"},
 		{"runs", "Runs", "24"}, {"wickets", "Wickets", "2"},
 		{"opp_score", "Their score", "87/4"}, {"opp_overs", "Their overs", "23.4 overs"},
-		{"batter_out", "Batter out", "A Smith 34"},
+		{"batter_out", "Batter out", "A Smith 34"}, {"how_out", "How out", "c Brown b Jones"},
+	}, commonFields)},
+	{"wicket_fielder", "Wicket: our fielder's run out (live)", "live", true, fields(playerName, []Field{
+		{"how_out", "How out", "run out (Brown)"}, {"batter_out", "Batter out", "A Smith 34"},
+		{"opp_score", "Their score", "87/4"}, {"opp_overs", "Their overs", "23.4 overs"},
 	}, commonFields)},
 	{"wicket_lost", "Wicket: we lose one (live)", "live", true, fields(playerName, []Field{
 		{"runs", "Runs", "34"}, {"balls", "Balls", "41"}, {"score_line", "Runs (balls)", "34 (41)"},
 		{"our_score", "Our score", "87/4"}, {"our_overs", "Our overs", "23.4 overs"},
+		{"how_out", "How out", "c Brown b Jones"},
 	}, commonFields)},
 	{"innings_break", "Change of innings (live)", "live", false, fields([]Field{
 		{"team", "Team batting first", "Home CC"}, {"score", "Their score", "212/8"},
@@ -389,7 +394,11 @@ func DefaultTemplate(kind string) Template {
 		t.Boxes = player("{milestone}", "{figure}", "{milestone}", "{detail}")
 	case "wicket_taken":
 		t.Boxes = append(player("Wicket", "{figures}", "{opp_team} {opp_score}", "{opp_overs}"),
-			text("O-M-R-W", 84, 600, 400, 44, 36, "Barlow Condensed SemiBold", soft, "left", true))
+			text("O-M-R-W", 84, 600, 400, 44, 36, "Barlow Condensed SemiBold", soft, "left", true),
+			text("{batter_out} {how_out}", 84, 1080, 620, 50, 40, "Barlow Condensed SemiBold", gold, "left", false))
+	case "wicket_fielder":
+		t.Boxes = append(player("Wicket", "Run out", "{batter_out}", "{opp_team} {opp_score} · {opp_overs}"),
+			text("{how_out}", 84, 1080, 620, 50, 40, "Barlow Condensed SemiBold", gold, "left", false))
 	case "wicket_lost":
 		t.Boxes = append(head,
 			Box{Type: "image", Image: "photo", X: 640, Y: 230, W: 360, H: 360, Fit: "cover", Round: true},
@@ -397,8 +406,9 @@ func DefaultTemplate(kind string) Template {
 			text("{first_name}", 80, 320, 560, 110, 100, "Barlow Condensed Bold", soft, "left", true),
 			text("{last_name}", 80, 420, 560, 170, 170, "Barlow Condensed Black", white, "left", true),
 			text("{runs}", 80, 640, 920, 300, 300, "Barlow Condensed Black", gold, "left", false),
-			text("{balls} balls", 84, 950, 900, 60, 48, "Barlow Condensed Bold", white, "left", true),
-			text("{our_team} {our_score} · {our_overs}", 84, 1030, 920, 60, 48, "Barlow Condensed SemiBold", soft, "left", false),
+			text("{balls} balls", 84, 940, 900, 60, 48, "Barlow Condensed Bold", white, "left", true),
+			text("{how_out}", 84, 1010, 920, 60, 48, "Barlow Condensed SemiBold", gold, "left", false),
+			text("{our_team} {our_score} · {our_overs}", 84, 1080, 920, 60, 48, "Barlow Condensed SemiBold", soft, "left", false),
 		)
 	case "innings_break":
 		t.Boxes = append(head,

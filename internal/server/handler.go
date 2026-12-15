@@ -2112,6 +2112,10 @@ func (c *ctx) live(mutate bool) {
 		if !juniorMode(s) {
 			addShortNames(pcsState) // "NICHOLLS MA" / "NICHOLLS MI" when two play today
 		}
+		LearnOurSide(pcsState) // whose innings it is, from today's team sheets (ourside.go)
+		if team := trim(gs(pcsState, "battingTeamName", "")); team != "" {
+			pcsState["ourBatting"] = isOurTeam(team, s) // ourside.go: the overlay's colours and cards follow it
+		}
 		events := []M{}
 		if mutate {
 			notePlay(pcsState) // when a quality step up may restart the stream

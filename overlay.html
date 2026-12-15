@@ -2830,7 +2830,18 @@ function wormColour(c) {
   return lum < 95 ? shadeColour(c, 95) : c;
 }
 
+// The server's word on which of the feed's team names is ours (ourside.go: today's
+// PlayCricket team sheets), from each frame's ourBatting. Names it hasn't settled fall
+// back on the first word.
+var _ourTeams = {};
+function noteOurSide(st) {
+  if (!st || typeof st.ourBatting !== 'boolean') return;
+  if (st.battingTeamName) _ourTeams[String(st.battingTeamName).toLowerCase()] = st.ourBatting;
+  if (st.bowlingTeamName) _ourTeams[String(st.bowlingTeamName).toLowerCase()] = !st.ourBatting;
+}
 function homeIsBatting(battingTeam, homeTeamName) {
+  var known = battingTeam ? _ourTeams[String(battingTeam).toLowerCase()] : undefined;
+  if (typeof known === 'boolean') return known;
   // True if the home side is batting (compare first significant word, tolerant of abbreviations)
   var hb = true;
   if (battingTeam && homeTeamName) {
@@ -5858,6 +5869,7 @@ function applyLiveFrame(frame) {
   _catchingUp = frame.catchingUp;
   _juniorLabelled = !!(liveData.state && liveData.state.junior);
   _shortNames = (liveData.state && liveData.state.short_names) || {};
+  noteOurSide(liveData.state);
   try {
   if (liveData.source==='pcs') {
     if (liveData.state && !isPreMatchPCS(liveData.state)){
