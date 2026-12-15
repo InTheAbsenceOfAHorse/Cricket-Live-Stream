@@ -376,8 +376,10 @@ func Run(o Options) int {
 		console.Die("The stream server wouldn't start", err.Error())
 	}
 
+	// Once the server answers: log in, the season stats, the self-test, then the control
+	// panel (which is what takes the window past "Getting ready").
 	token := ""
-	if WaitForServer(20 * time.Second) {
+	whenUp := func() {
 		token = SessionToken(cfgPath)
 		PullSeasonStats(apiKey, token)
 		scoring := ""
@@ -398,11 +400,23 @@ func Run(o Options) int {
 				log("Stop it any time: control panel → Match day → Practice match", "")
 			}
 		}
+	}
+	if WaitForServer(20 * time.Second) {
+		whenUp()
 	} else {
-		log("Server didn't respond in time — season stats will load on the first player card", "warn")
-		if practice {
-			log("Start the practice from the control panel: Match day → Practice match", "")
-		}
+		// A slow first answer (OBS just opened, the club record loading, a busy laptop)
+		// used to be the end of it: the panel was never opened and the window sat on
+		// "Getting ready" for good, though the server was fine a minute later. Keep
+		// waiting, and carry on the moment it answers.
+		log("The server is slow to answer — still waiting for it...", "warn")
+		go func() {
+			if WaitForServer(10 * time.Minute) {
+				log("The server is answering now", "ok")
+				whenUp()
+				return
+			}
+			log("The server still isn't answering after 10 minutes — stop match day and start it again", "warn")
+		}()
 	}
 	if tel := startTelemetry(); tel != nil {
 		// Stopped with the launcher: it has no window, so a logger left behind would run
@@ -1035,6 +1049,11 @@ func ReportSponsorAirtime() string {
 
 // OfferMatchReport offers an AI match report from the still-running server.
 func OfferMatchReport(token string) {
+	if token == "" {
+		// The server answered late (or match day started before it could log in): log in
+		// now, while it's still running.
+		token = SessionToken(assets.Join("config.ini"))
+	}
 	fmt.Println()
 	airtime := ReportSponsorAirtime()
 	yes, ok := console.Confirm("Generate an AI match report for this game?", false)
