@@ -531,6 +531,12 @@ var GenerateMatchReport = func(reportType string) M {
 	return out
 }
 
+// reportNoSources keeps the facts' plumbing out of what's posted: the summary names where its
+// ball by ball came from ("NV Play's match file", "the live feed"), and a reader of the club's
+// website should never see that.
+const reportNoSources = "Never mention where these facts came from or that you were given them: " +
+	"no scorer's software, NV Play, match file, live feed, PlayCricket, scorecard or ball-by-ball data. "
+
 // writeMatchReport asks the AI for the report or social post from the facts in summary.
 func writeMatchReport(reportType, summary, home, key string) M {
 	var prompt string
@@ -539,7 +545,8 @@ func writeMatchReport(reportType, summary, home, key string) M {
 		prompt = fmt.Sprintf("You are running the social media for a village cricket club, %s. ", home) +
 			"Write a short, upbeat match-result post for Twitter/Instagram " +
 			"based on the facts below. Max 60 words. Use the club spirit — warm, proud, a little wit. " +
-			"You may use up to 3 tasteful hashtags and at most 1 emoji. Do NOT invent facts not present below.\n\n" +
+			"You may use up to 3 tasteful hashtags and at most 1 emoji. Do NOT invent facts not present below. " +
+			reportNoSources + "\n\n" +
 			summary + "\n\nPost:"
 		maxTok = 200
 	} else {
@@ -548,7 +555,7 @@ func writeMatchReport(reportType, summary, home, key string) M {
 			"based ONLY on the facts below. Cover the key passages of play, standout performers, and the result. " +
 			"Warm local-paper tone, not hyperbole. Do NOT invent statistics or names not present. " +
 			"The ball-by-ball lines say how each innings unfolded; credit runs to a batter only " +
-			"where a line names the batter.\n\n" +
+			"where a line names the batter. " + reportNoSources + "\n\n" +
 			summary + "\n\nMatch report:"
 		maxTok = 600
 	}

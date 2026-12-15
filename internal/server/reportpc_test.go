@@ -112,10 +112,22 @@ func TestReportFromAPlayCricketLink(t *testing.T) {
 		t.Fatalf("%v", d)
 	}
 	if !strings.Contains(asked, "match_id=7000001") || !strings.Contains(prompt, "Home CC's club website") ||
+		!strings.Contains(prompt, reportNoSources) ||
 		!strings.Contains(prompt, "Points: Home CC 25, Rival CC 5") {
 		t.Errorf("asked %q, prompt:\n%s", asked, prompt)
 	}
-	_, d = s.postJSON("/report/generate?type=social", M{"match": "not a match"})
+	// The social post is told the same.
+	_, d = s.postJSON("/report/generate?type=social", M{"match": "7000001"})
+	if d["ok"] != true || !strings.Contains(prompt, "Post:") || !strings.Contains(prompt, reportNoSources) {
+		t.Errorf("social post prompt:\n%s", prompt)
+	}
+}
+
+func TestReportFromABadLink(t *testing.T) {
+	s := newTestServer(t, "")
+	setState(t, M{"anthropic_api_key": "sk-test", "playcricket_api_key": "KEY", "home_club_id": "100"})
+	noModel(t)
+	_, d := s.postJSON("/report/generate?type=social", M{"match": "not a match"})
 	if d["ok"] != false || !strings.Contains(gs(d, "error", ""), "isn't a PlayCricket match") {
 		t.Errorf("%v", d)
 	}
