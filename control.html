@@ -128,7 +128,7 @@
   .pic .verdict.warn{color:#f0b429;cursor:pointer;text-decoration:underline dotted}
   .pic .tag{color:var(--accent);text-align:center;font-weight:600}
   .pic .acts{display:flex;gap:4px;justify-content:center;flex-wrap:wrap}
-  .pic .acts button,.pic-row button,.pic-quick button,.pic-squad button{font:inherit;font-size:11px;padding:3px 8px;border-radius:5px;cursor:pointer;
+  .pic .acts button,.pic-row button,.pic-quick button{font:inherit;font-size:11px;padding:3px 8px;border-radius:5px;cursor:pointer;
     background:var(--surface-3);color:var(--text);border:1px solid var(--line)}
   .pic .acts button.sure{border-color:#ff6b6b;color:#ff6b6b}
   .pic input,.pic-row input{width:100%;font:inherit;font-size:12px;padding:4px 6px;box-sizing:border-box;
@@ -139,10 +139,6 @@
   .pic-row img{width:44px;height:44px;object-fit:cover;border-radius:4px;flex:0 0 auto}
   .pic-quick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
   .pic-quick > div{background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:8px;font-size:12px}
-  .pic-squad{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:6px;margin-top:6px}
-  .pic-squad div{display:flex;justify-content:space-between;align-items:center;padding:4px 8px;font-size:12px;
-    border-bottom:1px solid var(--line)}
-  .pic-squad .pic-has{color:#3ccf8e}
   .pic-msg{font-size:12px;min-height:16px;margin-top:4px}
   .pic-add{text-align:center;cursor:pointer;margin-top:6px}
   .side-grid{display:grid;grid-template-columns:1fr 2fr;gap:14px}
@@ -1571,6 +1567,8 @@
 </section>
 
 <section class="tab-panel" id="tab-pictures" role="tabpanel">
+<p class="hint" style="margin:0 0 10px;">Players' photos and sponsors are on the
+  <a href="#" onclick="showTab('players');return false;">Players</a> tab.</p>
 <div class="grid">
   <div class="card">
     <h2>Club badges</h2>
@@ -1588,30 +1586,6 @@
       <span class="hint" style="margin:0">Every club in this season's fixtures that has no badge here yet. A badge you've added is never replaced.</span>
     </div>
     <div class="pic-msg" id="pics-badges-msg"></div>
-  </div>
-  <div class="card">
-    <h2>Player photos</h2>
-    <p class="hint">Shown on the player card when a batter comes in, on highlight cards and on the
-      match graphics. Get your players from PlayCricket and add each one's photo from the list: it's
-      saved under their PlayCricket ID, so it's theirs however the scorer spells them, and brothers
-      never get each other's. Photos chosen in bulk and named after a player ("John Walker") are
-      matched to them too.</p>
-    <div id="pics-headshots-squad"></div>
-    <div class="pic-grid" id="pics-headshots-grid"></div>
-    <div id="pics-headshots-pending"></div>
-    <label class="btn btn-test pic-add">Add photos…<input type="file" accept="image/png,image/jpeg,image/webp" multiple hidden onchange="stagePictures('headshots', this)"></label>
-    <div class="pic-msg" id="pics-headshots-msg"></div>
-  </div>
-  <div class="card">
-    <h2>Player sponsors</h2>
-    <p class="hint">A player's own sponsor, shown in the corner when they come in to bat, come on to
-      bowl, or take part in a wicket in the field (Player sponsors, in Graphics &amp; sponsors). Add each
-      from the list of your players, the same as their photo.</p>
-    <div id="pics-player_sponsors-squad"></div>
-    <div class="pic-grid" id="pics-player_sponsors-grid"></div>
-    <div id="pics-player_sponsors-pending"></div>
-    <label class="btn btn-test pic-add">Add sponsor logos…<input type="file" accept="image/png,image/jpeg,image/webp" multiple hidden onchange="stagePictures('player_sponsors', this)"></label>
-    <div class="pic-msg" id="pics-player_sponsors-msg"></div>
   </div>
   <div class="card">
     <h2>Sponsor logos</h2>
@@ -1676,7 +1650,7 @@ async function refreshBadgeStatus() {
     checkBadges(st.home_club_id || '', st.away_club_id || '', st.home_abbrev || 'Home', st.away_abbrev || 'Away');
   } catch (e) {}
 }
-function loadAllPictures() { ['badges', 'headshots', 'player_sponsors', 'sponsors', 'photos'].forEach(loadPictures); }
+function loadAllPictures() { ['badges', 'sponsors', 'photos'].forEach(loadPictures); }  // players' photos and sponsors: the Players tab
 
 async function uploadPicture(kind, file, name) {
   var r = await apiFetch('/library/upload?kind=' + encodeURIComponent(kp(kind)) + '&name=' + encodeURIComponent(name || ''),
@@ -1722,7 +1696,6 @@ function renderPictures(kind) {
     grid.appendChild(none);
   }
   if (kind === 'badges') renderBadgeQuick(d);
-  if (kind === 'headshots' || kind === 'player_sponsors') renderSquad(d, kind);
 }
 
 function startRename(kind, it, box, nm) {
@@ -1870,140 +1843,6 @@ function addBadgeByID(input) {
   document.getElementById('pics-badge-id').value = '';
 }
 
-// Player photos (and player sponsors): the squad roster's players, ticked when the
-// scorebar would find one.
-function renderSquad(d, kind) {
-  kind = kind || 'headshots';
-  var what = kind === 'player_sponsors' ? 'sponsor' : 'photo';
-  var box = document.getElementById('pics-' + kind + '-squad');
-  box.textContent = '';
-  renderClubPlayers(d, kind, what, box);
-  if ((d.players || []).length) return;   // the club's list replaces the roster's
-  var squad = d.squad || [];
-  if (!squad.length) return;
-  var missing = squad.filter(function (p) { return !p.has; }).length;
-  var h = document.createElement('div'); h.className = 'hint';
-  h.textContent = 'Squad roster: ' + (missing ? missing + ' of ' + squad.length + ' without a ' + what + '.' : 'every player has a ' + what + '.');
-  box.appendChild(h);
-  var list = document.createElement('div'); list.className = 'pic-squad';
-  squad.forEach(function (p) {
-    var row = document.createElement('div');
-    var n = document.createElement('span'); n.textContent = (p.num ? p.num + ' · ' : '') + p.name;
-    row.appendChild(n);
-    if (p.has) { var ok = document.createElement('span'); ok.className = 'pic-has'; ok.textContent = '✓ ' + what; row.appendChild(ok); }
-    else {
-      var lab = document.createElement('label');
-      var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Add ' + what + '…';
-      var f = document.createElement('input'); f.type = 'file'; f.accept = 'image/png,image/jpeg,image/webp'; f.hidden = true;
-      b.onclick = function () { f.click(); };
-      f.onchange = async function () {
-        var file = f.files && f.files[0]; f.value = '';
-        if (!file) return;
-        try { await uploadPicture(kind, file, p.name); picMsg(kind, (what === 'photo' ? 'Photo' : 'Sponsor') + ' saved for ' + p.name + '.'); }
-        catch (e) { picMsg(kind, e.message, true); }
-        loadPictures(kind);
-      };
-      lab.appendChild(b); lab.appendChild(f); row.appendChild(lab);
-    }
-    list.appendChild(row);
-  });
-  box.appendChild(list);
-}
-
-// The club's players from PlayCricket (POST /players/fetch), each with their photo or
-// sponsor, saved under their PlayCricket ID. A search, and "only missing", for 100+ names.
-var PICQ = {};
-function renderClubPlayers(d, kind, what, box) {
-  var players = d.players || [];
-  var bar = document.createElement('div'); bar.className = 'pic-row';
-  var get = document.createElement('button'); get.type = 'button';
-  get.textContent = players.length ? 'Update players from PlayCricket' : 'Get our players from PlayCricket';
-  get.onclick = async function () {
-    get.disabled = true; get.textContent = 'Asking PlayCricket…';
-    try {
-      var r = await apiFetch('/players/fetch', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'});
-      var j = await r.json();
-      if (!j.ok) throw new Error(j.error || 'PlayCricket did not answer');
-      picMsg(kind, j.players + ' players from PlayCricket.');
-    } catch (e) { picMsg(kind, e.message, true); }
-    loadPictures('headshots'); loadPictures('player_sponsors');
-  };
-  bar.appendChild(get);
-  var byName = players.filter(function (p) { return p.by === 'name'; }).length;
-  if (byName) {
-    var link = document.createElement('button'); link.type = 'button';
-    link.textContent = 'Link ' + byName + ' named after players';
-    link.title = 'Renames each ' + what + ' saved under a player\'s name to their PlayCricket ID';
-    link.onclick = async function () {
-      link.disabled = true;
-      try {
-        var r = await apiFetch('/players/link', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({kind: kp(kind)})});
-        var j = await r.json();
-        if (!j.ok) throw new Error(j.error || 'Could not link them');
-        picMsg(kind, j.linked + ' linked to their players' + (j.left.length ? '; not matched: ' + j.left.join(', ') + '.' : '.'));
-      } catch (e) { picMsg(kind, e.message, true); }
-      loadPictures(kind);
-    };
-    bar.appendChild(link);
-  }
-  if (!players.length) {
-    var h0 = document.createElement('span'); h0.className = 'hint'; h0.style.margin = '0';
-    h0.textContent = 'Your club\'s players and their PlayCricket IDs (needs the API key and club ID in Setup).';
-    bar.appendChild(h0);
-    box.appendChild(bar);
-    return;
-  }
-  box.appendChild(bar);
-  var q = PICQ[kind] = PICQ[kind] || {text: '', missing: false};
-  var missing = players.filter(function (p) { return !p.has; }).length;
-  var h = document.createElement('div'); h.className = 'hint';
-  h.textContent = players.length + ' players from PlayCricket' + (d.players_fetched ? ' (' + d.players_fetched + ')' : '') + ': ' +
-    (missing ? missing + ' without a ' + what + '.' : 'every one has a ' + what + '.');
-  box.appendChild(h);
-  var tools = document.createElement('div'); tools.className = 'pic-row';
-  var find = document.createElement('input'); find.type = 'search'; find.placeholder = 'Find a player'; find.value = q.text;
-  find.style.flex = '1'; find.style.minWidth = '0';
-  var only = document.createElement('label');
-  only.style.cssText = 'font-size:12px;display:flex;align-items:center;gap:6px;white-space:nowrap;margin:0;';
-  var cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = q.missing; cb.style.cssText = 'width:auto;margin:0;';
-  only.appendChild(cb); only.appendChild(document.createTextNode(' Only those without a ' + what));
-  tools.appendChild(find); tools.appendChild(only); box.appendChild(tools);
-  var list = document.createElement('div'); list.className = 'pic-squad';
-  box.appendChild(list);
-  function draw() {
-    list.textContent = '';
-    var t = q.text.trim().toLowerCase();
-    players.filter(function (p) {
-      return (!t || p.name.toLowerCase().indexOf(t) >= 0) && (!q.missing || !p.has);
-    }).forEach(function (p) {
-      var row = document.createElement('div');
-      var n = document.createElement('span'); n.textContent = p.name; row.appendChild(n);
-      var right = document.createElement('span');
-      if (p.has) {
-        var ok = document.createElement('span'); ok.className = 'pic-has';
-        ok.textContent = '✓ ' + what + (p.by === 'name' ? ' (by name)' : '');
-        right.appendChild(ok); right.appendChild(document.createTextNode(' '));
-      }
-      var b = document.createElement('button'); b.type = 'button'; b.textContent = (p.has ? 'Change' : 'Add ' + what) + '…';
-      var f = document.createElement('input'); f.type = 'file'; f.accept = 'image/png,image/jpeg,image/webp'; f.hidden = true;
-      b.onclick = function () { f.click(); };
-      f.onchange = async function () {
-        var file = f.files && f.files[0]; f.value = '';
-        if (!file) return;
-        try { await uploadPicture(kind, file, p.id); picMsg(kind, (what === 'photo' ? 'Photo' : 'Sponsor') + ' saved for ' + p.name + '.'); }
-        catch (e) { picMsg(kind, e.message, true); }
-        loadPictures(kind);
-      };
-      right.appendChild(b); right.appendChild(f); row.appendChild(right);
-      list.appendChild(row);
-    });
-    if (!list.childNodes.length) { var none = document.createElement('div'); none.textContent = 'Nobody matches.'; list.appendChild(none); }
-  }
-  find.oninput = function () { q.text = find.value; draw(); };
-  cb.onchange = function () { q.missing = cb.checked; draw(); };
-  draw();
-}
-
 // Photos chosen in bulk: a name for each (from its file name), then Save all.
 function stagePictures(kind, input) {
   var files = Array.prototype.slice.call(input.files || []);
@@ -2015,7 +1854,7 @@ function stagePictures(kind, input) {
     var row = document.createElement('div'); row.className = 'pic-row';
     var img = document.createElement('img'); img.src = URL.createObjectURL(file); img.alt = '';
     var name = document.createElement('input'); name.value = cleanName(file.name);
-    name.placeholder = (kind === 'headshots' || kind === 'player_sponsors') ? 'Player\'s name, e.g. John Walker' : 'Name';
+    name.placeholder = 'Name';
     row.appendChild(img); row.appendChild(name); box.appendChild(row);
     return {file: file, name: name};
   });
