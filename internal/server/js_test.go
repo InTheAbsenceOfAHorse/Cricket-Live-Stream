@@ -696,6 +696,12 @@ func TestScorebarSize(t *testing.T) {
 	// Then, at any size, long names are cut short rather than run the bowler off the edge
 	// (Block, Neon and Impact did at medium). The fit must run at every size, not only large.
 	contains(t, fit, "body.classList.add('sb-tight')", "--sb-name-max")
+	// Before anything's cut, the names shrink to fit (to 75% at most), and the shrink comes first.
+	contains(t, fit, "body.classList.add('sb-shrink')", "--sb-name-scale", "z >= 75")
+	if strings.Index(fit, "classList.add('sb-shrink')") > strings.Index(fit, "classList.add('sb-tight')") {
+		t.Error("names are cut before they're shrunk")
+	}
+	contains(t, ov, "body.sb-shrink .batter-name, body.sb-shrink #bowler-name {", "zoom: var(--sb-name-scale, 1)")
 	contains(t, ov, "body.sb-tight .batter-name, body.sb-tight #bowler-name {", "text-overflow: ellipsis")
 	if strings.Contains(ov, "if (_fitQueued || !document.body.classList.contains('size-large'))") {
 		t.Error("the scorebar fit only watches the large size: long names overflow at medium too")

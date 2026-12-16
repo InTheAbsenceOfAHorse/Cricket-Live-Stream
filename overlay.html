@@ -45,7 +45,12 @@ body.size-small #scorebar, body.size-large #scorebar {
    nearly fills the screen at medium, and ran its bowler off the edge. The balls say what
    they are without the label. */
 body.size-large .seg-over-label { display: none; }
-/* Names too long for the bar (fitScorebar): cut short with an ellipsis, only as far as it takes. */
+/* Names too long for the bar (fitScorebar): first shrunk, down to three quarters of their
+   size (zoom, because it changes the space a name takes, and it's set on <body> so the
+   bar's own watcher isn't set off), and only then cut short with an ellipsis, as far as it takes. */
+body.sb-shrink .batter-name, body.sb-shrink #bowler-name {
+  display: inline-block; zoom: var(--sb-name-scale, 1); white-space: nowrap;
+}
 body.sb-tight .batter-name, body.sb-tight #bowler-name {
   display: inline-block; max-width: var(--sb-name-max, 220px); vertical-align: bottom;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -2633,8 +2638,10 @@ function applyScorebarSize(size) {
 
 // Large gives the bar less room across, and at any size two long surnames and a long
 // bowler in a chase ran the bowler off the right edge (Block, Neon and Impact at medium).
-// So at large the bar is first eased back, never below medium, and then, at any size, the
-// names are cut short with an ellipsis until what's in the bar fits across the screen.
+// So at large the bar is first eased back, never below medium; then, at any size, the
+// names shrink (to 75% at most: "HEUSCHNEIDER" was cut to "HEUSCHNEI..." in Block's chase,
+// and a whole name a little smaller reads better than part of one); and only then are
+// they cut short with an ellipsis until what's in the bar fits across the screen.
 // Watched rather than called from each place that fills the bar, so a new one can't
 // forget it.
 var _fitQueued = false;
@@ -2643,7 +2650,8 @@ function fitScorebar() {
   body.style.removeProperty('--sb-scale');
   body.style.removeProperty('--sb-h');
   body.style.removeProperty('--sb-name-max');
-  body.classList.remove('sb-tight');
+  body.style.removeProperty('--sb-name-scale');
+  body.classList.remove('sb-tight', 'sb-shrink');
   var bar = document.getElementById('scorebar');
   if (!bar) return;
   // Laid out at its full width, what's in the bar takes scrollWidth: more than the bar
@@ -2653,6 +2661,11 @@ function fitScorebar() {
     var s = Math.max(1, Math.min(1.1, 1920 / bar.scrollWidth));
     body.style.setProperty('--sb-scale', s);
     body.style.setProperty('--sb-h', (72 * s) + 'px');
+    if (bar.scrollWidth <= bar.clientWidth) return;
+  }
+  body.classList.add('sb-shrink');
+  for (var z = 95; z >= 75; z -= 5) {
+    body.style.setProperty('--sb-name-scale', z / 100);
     if (bar.scrollWidth <= bar.clientWidth) return;
   }
   var longest = 0;
