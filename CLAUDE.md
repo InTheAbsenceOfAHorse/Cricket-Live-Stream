@@ -530,7 +530,11 @@ problem + what to do + pause) or print and `console.Pause()`.
   photo/sponsor (`pictureByID`, else a name only they can have) and who shares their surname
   (`clash`), with the fix in words: a Scorecard Name of their own in Play-Cricket Scorer, full
   name or initial and surname, which `whoIs` matches to the team sheets. There's deliberately no
-  Scorecard Name box: a second copy in the app only drifted from the scorer's. During a match
+  Scorecard Name box: a second copy in the app only drifted from the scorer's. The list is
+  fetched by "Update from PlayCricket", and by itself when over a week old
+  (`RefreshClubPlayersIfStale`: every server start and "Fetch today's match"); each fetch
+  marks anyone not on the club's last list in `club_players.json`'s `added` (id -> date),
+  shown as New for `newPlayerDays` and named in the log. The first list marks nobody. During a match
   `CheckScorerNames` (`scorernames.go`, every /live frame) checks each feed name against today's
   two XIs (`whoCouldItBe`): one that could be two players, or nobody, is said once and listed in
   `/health`'s `scorer_names` (the Health bar's Names item) and the tab, and put in a box on

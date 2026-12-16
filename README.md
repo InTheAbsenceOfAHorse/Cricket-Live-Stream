@@ -483,7 +483,7 @@ It lets you:
 
 The panel has six tabs — **Match day**, **Graphics & sponsor**, **Social Media** (graphics
 on your own templates before, during and after the game, the report, posting to Instagram
-and X, the clips and the match page), **Players** (each player's photo and sponsor,
+and X, the clips and the match page), **Players** (each player's photo and sponsor, who's new,
 and who shares a surname), **Pictures** (badges and sponsor logos) and **Setup** — under a
 pinned bar with the live status, Save, the camera buttons and the match-day checklist.
 Drag a tile by the grip in its title to put each tab in your own order.

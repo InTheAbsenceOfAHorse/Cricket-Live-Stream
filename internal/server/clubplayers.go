@@ -30,17 +30,34 @@ type pcPlayer struct {
 
 func clubPlayersFile() string { return filepath.Join(appDir, "club_players.json") }
 
-// clubPlayersSaved is the file: which club, when, and the players.
+// clubPlayersSaved is the file: which club, when, the players, and when each player who
+// wasn't on the last list first appeared (Added: id -> date), so the Players tab can say
+// who's new and needs a photo.
 type clubPlayersSaved struct {
-	Club    string     `json:"club"`
-	Fetched string     `json:"fetched"`
-	Players []pcPlayer `json:"players"`
+	Club    string            `json:"club"`
+	Fetched string            `json:"fetched"`
+	Players []pcPlayer        `json:"players"`
+	Added   map[string]string `json:"added,omitempty"`
+}
+
+// newPlayerDays: how long a player counts as new on the Players tab.
+const newPlayerDays = 30
+
+// clubPlayersNew: is this player new (first seen in the last newPlayerDays)?
+func clubPlayersNew(saved clubPlayersSaved, id string, now time.Time) bool {
+	d, ok := saved.Added[id]
+	if !ok {
+		return false
+	}
+	t, err := time.Parse("2006-01-02", d)
+	return err == nil && now.Sub(t) < newPlayerDays*24*time.Hour
 }
 
 var (
 	clubPlayersMu    sync.Mutex
 	clubPlayersCache clubPlayersSaved
 	clubPlayersMtime time.Time
+	clubPlayersSize  int64
 	clubPlayersPath  string
 )
 
@@ -54,7 +71,8 @@ func clubPlayersRead() clubPlayersSaved {
 		clubPlayersCache, clubPlayersMtime, clubPlayersPath = clubPlayersSaved{}, time.Time{}, p
 		return clubPlayersCache
 	}
-	if p == clubPlayersPath && info.ModTime().Equal(clubPlayersMtime) {
+	// Size too: two saves in one clock tick (a refresh straight after another) share a time.
+	if p == clubPlayersPath && info.ModTime().Equal(clubPlayersMtime) && info.Size() == clubPlayersSize {
 		return clubPlayersCache
 	}
 	var saved clubPlayersSaved
@@ -63,7 +81,7 @@ func clubPlayersRead() clubPlayersSaved {
 	} else {
 		clubPlayersCache = clubPlayersSaved{}
 	}
-	clubPlayersMtime, clubPlayersPath = info.ModTime(), p
+	clubPlayersMtime, clubPlayersSize, clubPlayersPath = info.ModTime(), info.Size(), p
 	return clubPlayersCache
 }
 
@@ -105,14 +123,63 @@ func FetchClubPlayers() (int, error) {
 	sort.SliceStable(players, func(i, j int) bool {
 		return strings.ToLower(players[i].Name) < strings.ToLower(players[j].Name)
 	})
-	b, err := json.MarshalIndent(clubPlayersSaved{Club: club, Fetched: time.Now().Format("2006-01-02"), Players: players}, "", " ")
+	// Who's new: anyone not on this club's last list. The first list has nothing to
+	// compare with, so nobody on it is new; a player keeps the date they first appeared.
+	now := time.Now()
+	today := now.Format("2006-01-02")
+	prev := clubPlayersRead()
+	added := map[string]string{}
+	var fresh []string
+	if prev.Club == club && len(prev.Players) > 0 {
+		was := map[string]bool{}
+		for _, p := range prev.Players {
+			was[p.ID] = true
+		}
+		for _, p := range players {
+			switch {
+			case !was[p.ID]:
+				added[p.ID] = today
+				fresh = append(fresh, p.Name)
+			case clubPlayersNew(prev, p.ID, now):
+				added[p.ID] = prev.Added[p.ID]
+			}
+		}
+	}
+	b, err := json.MarshalIndent(clubPlayersSaved{Club: club, Fetched: today, Players: players, Added: added}, "", " ")
 	if err != nil {
 		return 0, err
 	}
 	if err := writeFileAtomic(clubPlayersFile(), b); err != nil {
 		return 0, err
 	}
+	if len(fresh) > 0 {
+		s := "s"
+		if len(fresh) == 1 {
+			s = ""
+		}
+		shown := fresh
+		if len(shown) > 8 {
+			shown = append(append([]string{}, shown[:8]...), fmt.Sprintf("and %d more", len(fresh)-8))
+		}
+		say("  New on PlayCricket: %d player%s (%s). Add their photo and sponsor on the Players tab.",
+			len(fresh), s, strings.Join(shown, ", "))
+	}
 	return len(players), nil
+}
+
+// RefreshClubPlayersIfStale fetches the club's list in the background when it's over a
+// week old (at every server start, and at "Fetch today's match"), so new players turn up
+// without waiting for someone to press Update. Quiet without a key or club ID.
+func RefreshClubPlayersIfStale() {
+	st := LoadState()
+	if trim(gs(st, "playcricket_api_key", "")) == "" || trim(gs(st, "home_club_id", "")) == "" || !clubPlayersStale() {
+		return
+	}
+	safeGo("club players", func() {
+		if _, err := FetchClubPlayers(); err != nil {
+			say("  Club players: %v", err)
+		}
+	})
 }
 
 // clubPlayersStale: never fetched, or over a week old (new members join all season).

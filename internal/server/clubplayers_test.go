@@ -2,6 +2,7 @@ package server
 
 import (
 	"bytes"
+	"encoding/json"
 	"image"
 	"image/color"
 	"image/png"
@@ -314,4 +315,49 @@ func TestSurnameCheckUsesTodaysTeams(t *testing.T) {
 	if r.Status != "ok" {
 		t.Errorf("all on the roster: %v", r)
 	}
+}
+
+// New players: anyone not on the last list is marked new (for 30 days) and said in the
+// log; the first list has nothing to compare with, so nobody on it is.
+func TestNewPlayersMarkedAtEachRefresh(t *testing.T) {
+	sandbox(t, "")
+	setState(t, M{"playcricket_api_key": "k", "home_club_id": "4772"})
+	list := []any{M{"member_id": 101, "name": "Max Nicholls"}, M{"member_id": 201, "name": "Evie Smith"}}
+	saved := pcGetJSON
+	t.Cleanup(func() { pcGetJSON = saved })
+	pcGetJSON = func(string, time.Duration) (M, error) { return M{"players": list}, nil }
+	isNew := func() map[string]any {
+		out := map[string]any{}
+		ps, _ := PlayersSheet()["players"].([]M)
+		if len(ps) == 0 {
+			t.Fatal("no players on the sheet")
+		}
+		for _, x := range ps {
+			if v, ok := x["new"]; ok {
+				out[gs(x, "name", "")] = v
+			}
+		}
+		return out
+	}
+	if _, err := FetchClubPlayers(); err != nil {
+		t.Fatal(err)
+	}
+	if n := isNew(); len(n) != 0 {
+		t.Fatalf("new on the first list: %v", n)
+	}
+	list = append(list, M{"member_id": 301, "name": "Robert Thurley"})
+	FetchClubPlayers()
+	if n := isNew(); len(n) != 1 || n["Robert Thurley"] != time.Now().Format("2006-01-02") {
+		t.Fatalf("%v", n)
+	}
+	mustEq(t, gi(PlayersSheet(), "new", 0), 1)
+	// Still new at the next refresh; gone once it's a month old.
+	FetchClubPlayers()
+	mustEq(t, len(isNew()), 1)
+	s := clubPlayersRead()
+	s.Added["301"] = time.Now().AddDate(0, 0, -31).Format("2006-01-02")
+	b, _ := json.Marshal(s)
+	os.WriteFile(clubPlayersFile(), b, 0o644)
+	os.Chtimes(clubPlayersFile(), time.Now().Add(time.Second), time.Now().Add(time.Second))
+	mustEq(t, len(isNew()), 0)
 }

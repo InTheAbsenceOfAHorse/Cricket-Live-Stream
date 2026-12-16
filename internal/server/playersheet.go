@@ -14,6 +14,7 @@ import (
 	"os"
 	"sort"
 	"strings"
+	"time"
 )
 
 // surnameOf is the last word of a full name, upper case: what the scorer shows unless
@@ -77,7 +78,8 @@ func PlayersSheet() M {
 		bySurname[k] = append(bySurname[k], p.Name)
 	}
 	list := []M{}
-	clashes := 0
+	clashes, fresh := 0, 0
+	saved, now := clubPlayersRead(), time.Now()
 	for _, p := range players {
 		others := []string{}
 		for _, n := range bySurname[surnameOf(p.Name)] {
@@ -89,6 +91,10 @@ func PlayersSheet() M {
 			clashes++
 		}
 		row := M{"id": p.ID, "name": p.Name, "clash": others}
+		if clubPlayersNew(saved, p.ID, now) {
+			row["new"] = saved.Added[p.ID]
+			fresh++
+		}
 		if ph := picture(photos, photoT, p); ph != nil {
 			row["photo"] = ph
 		}
@@ -104,7 +110,7 @@ func PlayersSheet() M {
 		}
 		return a < b
 	})
-	return M{"club": trim(gs(st, "home_club_id", "")), "players": list, "clashes": clashes,
+	return M{"club": trim(gs(st, "home_club_id", "")), "players": list, "clashes": clashes, "new": fresh,
 		"scorer_names": ScorerNameIssues(),
 		"fetched":      clubPlayersRead().Fetched, "stale": clubPlayersStale(),
 		"can_fetch": trim(gs(st, "playcricket_api_key", "")) != "" && trim(gs(st, "home_club_id", "")) != ""}

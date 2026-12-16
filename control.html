@@ -47,6 +47,7 @@
   .pl-list{border:1px solid var(--line);border-radius:8px;overflow:hidden}
   .pl-row{display:grid;grid-template-columns:minmax(200px,1fr) 170px 170px;gap:12px;align-items:center;padding:8px 10px;border-top:1px solid var(--line)}
   .pl-name .pl-warn{display:block;font-size:11px;color:#ffb347;margin-top:2px}
+  .pl-new{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:9px;background:var(--accent-strong);color:#fff;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;vertical-align:2px}
   .pl-feed{border:1px solid rgba(255,179,71,0.5);background:rgba(255,179,71,0.08);border-radius:8px;padding:8px 10px;margin:8px 0;font-size:12px}
   .pl-row:first-child{border-top:0}
   .pl-row.clash{background:rgba(255,170,0,0.07)}
@@ -1568,6 +1569,7 @@
       <input type="search" id="pl-find" placeholder="Find a player" oninput="plDraw()">
       <select id="pl-show" onchange="plDraw()">
         <option value="">Everyone</option>
+        <option value="new">New players</option>
         <option value="clash">Sharing a surname</option>
         <option value="nophoto">Without a photo</option>
         <option value="nosponsor">Without a sponsor</option>
@@ -4423,7 +4425,8 @@ function plDraw() {
   }
   var photos = players.filter(function (p) { return p.photo; }).length, sps = players.filter(function (p) { return p.sponsor; }).length;
   sum.textContent = players.length + ' players' + (d.fetched ? ' (from PlayCricket ' + d.fetched + ')' : '') + ' · ' + photos + ' with a photo · ' +
-    sps + ' with a sponsor · ' + (d.clashes ? d.clashes + ' sharing a surname' : 'no surnames shared');
+    sps + ' with a sponsor · ' + (d.clashes ? d.clashes + ' sharing a surname' : 'no surnames shared') +
+    (d.new ? ' · ' + d.new + ' new' : '');
   var feed = document.getElementById('pl-feed'), issues = d.scorer_names || [];
   feed.style.display = issues.length ? '' : 'none';
   feed.textContent = issues.length ? '⚠ In today\'s match: ' + issues.map(function (i) { return i.text; }).join('; ') +
@@ -4436,12 +4439,17 @@ function plDraw() {
   players.forEach(function (p) {
     if (t && p.name.toLowerCase().indexOf(t) < 0) return;
     if (show === 'clash' && !p.clash.length) return;
+    if (show === 'new' && !p.new) return;
     if (show === 'nophoto' && p.photo) return;
     if (show === 'nosponsor' && p.sponsor) return;
     n++;
     var row = document.createElement('div'); row.className = 'pl-row' + (p.clash.length ? ' clash' : '');
     var nm = document.createElement('div'); nm.className = 'pl-name';
     var b = document.createElement('b'); b.textContent = p.name; nm.appendChild(b);
+    if (p.new) {
+      var nb = document.createElement('span'); nb.className = 'pl-new'; nb.textContent = 'New';
+      nb.title = 'New on PlayCricket since ' + p.new; b.appendChild(nb);
+    }
     var id = document.createElement('span'); id.textContent = 'PlayCricket ' + p.id; nm.appendChild(id);
     if (p.clash.length) {
       var w = document.createElement('span'); w.className = 'pl-warn';
