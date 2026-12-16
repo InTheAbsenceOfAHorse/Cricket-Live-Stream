@@ -1807,7 +1807,7 @@ func (c *ctx) playerStats() {
 		note := ""
 		if len(same) > 1 {
 			note = "more than one player shares this surname, so the surname-only match is " +
-				"suppressed — give each their own Scorecard Name (Players tab)"
+				"suppressed — give each their own Scorecard Name in Play-Cricket Scorer"
 		}
 		c.json(M{"query": name, "shirt_num": num, "resolved": lookupBy, "playcricket_id": pid,
 			"by_id":    pid != "" && len(gm(gm(ss, "by_id"), pid)) > 0,
@@ -2007,6 +2007,7 @@ func (c *ctx) health() {
 			"badges": pyval.Truthy(s["home_club_id"]) && pyval.Truthy(s["away_club_id"])},
 		"watchdog":     M{"last_run_sec_ago": wdAgo, "runs": valOr(wd, "runs", 0), "fixes_applied": fixes},
 		"server":       selfMetrics(),
+		"scorer_names": ScorerNameIssues(),
 		"thermal":      thermalState(),
 		"obs_bitrate":  obsBitrateSanityCheck(s),
 		"obs_recovery": obsGuardStatus(),
@@ -2117,7 +2118,8 @@ func (c *ctx) live(mutate bool) {
 		if !juniorMode(s) {
 			addShortNames(pcsState) // "NICHOLLS MA" / "NICHOLLS MI" when two play today
 		}
-		LearnOurSide(pcsState) // whose innings it is, from today's team sheets (ourside.go)
+		LearnOurSide(pcsState)     // whose innings it is, from today's team sheets (ourside.go)
+		CheckScorerNames(pcsState) // a name that could be two players, or nobody (scorernames.go)
 		if team := trim(gs(pcsState, "battingTeamName", "")); team != "" {
 			pcsState["ourBatting"] = isOurTeam(team, s) // ourside.go: the overlay's colours and cards follow it
 		}

@@ -399,8 +399,7 @@ For an age-group fixture, the control panel's **Match day → Junior match** is 
 on by itself when today's match is fetched. Every player is then shown by first name and
 the first letter of their surname (**Patrick E**), and player cards, photos, club records
 and AI commentary are off. Check the switch before going live: a junior fixture whose name
-doesn't say so has to be switched on by hand. First names come from the Players tab's Scorecard Names and
-the teams entered on PlayCricket, so fill those in; a player in neither shows as initials.
+doesn't say so has to be switched on by hand. First names come from the teams entered on PlayCricket, so fill those in; a player in neither shows as initials.
 
 ### Starting by itself
 

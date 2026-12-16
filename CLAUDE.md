@@ -510,11 +510,14 @@ problem + what to do + pause) or print and `console.Pause()`.
   player who can only be one club member is saved as `<id>.<ext>`; `/players/link` renames the
   old ones. One man can still have two IDs (see `careerMerge`): the ID on today's team sheet
   is the one used, and his name-named files still find him.
-- **The Players tab** (`playersheet.go`, GET `/players`, POST `/players/scorecard`): the club
-  list with each player's photo/sponsor (`pictureByID`, else a name only they can have) and
-  Scorecard Name. Those are the club's entries in `player_names.json` (git-ignored, carried by
-  clubpack's `clubFiles`), else the surname (`defaultScorecard`); shared ones are `clash`.
-  `whoIs` and `inSide` ask `scorecardPlayer` first: an exact Scorecard Name beats every rule.
+- **The Players tab** (`playersheet.go`, GET `/players`): the club list with each player's
+  photo/sponsor (`pictureByID`, else a name only they can have) and who shares their surname
+  (`clash`), with the fix in words: a Scorecard Name of their own in Play-Cricket Scorer, full
+  name or initial and surname, which `whoIs` matches to the team sheets. There's deliberately no
+  Scorecard Name box: a second copy in the app only drifted from the scorer's. During a match
+  `CheckScorerNames` (`scorernames.go`, every /live frame) checks each feed name against today's
+  two XIs (`whoCouldItBe`): one that could be two players, or nobody, is said once and listed in
+  `/health`'s `scorer_names` (the Health bar's Names item) and the tab. Off in junior mode.
 - **Two of one surname on the day get display names** (`shortnames.go`): "NICHOLLS MA" /
   "NICHOLLS MI", from today's XIs (`sameSurnameTags`), put on the /live frame as `short_names`
   (feed name -> tag) only when there are any, so a frame without them is the bytes it always
@@ -524,13 +527,13 @@ problem + what to do + pause) or print and `console.Pause()`.
   the "MA". Off in junior mode (its labels are unique already). The line-up card shows full
   names (`lineupName`). NV Play's scoreboard fields have no PlayCricket player ID (only
   shirt numbers), so two brothers in one XI are told apart only by a full Scorecard Name set
-  in Play-Cricket Scorer (and on the Players tab).
+  in Play-Cricket Scorer.
 - **Two players sharing a surname silently suppress season-stat matching, by design.** PCS Pro
   only reports a bare surname, so if it's ambiguous (e.g. brothers), the surname-only stats
   lookup is deliberately withheld rather than risk crediting the wrong player. The fix is data,
-  not code: a Scorecard Name of their own, in Play-Cricket Scorer and on the Players tab
-  (`resolvePlayer` asks `scorecardPlayer` first). The Squad Roster card is gone; a `roster`
-  (shirt number = full name) still in a club's state is read as before, as a fallback.
+  not code: a Scorecard Name of their own in Play-Cricket Scorer (full name or initial and
+  surname), matched to today's team sheets. The Squad Roster card is gone; a `roster` (shirt
+  number = full name) still in a club's state is read as before, as a fallback.
   `/player/stats?name=SURNAME&debug=1` shows exactly why a name did or didn't resolve.
 - **The camera source must be added to EVERY OBS scene that uses it, including Replay** — not
   just Main. A source that isn't present in a scene isn't just hidden when that scene is live,

@@ -520,14 +520,6 @@ func (c *ctx) doPOST() {
 		}
 		c.json(M{"ok": true})
 
-	case path == "/players/scorecard":
-		d := jsonObject(body)
-		if err := SetScorecardName(str(d, "id", ""), str(d, "scorecard", "")); err != nil {
-			c.json(M{"ok": false, "error": capitalise(err.Error())})
-			return
-		}
-		c.json(M{"ok": true, "sheet": PlayersSheet()})
-
 	case path == "/players/fetch":
 		// The club's players and their PlayCricket IDs, for photos and player sponsors.
 		n, err := FetchClubPlayers()

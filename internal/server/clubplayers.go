@@ -218,10 +218,6 @@ func juniorFullKey(label string) string {
 // full name, or "" and the best name there is when nobody can say. Everything that shows
 // a player's photo, sponsor or season figures asks it.
 func whoIs(name, num string) (id, full string) {
-	// The club's own Scorecard Names (the Players tab) first: they say exactly who it is.
-	if p, ok := scorecardPlayer(name); ok {
-		return p.ID, p.Name
-	}
 	resolved, _ := resolvePlayer(name, num)
 	if juniorMode(LoadState()) {
 		if k := juniorFullKey(trim(name)); k != "" {

@@ -324,7 +324,7 @@ func pcCameras(st M) CheckResult {
 }
 
 // pcSurnames: two players sharing a surname. The scorer's feed only gives surnames, so
-// season stats are withheld for both unless each has their own Scorecard Name (Players tab).
+// season stats are withheld for both unless the scorer's Scorecard Names tell them apart.
 func pcSurnames(st M) CheckResult {
 	// With today's teams on PlayCricket, whoIs tells the rest apart by them: only two
 	// sharing a surname in this match can still be mixed up from a bare surname.
@@ -357,7 +357,7 @@ func pcSurnames(st M) CheckResult {
 			bySurname[k][n] = true
 		}
 	}
-	rostered := namedOnPlayersTab()      // given their own Scorecard Name (Players tab)
+	rostered := map[string]bool{}
 	for _, v := range gm(st, "roster") { // the old squad roster, if a club still has one
 		rostered[strings.ToLower(trim(pyval.Str(v)))] = true
 	}
@@ -392,10 +392,10 @@ func pcSurnames(st M) CheckResult {
 		shown, more = shown[:3], " …"
 	}
 	return chk("warn", "Players sharing a surname: "+strings.Join(shown, "; ")+more+".",
-		"Their season stats won't show on player cards until each has their own Scorecard "+
-			"Name: set it in Play-Cricket Scorer (Tools > Edit Database > Player) and the same "+
-			"on the Players tab. With today's teams on PlayCricket, only two in the same match "+
-			"need it. Only matters for your own players.")
+		"If the scorer shows them only by surname, their season stats won't show on player "+
+			"cards. In Play-Cricket Scorer give each their own Scorecard Name, as their full name "+
+			"or initial and surname (Tools > Edit Database > Player); the app matches it. With "+
+			"today's teams on PlayCricket, only two in the same match need it.")
 }
 
 // todaysSurnames is the surname check against today's two teams, or nil when they aren't
@@ -425,7 +425,7 @@ func todaysSurnames(st M, lineups M) *CheckResult {
 	if n == 0 {
 		return nil
 	}
-	rostered := namedOnPlayersTab()      // given their own Scorecard Name (Players tab)
+	rostered := map[string]bool{}
 	for _, v := range gm(st, "roster") { // the old squad roster, if a club still has one
 		rostered[strings.ToLower(trim(pyval.Str(v)))] = true
 	}
@@ -449,9 +449,9 @@ func todaysSurnames(st M, lineups M) *CheckResult {
 		return &r
 	}
 	r := chk("warn", "Sharing a surname in today's match: "+strings.Join(clashes, "; ")+".",
-		"The scorer's feed may give only the surname. Give each their own Scorecard Name in "+
-			"Play-Cricket Scorer (Tools > Edit Database > Player; once is enough) and the same on "+
-			"the Players tab. Everyone else is told apart by today's teams on PlayCricket.")
+		"Fine if the scorer already has them by full name or initial and surname. If not, "+
+			"give each their own Scorecard Name in Play-Cricket Scorer (Tools > Edit Database > "+
+			"Player; once is enough), and the app matches it to today's teams on PlayCricket.")
 	return &r
 }
 

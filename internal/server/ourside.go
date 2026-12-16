@@ -53,14 +53,6 @@ func inSide(list []pcPlayer, name string, junior bool) bool {
 	if len(list) == 0 || trim(name) == "" {
 		return false
 	}
-	if p, ok := scorecardPlayer(name); ok {
-		for _, q := range list {
-			if q.ID != "" && q.ID == p.ID {
-				return true
-			}
-		}
-		name = p.Name
-	}
 	if junior {
 		k := juniorFullKey(trim(name))
 		for _, p := range list {

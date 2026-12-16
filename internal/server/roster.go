@@ -76,16 +76,13 @@ func rosterName(number string) string {
 	return trim(anyStr(gm(LoadState(), "roster"), num, ""))
 }
 
-// resolvePlayer is the one player resolution for BOTH teams: a Scorecard Name the club
-// set on the Players tab (it pins the exact brother, playersheet.go); else, for a club
-// that still has the old squad roster's shirt numbers in its settings, a roster player
-// whose surname matches the scorebar surname; else the scorebar name. The surname cross-check is what keeps
+// resolvePlayer is the one player resolution for BOTH teams: for a club that still has
+// the old squad roster's shirt numbers in its settings, a roster player whose surname
+// matches the scorebar surname; else the scorebar name. (The scorer's own Scorecard Name,
+// a full name or an initial and surname, is matched against the team sheets by whoIs.) The surname cross-check is what keeps
 // an away player's number from resolving to a home squad member. (lookup name, matched
 // by number).
 func resolvePlayer(name, num string) (string, bool) {
-	if p, ok := scorecardPlayer(name); ok {
-		return p.Name, true
-	}
 	if cand := rosterName(num); cand != "" {
 		if cs := nameKeys(cand).surname; cs != "" && cs == nameKeys(name).surname {
 			return cand, true

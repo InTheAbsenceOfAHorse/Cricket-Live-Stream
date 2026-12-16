@@ -467,7 +467,7 @@ You do not need to re-enter them manually.
 It lets you:
 - Set opposition name and kit colour
 - **Pick club badges** for either team from a dropdown (no need to name files perfectly)
-- **Players tab** — every club player from PlayCricket with their photo, sponsor and Scorecard Name
+- **Players tab** — every club player from PlayCricket with their photo and sponsor, and who shares a surname
 - Turn individual graphics on or off
 - Test and configure replays
 - Enter your Anthropic API key (powers commentary, player-card stats prose, match reports, and social posts)
@@ -483,8 +483,8 @@ It lets you:
 
 The panel has six tabs — **Match day**, **Graphics & sponsor**, **Social Media** (graphics
 on your own templates before, during and after the game, the report, posting to Instagram
-and X, the clips and the match page), **Players** (each player's photo, sponsor and
-Scorecard Name), **Pictures** (badges and sponsor logos) and **Setup** — under a
+and X, the clips and the match page), **Players** (each player's photo and sponsor,
+and who shares a surname), **Pictures** (badges and sponsor logos) and **Setup** — under a
 pinned bar with the live status, Save, the camera buttons and the match-day checklist.
 Drag a tile by the grip in its title to put each tab in your own order.
 
@@ -500,7 +500,7 @@ Drag a tile by the grip in its title to put each tab in your own order.
 | Fall-of-wicket card with dismissal detail | NV Play output file |
 | Player card with photo + season stats | NV Play output file + player photos (Pictures tab) + PlayCricket API key |
 | Opposition player stats | PlayCricket API key |
-| Scorecard Names (tell brothers / shared surnames apart) | Players tab + Play-Cricket Scorer |
+| Scorecard Names (tell brothers / shared surnames apart) | Play-Cricket Scorer (the Players tab flags who needs one) |
 | Over summary / partnership / worm panels | NV Play output file |
 | Player milestones (50s/100s) | NV Play output file |
 | Boundary & six flashes | NV Play output file |
@@ -558,16 +558,18 @@ can point Setup → **Where pictures are kept** at that folder.
 ## Scorecard Names
 
 NV Play sends the name the scorer has for each player, its **Scorecard Name**, which is
-usually just the surname, so two brothers both show as "SMITH". The **Players** tab shows
-each player's Scorecard Name (the surname unless you've set one) and flags any that are
-shared. To tell them apart, give each their own in Play-Cricket Scorer (Tools → Edit
-Database → Player, e.g. "STEVE SMITH") and type the same on the Players tab. The app then
-knows exactly who each one is for their photo, sponsor, season stats, milestones, the live
-graphics and whose innings it is. Once is enough; it carries over from match to match.
+usually just the surname, so two brothers both show as "SMITH". The **Players** tab flags
+the players who share a surname. If two of them play in the same match, give each their
+own Scorecard Name in Play-Cricket Scorer (Tools → Edit Database → Player), as their full
+name or initial and surname ("STEVE SMITH" or "S SMITH"). The app matches that to the team
+on PlayCricket, so it knows exactly who each one is for their photo, sponsor, season stats,
+milestones, the live graphics and whose innings it is. Once is enough; it carries over from
+match to match.
 
-With today's teams entered on PlayCricket, players with the same surname in different
-matches are told apart anyway: only two in the same match need their own Scorecard Name.
-The pre-match check names any who still do.
+The pre-match check names any players sharing a surname in today's match. During the
+match, a name the app can't pin to one player (it could be two, or it's on neither team
+sheet) appears on the Health bar and the Players tab, so the scorer can fix it there and
+then.
 
 **Checking a player's stats match.** If a card shows a photo but no stats (or you suspect
 the wrong record), open this in a browser while the server is running:
@@ -783,7 +785,7 @@ a control-panel health strip and a quickstart pre-flight check; threaded server;
 security (secrets no longer readable from the browser, atomic state writes, escaped names).
 
 **v2.0** — Broadcast layer release. Player cards with photos and live PlayCricket season
-stats for both sides; squad roster (shirt numbers, since replaced by the Players tab's Scorecard Names) to resolve brothers, shared surnames,
+stats for both sides; squad roster (shirt numbers, since replaced by the scorer's own Scorecard Names) to resolve brothers, shared surnames,
 and duplicate PlayCricket accounts; cumulative worm chart in team colours; full-word
 dismissals on the wicket card; AI over commentary, match reports, and social posts (Claude);
 automatic club-badge matching by PlayCricket club ID with a manual picker; drinks-break

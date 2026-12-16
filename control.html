@@ -45,14 +45,14 @@
   .pl-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   .pl-bar input,.pl-bar select{flex:1;min-width:160px;background:var(--surface-2);border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:var(--text);padding:8px;font-size:13px;box-sizing:border-box}
   .pl-list{border:1px solid var(--line);border-radius:8px;overflow:hidden}
-  .pl-row{display:grid;grid-template-columns:minmax(150px,1.3fr) minmax(150px,1fr) 150px 150px;gap:12px;align-items:center;padding:8px 10px;border-top:1px solid var(--line)}
+  .pl-row{display:grid;grid-template-columns:minmax(200px,1fr) 170px 170px;gap:12px;align-items:center;padding:8px 10px;border-top:1px solid var(--line)}
+  .pl-name .pl-warn{display:block;font-size:11px;color:#ffb347;margin-top:2px}
+  .pl-feed{border:1px solid rgba(255,179,71,0.5);background:rgba(255,179,71,0.08);border-radius:8px;padding:8px 10px;margin:8px 0;font-size:12px}
   .pl-row:first-child{border-top:0}
   .pl-row.clash{background:rgba(255,170,0,0.07)}
   .pl-head{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;background:var(--surface-2)}
   .pl-name b{display:block;font-size:14px}
   .pl-name span{font-size:11px;color:var(--muted)}
-  .pl-sc input{width:100%;box-sizing:border-box;background:var(--surface-2);border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:var(--text);padding:6px 8px;font-size:13px;text-transform:uppercase}
-  .pl-sc .pl-warn{font-size:11px;color:#ffb347;margin-top:3px}
   .pl-pic{display:flex;align-items:center;gap:8px}
   .pl-pic .pl-thumb{width:48px;height:48px;border-radius:6px;background:var(--surface-2);border:1px dashed rgba(255,255,255,0.15);flex:0 0 auto;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--muted)}
   .pl-pic.sp img.pl-thumb{object-fit:contain;background:#fff}
@@ -601,7 +601,7 @@
     <div class="toggle-row" style="margin-top:8px;padding:10px 14px;border:1px solid var(--border);border-radius:6px;">
       <div>
         <div class="toggle-label">Junior match</div>
-        <div class="toggle-desc">For a match with children in it. Every player is shown by first name and the first letter of their surname (Patrick E) on the stream, the scorecard, the match page and the report. No player cards, headshots, club records or season leaders; no AI or spoken commentary and no AI camera check; the highlights video waits for you to upload it. Replays stay on. Switched on by itself when today's fixture is an age-group side; check it before you go live. First names come from the teams on PlayCricket and the Players tab's Scorecard Names: a player in neither shows as initials.</div>
+        <div class="toggle-desc">For a match with children in it. Every player is shown by first name and the first letter of their surname (Patrick E) on the stream, the scorecard, the match page and the report. No player cards, headshots, club records or season leaders; no AI or spoken commentary and no AI camera check; the highlights video waits for you to upload it. Replays stay on. Switched on by itself when today's fixture is an age-group side; check it before you go live. First names come from the teams on PlayCricket: a player not on them shows as initials.</div>
       </div>
       <label class="toggle">
         <input type="checkbox" id="junior_mode">
@@ -833,6 +833,7 @@
     <span class="hl-item"><span class="hl-dot" id="hl-photos"></span>Photos: <b id="hl-photos-t">—</b></span>
     <span class="hl-item"><span class="hl-dot" id="hl-badges"></span>Badges: <b id="hl-badges-t">—</b></span>
     <span class="hl-item"><span class="hl-dot" id="hl-ai"></span>AI: <b id="hl-ai-t">—</b></span>
+    <span class="hl-item" id="hl-names-item" style="display:none;"><span class="hl-dot" id="hl-names"></span>Names: <b id="hl-names-t">—</b></span>
     <span class="hl-item" id="hl-thermal-item" style="display:none;"><span class="hl-dot" id="hl-thermal"></span>CPU: <b id="hl-thermal-t">—</b></span>
     <span class="hl-item" id="hl-bitrate-item" style="display:none;"><span class="hl-dot" id="hl-bitrate"></span>Bitrate: <b id="hl-bitrate-t">—</b></span>
     <span class="hl-item" id="hl-sound-item" style="display:none;"><span class="hl-dot" id="hl-sound"></span>Sound: <b id="hl-sound-t">—</b></span>
@@ -1553,18 +1554,21 @@
 <div class="grid">
   <div class="card full">
     <h2>Our players</h2>
-    <p class="hint">Everyone at the club on PlayCricket, with their photo, their sponsor and their
-      <b>Scorecard Name</b>: what Play-Cricket Scorer / NV Play calls them, and so what reaches the
-      scorebar (it doesn't send the PlayCricket ID). Players who share one (brothers, a father and son)
-      can't be told apart on the stream: give each a different Scorecard Name in Play-Cricket Scorer
-      (Tools &rarr; Edit Database &rarr; Player) and the same one here. Left blank, it's taken to be
-      the surname, as the scorer shows it.</p>
+    <p class="hint" style="margin-bottom:10px;">Everyone at the club on PlayCricket, with their photo and their sponsor.
+      The scorer's feed names each player by their <b>Scorecard Name</b> in Play-Cricket Scorer, usually
+      the surname, so players who share a surname (brothers, a father and son) are flagged here: if two
+      of them play in the same match, the stream can't tell them apart. The fix is in Play-Cricket
+      Scorer (Tools &rarr; Edit Database &rarr; Player): give each their own Scorecard Name, as their
+      full name or initial and surname (<i>MAX NICHOLLS</i> or <i>M NICHOLLS</i>), and the app matches
+      it to the team on PlayCricket. During a match, any name the app can't pin to one player shows here
+      and on the Health bar.</p>
+    <div id="pl-feed" class="pl-feed" style="display:none;"></div>
     <div class="pl-bar">
       <button type="button" class="btn btn-test" id="pl-fetch" onclick="plFetch()" style="width:auto;margin:0;padding:0 14px;height:34px;">Update from PlayCricket</button>
       <input type="search" id="pl-find" placeholder="Find a player" oninput="plDraw()">
       <select id="pl-show" onchange="plDraw()">
         <option value="">Everyone</option>
-        <option value="clash">Sharing a Scorecard Name</option>
+        <option value="clash">Sharing a surname</option>
         <option value="nophoto">Without a photo</option>
         <option value="nosponsor">Without a sponsor</option>
       </select>
@@ -4408,17 +4412,6 @@ function plPicCell(p, kind, label) {
   cell.appendChild(acts);
   return cell;
 }
-async function plSaveScorecard(p, input) {
-  var v = input.value.replace(/\s+/g, ' ').trim();
-  if (v === (p.scorecard || '')) return;
-  try {
-    var j = await (await apiFetch('/players/scorecard', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id: p.id, scorecard: v})})).json();
-    if (!j.ok) throw new Error(j.error || 'Not saved');
-    PL.sheet = j.sheet;
-    plMsg(v ? 'Scorecard Name for ' + p.name + ': ' + v.toUpperCase() + '.' : p.name + ' goes back to the surname.');
-    plDraw();
-  } catch (e) { plMsg(e.message, true); }
-}
 function plDraw() {
   var d = PL.sheet || {}, list = document.getElementById('pl-list'), sum = document.getElementById('pl-summary');
   list.textContent = '';
@@ -4430,14 +4423,18 @@ function plDraw() {
   }
   var photos = players.filter(function (p) { return p.photo; }).length, sps = players.filter(function (p) { return p.sponsor; }).length;
   sum.textContent = players.length + ' players' + (d.fetched ? ' (from PlayCricket ' + d.fetched + ')' : '') + ' · ' + photos + ' with a photo · ' +
-    sps + ' with a sponsor · ' + (d.clashes ? d.clashes + ' sharing a Scorecard Name' : 'no Scorecard Name shared');
+    sps + ' with a sponsor · ' + (d.clashes ? d.clashes + ' sharing a surname' : 'no surnames shared');
+  var feed = document.getElementById('pl-feed'), issues = d.scorer_names || [];
+  feed.style.display = issues.length ? '' : 'none';
+  feed.textContent = issues.length ? '⚠ In today\'s match: ' + issues.map(function (i) { return i.text; }).join('; ') +
+    '. Ask the scorer to give each their own Scorecard Name, as on PlayCricket.' : '';
   var t = (document.getElementById('pl-find').value || '').trim().toLowerCase(), show = document.getElementById('pl-show').value;
   var head = document.createElement('div'); head.className = 'pl-row pl-head';
-  ['Player', 'Scorecard Name', 'Photo', 'Sponsor'].forEach(function (h) { var c = document.createElement('div'); c.textContent = h; head.appendChild(c); });
+  ['Player', 'Photo', 'Sponsor'].forEach(function (h) { var c = document.createElement('div'); c.textContent = h; head.appendChild(c); });
   list.appendChild(head);
   var n = 0;
   players.forEach(function (p) {
-    if (t && p.name.toLowerCase().indexOf(t) < 0 && (p.scorecard || p.default || '').toLowerCase().indexOf(t) < 0) return;
+    if (t && p.name.toLowerCase().indexOf(t) < 0) return;
     if (show === 'clash' && !p.clash.length) return;
     if (show === 'nophoto' && p.photo) return;
     if (show === 'nosponsor' && p.sponsor) return;
@@ -4446,18 +4443,12 @@ function plDraw() {
     var nm = document.createElement('div'); nm.className = 'pl-name';
     var b = document.createElement('b'); b.textContent = p.name; nm.appendChild(b);
     var id = document.createElement('span'); id.textContent = 'PlayCricket ' + p.id; nm.appendChild(id);
-    row.appendChild(nm);
-    var sc = document.createElement('div'); sc.className = 'pl-sc';
-    var inp = document.createElement('input'); inp.value = p.scorecard || ''; inp.placeholder = p.default; inp.maxLength = 40;
-    inp.onchange = function () { plSaveScorecard(p, inp); };
-    inp.onkeydown = function (e) { if (e.key === 'Enter') inp.blur(); };
-    sc.appendChild(inp);
     if (p.clash.length) {
-      var w = document.createElement('div'); w.className = 'pl-warn';
-      w.textContent = '⚠ Same as ' + p.clash.join(', ');
-      sc.appendChild(w);
+      var w = document.createElement('span'); w.className = 'pl-warn';
+      w.textContent = '⚠ Shares a surname with ' + p.clash.join(', ') + ': may clash on the scorebar';
+      nm.appendChild(w);
     }
-    row.appendChild(sc);
+    row.appendChild(nm);
     row.appendChild(plPicCell(p, 'headshots', 'photo'));
     row.appendChild(plPicCell(p, 'player_sponsors', 'sponsor'));
     list.appendChild(row);
@@ -5216,6 +5207,14 @@ async function pollHealth() {
     // Thermal (Mac and Windows — hidden where the OS has nothing to show). Windows' limit
     // counts power too, so a laptop off its charger shows here as well.
     var thermItem = document.getElementById('hl-thermal-item');
+    // A name from the scorer the app can't pin to one player (scorernames.go).
+    var nmItem = document.getElementById('hl-names-item'), nms = h.scorer_names || [];
+    nmItem.style.display = nms.length ? '' : 'none';
+    if (nms.length) {
+      hlSet('hl-names', 'hl-warn', nms.length === 1 ? nms[0].text : nms.length + ' unclear — see Players');
+      nmItem.title = nms.map(function (i) { return i.text; }).join('\n') +
+        '\nAsk the scorer to give each their own Scorecard Name, as on PlayCricket (Play-Cricket Scorer: Tools > Edit Database > Player).';
+    }
     if (h.thermal && h.thermal.available) {
       thermItem.style.display = '';
       if (h.thermal.throttled) hlSet('hl-thermal','hl-bad', 'slowed to ' + h.thermal.speed_limit_pct + '% — ' +
