@@ -601,7 +601,7 @@
     <div class="toggle-row" style="margin-top:8px;padding:10px 14px;border:1px solid var(--border);border-radius:6px;">
       <div>
         <div class="toggle-label">Junior match</div>
-        <div class="toggle-desc">For a match with children in it. Every player is shown by first name and the first letter of their surname (Patrick E) on the stream, the scorecard, the match page and the report. No player cards, headshots, club records or season leaders; no AI or spoken commentary and no AI camera check; the highlights video waits for you to upload it. Replays stay on. Switched on by itself when today's fixture is an age-group side; check it before you go live. First names come from the squad roster and the teams on PlayCricket: a player in neither shows as initials.</div>
+        <div class="toggle-desc">For a match with children in it. Every player is shown by first name and the first letter of their surname (Patrick E) on the stream, the scorecard, the match page and the report. No player cards, headshots, club records or season leaders; no AI or spoken commentary and no AI camera check; the highlights video waits for you to upload it. Replays stay on. Switched on by itself when today's fixture is an age-group side; check it before you go live. First names come from the teams on PlayCricket and the Players tab's Scorecard Names: a player in neither shows as initials.</div>
       </div>
       <label class="toggle">
         <input type="checkbox" id="junior_mode">
@@ -2395,14 +2395,6 @@ async function useSponsor(id) {
       <p class="hint">Where the graphics you make on the Social Media tab are saved (in <code>match-graphics</code> inside it).</p>
     </div>
   </div>
-  <div class="card">
-    <h2>Squad roster</h2>
-    <label>Squad Roster — tells brothers apart</label>
-    <p class="hint" style="margin-bottom:8px;">With today's teams entered on PlayCricket, the app tells players with the same surname apart by their PlayCricket IDs, so this is only needed when two of them play in the <b>same match</b> and the scorer's feed gives only the surname (the pre-match check names them). Simpler still: in Play-Cricket Scorer, set each one's <b>Scorecard Name</b> to his full name (Tools &rarr; Edit Database &rarr; Player), once, and they're told apart with no roster. One player per line as <b>number = Full Name</b> (e.g. <code>21 = Peter Smith</code>), with the shirt number the scorer uses. Add photos in the <b>Pictures</b> tab.</p>
-    <textarea id="roster-text" rows="8" placeholder="21 = Peter Smith&#10;7 = James Smith&#10;14 = Michael Smith&#10;9 = Karl Jones&#10;23 = Jamie Jones" style="width:100%;background:var(--surface-2);border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:var(--text);padding:10px;font-size:13px;font-family:monospace;box-sizing:border-box;resize:vertical;"></textarea>
-    <button class="btn btn-test" onclick="saveRoster()" style="margin-top:8px;width:100%;">Save roster</button>
-    <span id="roster-status" style="margin-left:10px;font-size:12px;"></span>
-  </div>
 </div>
 </section>
 
@@ -3511,38 +3503,6 @@ function checkBadges(homeId, awayId, homeAbbrev, awayAbbrev) {
   }
   check('home', homeId, homeAbbrev);
   check('away', awayId, awayAbbrev);
-}
-
-function parseRosterText(t) {
-  var r = {};
-  (t||'').split('\n').forEach(function(line){
-    var m = line.match(/^\s*(\d+)\s*[=,:\-\s]\s*(.+?)\s*$/);
-    if (m) r[m[1]] = m[2].trim();
-  });
-  return r;
-}
-function rosterToText(r) {
-  return Object.keys(r||{}).sort(function(a,b){return (+a)-(+b);})
-    .map(function(k){ return k + ' = ' + r[k]; }).join('\n');
-}
-async function loadRoster() {
-  try {
-    var s = await (await apiFetch('/state')).json();
-    var ta = document.getElementById('roster-text');
-    if (ta) ta.value = rosterToText(s.roster || {});
-  } catch(e){}
-}
-async function saveRoster() {
-  var ta = document.getElementById('roster-text');
-  var st = document.getElementById('roster-status');
-  if (!ta) return;
-  var roster = parseRosterText(ta.value);
-  try {
-    await apiFetch('/state', {method:'POST', headers:{'Content-Type':'application/json'},
-                           body: JSON.stringify({roster: roster})});
-    var n = Object.keys(roster).length;
-    if (st){ st.textContent = '✓ Saved ' + n + ' players'; st.style.color = '#34c759'; }
-  } catch(e){ if (st){ st.textContent = 'Error: ' + e.message; st.style.color = 'var(--bad)'; } }
 }
 
 async function loadLogoOptions() {  try {
@@ -5009,7 +4969,6 @@ document.getElementById('home_abbrev')?.addEventListener('input',updatePreview);
 document.getElementById('away_abbrev')?.addEventListener('input',updatePreview);
 loadState().then(refreshSideOn);
 loadLogoOptions();
-loadRoster();
 loadDataStatus();
 
 // ── Match-day checklist ──────────────────────────────────────

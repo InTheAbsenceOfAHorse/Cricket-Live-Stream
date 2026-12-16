@@ -60,7 +60,7 @@ installer, no command windows: download one file, double-click it, and it sets i
 - [Control panel](#control-panel)
 - [Features at a glance](#features-at-a-glance)
 - [Player photos](#player-photos-new-in-v2)
-- [Squad roster](#squad-roster-new-in-v2)
+- [Scorecard Names](#scorecard-names)
 - [Club badges](#club-badges)
 - [Platform support](#platform-support)
 - [File structure](#file-structure)
@@ -467,7 +467,7 @@ You do not need to re-enter them manually.
 It lets you:
 - Set opposition name and kit colour
 - **Pick club badges** for either team from a dropdown (no need to name files perfectly)
-- **Edit the squad roster** — map shirt numbers to full player names so cards resolve correctly
+- **Players tab** — every club player from PlayCricket with their photo, sponsor and Scorecard Name
 - Turn individual graphics on or off
 - Test and configure replays
 - Enter your Anthropic API key (powers commentary, player-card stats prose, match reports, and social posts)
@@ -500,7 +500,7 @@ Drag a tile by the grip in its title to put each tab in your own order.
 | Fall-of-wicket card with dismissal detail | NV Play output file |
 | Player card with photo + season stats | NV Play output file + player photos (Pictures tab) + PlayCricket API key |
 | Opposition player stats | PlayCricket API key |
-| Squad roster (resolves brothers / duplicate accounts) | Set in control panel |
+| Scorecard Names (tell brothers / shared surnames apart) | Players tab + Play-Cricket Scorer |
 | Over summary / partnership / worm panels | NV Play output file |
 | Player milestones (50s/100s) | NV Play output file |
 | Boundary & six flashes | NV Play output file |
@@ -541,18 +541,10 @@ Drag a tile by the grip in its title to put each tab in your own order.
 
 Player cards show a circular headshot next to the batter's name and season stats.
 
-**Setup:** control panel → **Pictures** → Player photos → **Add photos…**, naming each
-after the player. With the squad roster entered, the tab lists who still needs a photo,
-with an **Add photo…** button beside each. Because NV Play provides surnames only, the
-overlay matches names loosely, so you don't have to be exact — any of these names will
-match a batter shown as "Smith":
-
-```
-Smith.jpg
-smith.png
-J_Smith.jpg
-JOHN_SMITH.png
-```
+**Setup:** control panel → **Players**: every player at the club, from PlayCricket, with
+**Add photo…** and **Add sponsor…** beside each. Photos are saved under the player's
+PlayCricket ID, so the scorebar, highlight cards and graphics all find them. Photos named
+after a player ("John Walker.jpg") in the photos folder still work too.
 
 Square images around 400x400 work best. Supported formats: JPG, PNG, WebP. No restart
 needed — add a photo and it appears the next time that batter comes in. If no photo is
@@ -561,35 +553,21 @@ found, the card simply shows initials instead.
 The photos are kept in `headshots/` beside CricketStream; a club that keeps them elsewhere
 can point Setup → **Where pictures are kept** at that folder.
 
-For players who share a surname (brothers are common at club level), you can also name a
-photo by **shirt number** — `21.png`, `28.jpg` — and the squad roster (below) will pin it
-to the right player.
-
 ---
 
-## Squad roster (new in v2)
+## Scorecard Names
 
-NV Play only sends surnames, so two brothers both show as "Smith", and a player with two
-PlayCricket accounts can appear twice in the stats. The squad roster solves both.
+NV Play sends the name the scorer has for each player, its **Scorecard Name**, which is
+usually just the surname, so two brothers both show as "SMITH". The **Players** tab shows
+each player's Scorecard Name (the surname unless you've set one) and flags any that are
+shared. To tell them apart, give each their own in Play-Cricket Scorer (Tools → Edit
+Database → Player, e.g. "STEVE SMITH") and type the same on the Players tab. The app then
+knows exactly who each one is for their photo, sponsor, season stats, milestones, the live
+graphics and whose innings it is. Once is enough; it carries over from match to match.
 
-In the control panel, open **Squad Roster** and enter one player per line, mapping their
-**shirt number** to their **full name**:
-
-```
-21 = Steve Smith
-28 = John Smith
-14 = Paul Smith
-```
-
-The PCS Pro template sends each batter's shirt number alongside their name, so the overlay
-uses the number to look up the correct full name — and from there the correct photo and the
-correct season stats. Brothers no longer get mixed up, and where a player has more than one
-PlayCricket account the stats use their most-played (regular) account automatically.
-
-You only need to do this once per season, and only for players whose surname is shared or
-ambiguous. Everyone else resolves fine by surname alone. For this to work, the scorer's
-NV Play / PCS Pro squad must have shirt numbers assigned, and you must deploy the v2
-`scoreboard.template` (see the upgrade notes in `CHANGELOG.md`).
+With today's teams entered on PlayCricket, players with the same surname in different
+matches are told apart anyway: only two in the same match need their own Scorecard Name.
+The pre-match check names any who still do.
 
 **Checking a player's stats match.** If a card shows a photo but no stats (or you suspect
 the wrong record), open this in a browser while the server is running:
@@ -805,7 +783,7 @@ a control-panel health strip and a quickstart pre-flight check; threaded server;
 security (secrets no longer readable from the browser, atomic state writes, escaped names).
 
 **v2.0** — Broadcast layer release. Player cards with photos and live PlayCricket season
-stats for both sides; squad roster (shirt numbers) to resolve brothers, shared surnames,
+stats for both sides; squad roster (shirt numbers, since replaced by the Players tab's Scorecard Names) to resolve brothers, shared surnames,
 and duplicate PlayCricket accounts; cumulative worm chart in team colours; full-word
 dismissals on the wicket card; AI over commentary, match reports, and social posts (Claude);
 automatic club-badge matching by PlayCricket club ID with a manual picker; drinks-break

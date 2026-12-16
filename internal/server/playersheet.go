@@ -188,3 +188,16 @@ func PlayersSheet() M {
 		"fetched": clubPlayersRead().Fetched, "stale": clubPlayersStale(),
 		"can_fetch": trim(gs(st, "playcricket_api_key", "")) != "" && trim(gs(st, "home_club_id", "")) != ""}
 }
+
+// namedOnPlayersTab are the club players (full names, lower case) the club has given a
+// Scorecard Name: told apart on the scorebar however many share their surname.
+func namedOnPlayersTab() map[string]bool {
+	out := map[string]bool{}
+	names := scorecardNames()
+	for _, p := range ClubPlayers() {
+		if names[p.ID] != "" {
+			out[strings.ToLower(p.Name)] = true
+		}
+	}
+	return out
+}

@@ -1807,7 +1807,7 @@ func (c *ctx) playerStats() {
 		note := ""
 		if len(same) > 1 {
 			note = "more than one player shares this surname, so the surname-only match is " +
-				"suppressed — add them to the roster with shirt numbers"
+				"suppressed — give each their own Scorecard Name (Players tab)"
 		}
 		c.json(M{"query": name, "shirt_num": num, "resolved": lookupBy, "playcricket_id": pid,
 			"by_id":    pid != "" && len(gm(gm(ss, "by_id"), pid)) > 0,

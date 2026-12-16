@@ -84,3 +84,31 @@ func TestPlayersTab(t *testing.T) {
 		t.Fatalf("player_names.json: %s %v", b, err)
 	}
 }
+
+// Scorecard Names do what the squad roster's shirt numbers did: the scorebar name finds
+// the full name everywhere (photos, stats, milestones), and settles a surname clash.
+func TestScorecardNamesReplaceTheRoster(t *testing.T) {
+	newTestServer(t, "pw")
+	stubClubPlayers(t)
+	setState(t, M{"playcricket_api_key": "k", "home_club_id": "4772"})
+	if _, err := FetchClubPlayers(); err != nil {
+		t.Fatal(err)
+	}
+	if full, byName := resolvePlayer("MAX NICHOLLS", ""); byName {
+		t.Fatalf("resolved before any Scorecard Name: %s", full)
+	}
+	SetScorecardName("101", "MAX NICHOLLS")
+	SetScorecardName("102", "MILO NICHOLLS")
+	if full, byName := resolvePlayer("MAX NICHOLLS", ""); !byName || full != "Max Nicholls" {
+		t.Fatalf("resolvePlayer: %s %v", full, byName)
+	}
+	teams := M{"ok": true, "home": M{"players": []any{M{"name": "Max Nicholls"}, M{"name": "Milo Nicholls"}}},
+		"away": M{"players": []any{}}}
+	if r := todaysSurnames(LoadState(), teams); r == nil || r.Status != "ok" {
+		t.Fatalf("named on the Players tab, yet a clash: %v", r)
+	}
+	SetScorecardName("102", "")
+	if r := todaysSurnames(LoadState(), teams); r == nil || r.Status != "warn" || !strings.Contains(r.Fix, "Players tab") {
+		t.Fatalf("one unnamed: %v", r)
+	}
+}
