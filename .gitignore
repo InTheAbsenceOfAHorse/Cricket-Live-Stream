@@ -119,6 +119,7 @@ match_pages/
 # download / the copy it set aside.
 backups/
 logs/
+tools/
 CricketStream-*.zip
 *.download
 *.old

@@ -1,6 +1,7 @@
 package server
 
 import (
+	"errors"
 	"os"
 	"strings"
 	"testing"
@@ -77,5 +78,30 @@ func TestPracticeMatchGraphicsNeverPosted(t *testing.T) {
 	i := strings.Index(src, `if !gb(st, "live_graphics_post_"+platform, false) {`)
 	if i < 0 || !strings.Contains(src[i:i+400], "rehearsalMatchID() != \"\"") {
 		t.Fatal("posting doesn't check for a practice match")
+	}
+}
+
+// Instagram connected and no tunnel program: the pre-match check says so and fetches it.
+func TestPrecheckFetchesTheTunnelForInstagram(t *testing.T) {
+	sandbox(t, "")
+	mustEq(t, pcTunnel(LoadState()).Status, "skip") // nothing needs it
+	if err := os.WriteFile(ConfigFile, []byte("[Social]\ninstagram_token = IGTOKEN123456\ninstagram_user_id = 1784\n"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if !gb(gm(SocialStatus(), "instagram"), "connected", false) {
+		t.Fatal("Instagram not connected")
+	}
+	asked := make(chan bool, 1)
+	ensureCloudflared = func(func(string)) (string, error) { asked <- true; return "", errors.New("offline") }
+	if cloudflaredFound() {
+		t.Skip("this machine has cloudflared installed")
+	}
+	if r := pcTunnel(LoadState()); r.Status != "warn" {
+		t.Fatal(r)
+	}
+	select {
+	case <-asked:
+	case <-time.After(2 * time.Second):
+		t.Fatal("the check didn't start fetching it")
 	}
 }

@@ -1525,7 +1525,7 @@
       <div class="sp-two" style="margin-top:10px;">
         <div>
           <b style="font-size:13px;">Instagram</b>
-          <p class="hint">The club's account must be a <b>professional</b> one (business or creator: free, in Instagram's settings). At developers.facebook.com make an app, add the Instagram product (&ldquo;API setup with Instagram login&rdquo;), add the club's account and press <b>Generate token</b>. Paste that token here: the app renews it every week so it never runs out. Instagram fetches the pictures from the internet, so this laptop also needs Cloudflare's free <b>cloudflared</b> program (it's opened for the minute a post takes, showing only that post's pictures).</p>
+          <p class="hint">The club's account must be a <b>professional</b> one (business or creator: free, in Instagram's settings). At developers.facebook.com make an app, add the Instagram product (&ldquo;API setup with Instagram login&rdquo;), add the club's account and press <b>Generate token</b>. Paste that token here: the app renews it every week so it never runs out. Instagram fetches the pictures from the internet, so the app uses Cloudflare's free <b>cloudflared</b> program, opened for the minute a post takes and showing only that post's pictures. Nothing to install: the app fetches it from Cloudflare's own release (checked against Cloudflare's published checksum) once the account's connected.</p>
           <input type="password" id="sp-instagram_token" placeholder="Instagram token" autocomplete="off">
           <div class="btn-row" style="margin-top:6px;">
             <button class="btn btn-test" onclick="spSaveKeys('instagram')" style="flex:1;">Save and check</button>
@@ -4468,7 +4468,7 @@ function spAccountsLine() {
   var ig = a.instagram || {}, x = a.x || {};
   bits.push('Instagram: ' + (ig.connected ? '@' + (ig.username || '?') + (ig.expires ? ' (token good to ' + ig.expires + ', renewed weekly)' : '') : 'not connected'));
   bits.push('X: ' + (x.connected ? '@' + (x.username || '?') : 'not connected'));
-  if (ig.connected && !a.tunnel) bits.push('⚠ cloudflared isn\'t installed: Instagram can\'t fetch the pictures without it');
+  if (ig.connected && !a.tunnel) bits.push('⚠ Cloudflare\'s tunnel program isn\'t here yet (Instagram collects the pictures through it): it\'s being fetched. If it doesn\'t arrive, Setup → Run pre-match check says why');
   document.getElementById('sp-accounts').textContent = bits.join(' · ');
 }
 async function spLoad(pick) {

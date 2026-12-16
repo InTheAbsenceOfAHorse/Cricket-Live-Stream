@@ -874,8 +874,8 @@ It talks to these services, only to do what you've asked it to:
 | YouTube (Google) | Only if you sign in to YouTube from the control panel | The stream title and settings you choose |
 | Anthropic (Claude) | Only if you add an AI key and use the AI features | Match facts and figures for commentary and reports; with the camera spotter switched on, camera snapshots |
 | Open-Meteo | The weather graphic | Your ground's location |
-| Cloudflare | The upload speed test; a Cloudflare Tunnel only if you switch one on | Test data; the control panel's traffic through the tunnel |
-| GitHub | Checking for a newer version | Nothing beyond the request itself |
+| Cloudflare | The upload speed test; a Cloudflare Tunnel only if you switch one on; for the minute an Instagram post takes | Test data; the control panel's traffic through the tunnel; that post's pictures, to Instagram |
+| GitHub | Checking for a newer version; fetching Cloudflare's tunnel program (when Instagram posting or a tunnel needs it) and OBS's installer (Install OBS, where Windows has no winget) | Nothing beyond the request itself |
 | Discord | Only if you paste a webhook link into Settings → Alerts on Discord | The alert's words and your club's name |
 | RainViewer, OpenStreetMap | The rain radar, when it's shown | Your ground's location (as map tiles) |
 

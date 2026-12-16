@@ -255,7 +255,12 @@ problem + what to do + pause) or print and `console.Pause()`.
   weekly (`igRefreshIfDue`); it only FETCHES pictures from a public `image_url`, JPEG only, so
   `servePictures` serves just that post's JPEGs at a random path on loopback and
   `startPostTunnel` opens a cloudflared quick tunnel to that server alone for the post — never
-  the panel. Every Instagram error goes through `igClean` (the token is in the form). Tests stub
+  the panel. cloudflared is never assumed installed: `internal/cloudflared` finds it (tools/,
+  beside the app, PATH, the installers' folders) or fetches it from Cloudflare's GitHub release
+  through `internal/fetchtool`, which uses nothing that doesn't match its published SHA-256
+  (GitHub's digest, else the release notes' line) and nothing that has none. It's fetched when
+  Instagram's connected (at start, on saving the keys, by the pre-match check's `pcTunnel`) and
+  before a remote quick tunnel. Tests stub `ensureCloudflared` (the sandbox does). Every Instagram error goes through `igClean` (the token is in the form). Tests stub
   `xAPI`, `igAPI` and `startPostTunnel`; never point a test at the real APIs (it posts publicly).
   Not yet run against the real Instagram or X.
 - **Live graphics** (`livegraphics.go`, `MakeLiveGraphics` on every /live poll after the loggers;

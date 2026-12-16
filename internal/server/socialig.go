@@ -26,6 +26,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"cricketstream/internal/cloudflared"
 )
 
 var (
@@ -154,20 +156,36 @@ func startInstagramRefresh() {
 
 // ── The pictures, briefly public ─────────────────────────────────
 
-func cloudflaredFound() bool {
-	_, err := exec.LookPath("cloudflared")
-	return err == nil
+func cloudflaredFound() bool { return cloudflared.Find() != "" }
+
+// ensureCloudflared is cloudflared.Ensure; the sandbox stubs it (no test downloads).
+var ensureCloudflared = cloudflared.Ensure
+
+// prefetchCloudflared fetches Cloudflare's tunnel program in the background if it isn't
+// here, so a missing one is put right days before a post needs it, not at the first wicket.
+func prefetchCloudflared(why string) {
+	if cloudflaredFound() {
+		return
+	}
+	go func() {
+		defer func() { recover() }()
+		say("  Cloudflare's tunnel program isn't on this laptop (%s): fetching it...", why)
+		if _, err := ensureCloudflared(func(l string) { say("    %s", l) }); err != nil {
+			say("  ⚠  Cloudflare's tunnel program didn't download: %v. It's tried again at the next start.", err)
+		}
+	}()
 }
 
 // startPostTunnel puts local (http://127.0.0.1:port) on the internet through a Cloudflare
 // quick tunnel and returns its https address once it answers. Swappable for tests.
 var startPostTunnel = func(local, probe string) (string, func(), error) {
-	if !cloudflaredFound() {
-		return "", nil, fmt.Errorf("Instagram fetches the pictures from the internet, so the app needs Cloudflare's free " +
-			"cloudflared program on this laptop for the minute a post takes: install it from " +
-			"https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/")
+	exe, err := ensureCloudflared(nil) // here already, or fetched now (a minute at most)
+	if err != nil {
+		return "", nil, fmt.Errorf("Instagram fetches the pictures from the internet, so the app needs Cloudflare's free "+
+			"cloudflared program, and it couldn't be fetched (%v). It's tried again at the next start; or install it from "+
+			"https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/", err)
 	}
-	cmd := exec.Command("cloudflared", "tunnel", "--no-autoupdate", "--url", local)
+	cmd := exec.Command(exe, "tunnel", "--no-autoupdate", "--url", local)
 	hideWindow(cmd)
 	out, err := cmd.StdoutPipe()
 	if err == nil {

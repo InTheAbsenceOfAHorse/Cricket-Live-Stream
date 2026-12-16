@@ -12,6 +12,7 @@ import (
 
 	qrcode "github.com/skip2/go-qrcode"
 
+	"cricketstream/internal/cloudflared"
 	"cricketstream/internal/port"
 )
 
@@ -70,7 +71,21 @@ var cfURLPattern = regexp.MustCompile(`https://[a-zA-Z0-9\-]+\.trycloudflare\.co
 // Cloudflare account needed) and captures the https://*.trycloudflare.com URL it
 // prints. Safe to call even if cloudflared isn't installed.
 func startCloudflareTunnel() {
-	cmd := exec.Command("cloudflared", "tunnel", "--url", fmt.Sprintf("http://127.0.0.1:%d", Port))
+	exe := cloudflared.Find()
+	if exe == "" { // fetched first (Cloudflare's own release, checked), then started
+		go func() {
+			defer func() { recover() }()
+			say("  Cloudflare Tunnel: fetching Cloudflare's tunnel program first...")
+			if _, err := ensureCloudflared(func(l string) { say("    %s", l) }); err != nil {
+				say("  ✗  Cloudflare Tunnel: cloudflared couldn't be fetched (%v) — install it from", err)
+				say("     https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/")
+				return
+			}
+			startCloudflareTunnel()
+		}()
+		return
+	}
+	cmd := exec.Command(exe, "tunnel", "--url", fmt.Sprintf("http://127.0.0.1:%d", Port))
 	hideWindow(cmd)
 	out, err := cmd.StdoutPipe()
 	if err == nil {
@@ -78,12 +93,7 @@ func startCloudflareTunnel() {
 		err = cmd.Start()
 	}
 	if err != nil {
-		if _, lerr := exec.LookPath("cloudflared"); lerr != nil {
-			say("  ✗  Cloudflare Tunnel: 'cloudflared' not installed — see")
-			say("     https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/")
-		} else {
-			say("  ✗  Cloudflare Tunnel failed to start: %v", err)
-		}
+		say("  ✗  Cloudflare Tunnel failed to start: %v", err)
 		return
 	}
 	cfMu.Lock()

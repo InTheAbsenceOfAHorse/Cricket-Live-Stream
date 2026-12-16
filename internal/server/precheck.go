@@ -26,6 +26,7 @@ import (
 	"time"
 
 	"cricketstream/internal/ai"
+	"cricketstream/internal/cloudflared"
 	"cricketstream/internal/clubhouse"
 	"cricketstream/internal/discord"
 	"cricketstream/internal/ini"
@@ -149,10 +150,17 @@ func obsIsLocal(st M) bool {
 	return h == "localhost" || h == "127.0.0.1" || h == ""
 }
 
+// obsInstalledForCheck: OBS Studio is installed here (the sandbox says yes).
+var obsInstalledForCheck = func() bool { return obs.FindOBS() != "" }
+
 func pcOBS(st M) CheckResult {
 	port := gi(st, "obs_port", 4455)
 	if port == 0 {
 		port = 4455
+	}
+	if obsIsLocal(st) && !obsInstalledForCheck() {
+		return chk("bad", "OBS Studio isn't installed on this laptop.",
+			"Open CricketStream's own window: the home screen's Install OBS fetches and installs it (Windows asks to allow it).")
 	}
 	if obsIsLocal(st) && !precheckPortOpen(port) {
 		return chk("warn", "OBS isn't open.", "Fine before match day — on the day, the checklist's Start OBS opens it.")
@@ -830,6 +838,34 @@ var Prechecks = []struct {
 	{"clubhouse", "Clubhouse screen", pcClubhouse},
 	{"clubhouse_version", "Clubhouse screen's version", pcScreenVersion},
 	{"discord", "Discord alerts", pcDiscord},
+	{"tunnel", "Cloudflare's tunnel program", pcTunnel},
+}
+
+// pcTunnel: cloudflared, where something needs it (Instagram posts collect their pictures
+// through it; remote access can use it). It's fetched by itself, so missing is a warning.
+func pcTunnel(st M) CheckResult {
+	ig := gb(gm(SocialStatus(), "instagram"), "connected", false)
+	if !ig && !CloudflareTunnel {
+		return chk("skip", "Nothing needs it.", "")
+	}
+	need := "Instagram posts"
+	if !ig {
+		need = "Remote access"
+	} else if CloudflareTunnel {
+		need = "Instagram posts and remote access"
+	}
+	if cloudflaredFound() {
+		return chk("ok", "Here, for "+strings.ToLower(need[:1])+need[1:]+".", "")
+	}
+	if fetching, why := cloudflared.Status(); fetching {
+		return chk("warn", "Being fetched now (from Cloudflare's own release).", "")
+	} else if why != "" {
+		return chk("warn", need+" need it, and fetching it failed: "+why+".",
+			"It's tried again at every start, so check the internet. Or install it from "+
+				"https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/")
+	}
+	prefetchCloudflared(need + " need it")
+	return chk("warn", "Not on this laptop yet: fetching it now.", "Run this check again in a minute.")
 }
 
 var (

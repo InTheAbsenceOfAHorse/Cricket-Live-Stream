@@ -111,6 +111,9 @@ func socialChecklist(st M, t float64, job M) M {
 		on := gb(st, "live_graphics_post_"+p[0], false)
 		connected := gb(gm(acc, p[0]), "connected", false)
 		switch {
+		case on && connected && p[0] == "instagram" && !cloudflaredFound():
+			item("post_"+p[0], p[1], "todo", "Waiting for Cloudflare's tunnel program (Instagram collects the "+
+				"pictures through it): it's being fetched. See Setup → Run pre-match check if it doesn't arrive.", "", "")
 		case on && connected:
 			item("post_"+p[0], p[1], "done", "Each live graphic is posted as it's made.", "", "")
 		case on:

@@ -305,6 +305,7 @@ func SaveSocialSettings(d M) (M, error) {
 		} else {
 			persistConfigValue("Social", "instagram_user_id", id)
 			persistConfigValue("Social", "instagram_username", name)
+			prefetchCloudflared("Instagram posts need it")
 		}
 	}
 	out := SocialStatus()

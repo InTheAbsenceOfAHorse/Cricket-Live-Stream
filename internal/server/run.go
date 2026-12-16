@@ -61,7 +61,10 @@ func Start() {
 	}
 	startLiveGraphics()
 	startInstagramRefresh() // keeps the club's Instagram token from running out
-	TalkResume()            // only after a crash: a clean stop leaves nothing to pick up
+	if gb(gm(SocialStatus(), "instagram"), "connected", false) {
+		prefetchCloudflared("Instagram posts need it")
+	}
+	TalkResume() // only after a crash: a clean stop leaves nothing to pick up
 	if CloudflareTunnel {
 		if ClubPassword == "" {
 			say("  ✗  Cloudflare Tunnel is enabled in config.ini but club_password is blank.")

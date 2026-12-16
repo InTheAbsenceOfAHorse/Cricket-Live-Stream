@@ -1100,7 +1100,12 @@ func TestMoveSettingsBetweenLaptops(t *testing.T) {
 func TestInstallOBSFromTheMatchDayScreen(t *testing.T) {
 	ta := newTestApp(t)
 	saved := [3]any{obsInstalled, findWinget, runInstall}
+	savedFetch, savedCan, savedRun := fetchOBSInstaller, canFetchOBS, runInstaller
+	canFetchOBS = func() bool { return false }
+	fetchOBSInstaller = func(func(string)) (string, error) { t.Error("fetched OBS"); return "", errors.New("no") }
+	runInstaller = func(string, func(string)) error { t.Error("ran an installer"); return errors.New("no") }
 	t.Cleanup(func() {
+		fetchOBSInstaller, canFetchOBS, runInstaller = savedFetch, savedCan, savedRun
 		obsInstalled = saved[0].(func() bool)
 		findWinget = saved[1].(func() string)
 		runInstall = saved[2].(func(string, func(string)) error)
@@ -1144,8 +1149,31 @@ func TestInstallOBSFromTheMatchDayScreen(t *testing.T) {
 		t.Errorf("after a failure: %v", o)
 	}
 
-	// No winget (an old Windows, a Mac): the download link instead.
+	// No winget, but 64-bit Windows: OBS's own installer, fetched (checked) and run.
 	findWinget = func() string { return "" }
+	canFetchOBS = func() bool { return true }
+	installer := filepath.Join(t.TempDir(), "OBS-Studio-33.0.0-Windows-x64-Installer.exe")
+	fetchOBSInstaller = func(say func(string)) (string, error) {
+		os.WriteFile(installer, []byte("x"), 0o644)
+		return installer, nil
+	}
+	var ran string
+	runInstaller = func(p string, say func(string)) error { ran = p; installed = true; return nil }
+	if o := ta.status()["obs"].(M); o["can_install"] != true {
+		t.Fatalf("no winget, can fetch: %v", o)
+	}
+	ta.api("POST", "install_obs", M{})
+	ta.waitFor("installed from OBS's installer", func(st M) bool { o, _ := st["obs"].(M); return o["result"] == "installed" && o["installed"] == true })
+	if ran != installer {
+		t.Errorf("ran %q", ran)
+	}
+	if _, err := os.Stat(installer); err == nil {
+		t.Error("the 150 MB installer was kept")
+	}
+
+	// Neither (a Mac): the download link instead.
+	installed = false
+	canFetchOBS = func() bool { return false }
 	if r := ta.api("POST", "install_obs", M{}); r.status != 409 || !strings.Contains(r.body, "obsproject.com") {
 		t.Errorf("without winget: %d %s", r.status, r.body)
 	}
