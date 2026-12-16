@@ -517,7 +517,17 @@ problem + what to do + pause) or print and `console.Pause()`.
   Scorecard Name box: a second copy in the app only drifted from the scorer's. During a match
   `CheckScorerNames` (`scorernames.go`, every /live frame) checks each feed name against today's
   two XIs (`whoCouldItBe`): one that could be two players, or nobody, is said once and listed in
-  `/health`'s `scorer_names` (the Health bar's Names item) and the tab. Off in junior mode.
+  `/health`'s `scorer_names` (the Health bar's Names item) and the tab, and put in a box on
+  top of every window where the scorer is (`tellScorer`, `internal/ontop`: a topmost
+  MessageBoxW, never MB_SETFOREGROUND, so a key meant for the next ball can't close it). In
+  agent mode the next `/pcs` poll carries the names (`n`, `w`) and the AGENT builds the box:
+  the agent has no key, so it shows only names (`ontop.CleanName`: letters, no digits or
+  dots), each once, 12 at most — never send it text. The dismissal's fielder is checked too
+  (`notAFielder` skips unsure and substitutes). Go live (`checklistAction`) first answers
+  `confirm: "names"` with `goLiveNamesQuestion` (shared surnames in today's XIs, today's
+  issues); the panel and the clubhouse screen ask and resend `names_checked`. It's a question,
+  never a block. Tests stub `showOnTop` (the sandbox does) and the agent's `showBox`. Off in
+  junior mode.
 - **Two of one surname on the day get display names** (`shortnames.go`): "NICHOLLS MA" /
   "NICHOLLS MI", from today's XIs (`sameSurnameTags`), put on the /live frame as `short_names`
   (feed name -> tag) only when there are any, so a frame without them is the bytes it always

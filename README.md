@@ -566,10 +566,14 @@ on PlayCricket, so it knows exactly who each one is for their photo, sponsor, se
 milestones, the live graphics and whose innings it is. Once is enough; it carries over from
 match to match.
 
-The pre-match check names any players sharing a surname in today's match. During the
-match, a name the app can't pin to one player (it could be two, or it's on neither team
-sheet) appears on the Health bar and the Players tab, so the scorer can fix it there and
-then.
+The pre-match check names any players sharing a surname in today's match, and **Go live**
+asks about them before the stream starts (answer "go live anyway" if the scorer has already
+done it: it never stops the stream). During the match, a name the app can't pin to one
+player (it could be two, or it's on neither team sheet), batter, bowler or the fielder in a
+dismissal, puts a box on top of every window on the scorer's laptop (on Windows) with the
+fix: the streaming laptop, or the scoring laptop in two-laptop mode. It doesn't take the
+keyboard, so a key pressed for the next ball still goes to Play-Cricket Scorer. It's also on
+the Health bar and the Players tab.
 
 **Checking a player's stats match.** If a card shows a photo but no stats (or you suspect
 the wrong record), open this in a browser while the server is running:

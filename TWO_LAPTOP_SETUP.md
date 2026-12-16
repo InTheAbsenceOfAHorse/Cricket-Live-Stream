@@ -10,6 +10,13 @@ The scoring laptop runs CricketStream too — the same single file — set up as
 every ball and makes it available to your laptop over the club's wifi. It doesn't
 talk to PCS Pro, doesn't change any file, and doesn't need internet.
 
+The one thing it shows the scorer: if the scorer has a player down by a name the stream
+can't pin to one player (two brothers both "NICHOLLS", or a name on neither team sheet on
+PlayCricket), a box appears on the scoring laptop, on top of Play-Cricket Scorer, saying
+who it could be and how to fix it (a Scorecard Name of their own). It doesn't take the
+keyboard, so a key pressed for the next ball still goes to Play-Cricket Scorer. Each name
+is said once. (On Windows; on a Mac the streaming laptop's Health bar says it instead.)
+
 This is one of two ways to split the scoring and streaming machines apart — see
 [BRIDGE.md](BRIDGE.md) for the other (the **bridge**), which is aimed at
 machines that *aren't* on the same local network (reached over Tailscale, with a

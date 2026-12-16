@@ -231,7 +231,11 @@ func checklistRunStartOBS() {
 }
 
 // ChecklistAction does one checklist step: (http status, body).
-func ChecklistAction(action string) (int, M) {
+func ChecklistAction(action string) (int, M) { return checklistAction(action, false) }
+
+// checklistAction is ChecklistAction with Go live's answer to its question about names
+// (namesChecked: asked and answered "go live anyway").
+func checklistAction(action string, namesChecked bool) (int, M) {
 	st := LoadState()
 	switch action {
 	case "start_obs":
@@ -263,6 +267,11 @@ func ChecklistAction(action string) (int, M) {
 		}
 		if gb(r[0], "outputActive", false) {
 			return 200, M{"ok": true, "message": "Already live."}
+		}
+		if !namesChecked {
+			if q := goLiveNamesQuestion(st); q != "" {
+				return 200, M{"ok": false, "confirm": "names", "question": q}
+			}
 		}
 		if r = obsCall(st, []obsws.Req{{Type: "StartStream"}}, 8*time.Second); r == nil || r[0] == nil {
 			return 200, M{"ok": false, "error": "OBS wouldn't start the stream — check the stream key (OBS → Settings → Stream)."}

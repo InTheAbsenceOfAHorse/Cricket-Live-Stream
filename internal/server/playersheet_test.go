@@ -1,7 +1,10 @@
 package server
 
 import (
+	"fmt"
 	"image/color"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"testing"
 )
@@ -80,4 +83,83 @@ func TestScorerNamesCheckedAgainstTodaysTeams(t *testing.T) {
 	setState(t, M{"junior_mode": true})
 	CheckScorerNames(frame("NICHOLLS", "MCKEGG", "SMITH"))
 	mustEq(t, len(ScorerNameIssues()), 0)
+}
+
+// teamSheets puts today's two team sheets in place, as PlayCricket would.
+func teamSheets(t *testing.T, home, away []string) {
+	t.Helper()
+	setState(t, M{"home_team": "Old Buckenham CC", "pc_match_id": "7435038"})
+	saved, savedKey := lineupsOut, lineupsKey
+	t.Cleanup(func() { lineupsOut, lineupsKey = saved, savedKey; scorerNamesMatch = "" })
+	side := func(ns []string) M {
+		var ps []any
+		for i, n := range ns {
+			ps = append(ps, M{"name": n, "id": fmt.Sprint(i + 1)})
+		}
+		return M{"players": ps}
+	}
+	lineupsMu.Lock()
+	lineupsKey, lineupsOut = "7435038", M{"ok": true, "ours": "home", "home": side(home), "away": side(away)}
+	lineupsMu.Unlock()
+}
+
+// A name the stream can't place goes in a box on top, once, with the fix: here, or on the
+// scorer's laptop in two-laptop mode. The fielder named in a dismissal is checked too.
+func TestScorerNamesBoxedWhereTheScorerIs(t *testing.T) {
+	sandbox(t, "")
+	teamSheets(t, []string{"Max Nicholls", "Milo Nicholls", "Ben McKegg"}, []string{"John Smith"})
+	frame := func(bowler, fielder string) M {
+		return M{"batter1": M{"name": "SMITH"}, "bowler": M{"name": bowler}, "lastWicketFielder": fielder}
+	}
+	CheckScorerNames(frame("NICHOLLS", "Unsure"))
+	CheckScorerNames(frame("NICHOLLS", "sub (Jones)")) // a substitute isn't on the team sheet, and fine
+	CheckScorerNames(frame("MCKEGG", "JONES"))
+	if len(onTopShown) != 2 || !strings.Contains(onTopShown[0], `"NICHOLLS", which could be Max Nicholls or Milo Nicholls`) ||
+		!strings.Contains(onTopShown[1], `"JONES", and that isn't on either team sheet`) {
+		t.Fatalf("%q", onTopShown)
+	}
+	// Two-laptop mode: the box goes up on the scorer's laptop instead, carried by the next poll.
+	agentMu.Lock()
+	agentNames = nil
+	agentMu.Unlock()
+	t.Cleanup(func() { agentMu.Lock(); agentNames = nil; agentMu.Unlock() })
+	setState(t, M{"pcs_source": "agent"})
+	CheckScorerNames(frame("BIG AL", ""))
+	mustEq(t, len(onTopShown), 2)
+	var asked string
+	agentSrv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked = r.URL.RawQuery
+		w.Write([]byte(`{"ok": true, "unchanged": true}`))
+	}))
+	defer agentSrv.Close()
+	setState(t, M{"agent_host": strings.TrimPrefix(agentSrv.URL, "http://")})
+	ReadAgentFile(LoadState())
+	if !strings.Contains(asked, "n=BIG+AL") {
+		t.Fatal(asked)
+	}
+	ReadAgentFile(LoadState()) // said once: the next poll is just a poll
+	if strings.Contains(asked, "n=") {
+		t.Fatal(asked)
+	}
+}
+
+// Go live asks about players sharing a surname in today's teams, and goes live when told
+// to anyway: it never stops the stream over a name.
+func TestGoLiveAsksAboutSharedSurnames(t *testing.T) {
+	f := newChecklistFake(t)
+	f.up(true, false, playing)
+	f.obs["StartStream"] = M{}
+	teamSheets(t, []string{"Max Nicholls", "Milo Nicholls", "Ben McKegg"}, []string{"John Smith", "Sam McKegg"})
+	_, out := ChecklistAction("go_live")
+	q := gs(out, "question", "")
+	if out["confirm"] != "names" || f.sentAny("StartStream") ||
+		!strings.Contains(q, "Sharing a surname in today's match: Max Nicholls and Milo Nicholls; Ben McKegg and Sam McKegg.") {
+		t.Fatalf("%v", out)
+	}
+	if _, out = checklistAction("go_live", true); out["ok"] != true || !f.sentAny("StartStream") {
+		t.Fatalf("%v", out)
+	}
+	// Junior mode: its labels tell them apart already.
+	setState(t, M{"junior_mode": true})
+	mustEq(t, goLiveNamesQuestion(LoadState()), "")
 }

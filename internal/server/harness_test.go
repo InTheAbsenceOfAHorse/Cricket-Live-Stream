@@ -59,6 +59,9 @@ func closedPort(t *testing.T) int {
 	return p
 }
 
+// onTopShown is every box a test asked for (showOnTop, stubbed in sandbox).
+var onTopShown []string
+
 func sandbox(t *testing.T, password string) string {
 	t.Helper()
 	// A job the last test started (a season-stats build, a replay) may still be running
@@ -83,6 +86,10 @@ func sandbox(t *testing.T, password string) string {
 	badgePageGet = func(string) (string, error) { return "", errors.New("no network in tests") }
 	badgeImageGet = func(string) ([]byte, error) { return nil, errors.New("no network in tests") }
 	t.Cleanup(func() { badgePageGet, badgeImageGet = savedPage, savedImg })
+	savedTop := showOnTop // no test puts a box on the screen
+	showOnTop = func(title, text string) bool { onTopShown = append(onTopShown, text); return true }
+	onTopShown = nil
+	t.Cleanup(func() { showOnTop = savedTop })
 	savedOpen, savedFolder := browser.Open, browser.OpenFolder // no test opens a window
 	browser.Open = func(string) error { return nil }
 	browser.OpenFolder = func(string) error { return nil }

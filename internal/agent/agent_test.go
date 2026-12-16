@@ -5,12 +5,14 @@ package agent
 
 import (
 	"encoding/json"
+	"fmt"
 	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 	"time"
 
@@ -240,5 +242,42 @@ func TestDiscoveryAnswersTheMagicOnly(t *testing.T) {
 	var d map[string]any
 	if json.Unmarshal(buf[:n], &d) != nil || d["service"] != ServiceName || d["port"].(float64) != 8788 {
 		t.Fatalf("%s", buf[:n])
+	}
+}
+
+// The streaming laptop's poll carries a name the stream can't place, and it goes in a box
+// on the scorer's laptop: once per name, names only, and never more than maxNameBoxes.
+func TestNamesBoxOnTheScorersLaptop(t *testing.T) {
+	var boxes []string
+	saved := showBox
+	showBox = func(title, text string) bool { boxes = append(boxes, text); return true }
+	t.Cleanup(func() { showBox = saved })
+	s := &State{Folder: t.TempDir(), started: time.Now()}
+	srv := httptest.NewServer(s.Handler())
+	defer srv.Close()
+	get := func(q string) {
+		r, err := http.Get(srv.URL + "/pcs?since=0" + q)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r.Body.Close()
+	}
+	get("")
+	get("&n=NICHOLLS&w=Max+Nicholls&w=Milo+Nicholls")
+	get("&n=NICHOLLS&w=Max+Nicholls&w=Milo+Nicholls") // the same name again: no second box
+	get("&n=BIG+AL")
+	get("&n=Visit+www.example.com+now%21&w=0800+123456")
+	if len(boxes) != 3 || !strings.Contains(boxes[0], "could be Max Nicholls or Milo Nicholls") ||
+		!strings.Contains(boxes[1], "\"BIG AL\", and that isn't on either team sheet") {
+		t.Fatalf("%q", boxes)
+	}
+	if !strings.Contains(boxes[2], `"Visit www example com now", and that isn't`) { // no digits, no dots
+		t.Fatalf("%q", boxes[2])
+	}
+	for i := 0; i < 30; i++ {
+		get(fmt.Sprintf("&n=NAME+%c", 'A'+i))
+	}
+	if len(boxes) != maxNameBoxes {
+		t.Fatalf("%d boxes from one run", len(boxes))
 	}
 }

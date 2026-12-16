@@ -562,7 +562,8 @@ func (c *ctx) doPOST() {
 		c.json(out, status)
 
 	case path == "/checklist/action":
-		status, out := ChecklistAction(str(jsonObject(body), "action", ""))
+		obj := jsonObject(body)
+		status, out := checklistAction(str(obj, "action", ""), gb(obj, "names_checked", false))
 		c.json(out, status)
 
 	case path == "/sponsor/airtime":

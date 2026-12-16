@@ -4987,9 +4987,18 @@ async function runChecklistAction(action, btn) {
       + 'to anyone with the link (or as your broadcast settings say).')) return;
   if (btn) { btn.disabled = true; btn.textContent = 'Working…'; }
   try {
-    const res = await apiFetch('/checklist/action', { method: 'POST',
-      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: action }) });
-    const d = await res.json().catch(function () { return {}; });
+    const ask = async function (extra) {
+      const res = await apiFetch('/checklist/action', { method: 'POST',
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ action: action }, extra)) });
+      return res.json().catch(function () { return {}; });
+    };
+    let d = await ask({});
+    // Go live asks first about names the stream can't tell apart (players sharing a
+    // surname today): a question, never a stop.
+    if (d.confirm === 'names') {
+      if (!confirm(d.question + '\n\nGo live anyway?')) { refreshChecklist(); return; }
+      d = await ask({ names_checked: true });
+    }
     if (!d.ok && (d.error || d.message)) alertBanner(d.error || d.message);
   } catch (e) { alertBanner('Could not reach the server.'); }
   refreshChecklist();
