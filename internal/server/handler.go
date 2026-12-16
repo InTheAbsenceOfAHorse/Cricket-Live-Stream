@@ -2008,6 +2008,7 @@ func (c *ctx) health() {
 		"watchdog":     M{"last_run_sec_ago": wdAgo, "runs": valOr(wd, "runs", 0), "fixes_applied": fixes},
 		"server":       selfMetrics(),
 		"scorer_names": ScorerNameIssues(),
+		"social_only":  socialOnly(s),
 		"thermal":      thermalState(),
 		"obs_bitrate":  obsBitrateSanityCheck(s),
 		"obs_recovery": obsGuardStatus(),
@@ -2038,7 +2039,9 @@ func (c *ctx) live(mutate bool) {
 	// unpin) is a side effect, so it belongs to the overlay's /live only — a panel poll
 	// observing a cleared match_url must not drop the overlay's cached widget state.
 	if mutate {
-		overlayPolled()
+		if !isSocialPoll(c.r) { // the server's own poll isn't the overlay (socialmode.go)
+			overlayPolled()
+		}
 		pcFromURL := 0
 		if mu := trim(gs(s, "match_url", "")); mu != "" {
 			pcFromURL, _ = strconv.Atoi(extractPCMatchID(mu))

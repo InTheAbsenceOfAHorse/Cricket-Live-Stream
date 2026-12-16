@@ -152,6 +152,12 @@ type Options struct {
 	// played through the real overlay once the server is up, to try the set-up with no
 	// scorer. Manual is ignored with it.
 	Practice bool
+	// Social is "social media only": a match we can't stream (away, or no camera). No OBS
+	// and no YouTube; the server polls the scorer's feed itself and the live graphics are
+	// made, and posted where PostInstagram / PostX say (nil = as the Social Media tab has
+	// it). nil = ask. Ignored with Practice: a practice match plays through OBS.
+	Social               *bool
+	PostInstagram, PostX *bool
 	// OpenPanel shows the control panel once the server is up (the app's window passes
 	// its own; nil = the default browser). token is the launcher's own login, "" with no
 	// club password.
@@ -214,6 +220,25 @@ func Run(o Options) int {
 	}
 	fmt.Println()
 
+	// ── Streaming, or social media only ──
+	social := false
+	switch {
+	case o.Practice:
+	case o.Social != nil:
+		social = *o.Social
+	default:
+		fmt.Println("  What's today?")
+		fmt.Println()
+		fmt.Println("    [1] Stream the match — OBS and YouTube (recommended)")
+		fmt.Println("    [2] Social media only — no stream (an away match): the live graphics are still made and posted")
+		fmt.Println()
+		social = ask("  Enter 1 or 2 [1]: ", "1") == "2"
+	}
+	if social {
+		log("Social media only today — no OBS or YouTube. The scorer's feed makes the live graphics.", "ok")
+	}
+	fmt.Println()
+
 	// ── Data source ──
 	manual, practice := false, o.Practice
 	switch {
@@ -271,6 +296,9 @@ func Run(o Options) int {
 				log(fmt.Sprintf("Skipped getting OBS ready (%v) — open OBS yourself", r), "warn")
 			}
 		}()
+		if social {
+			return
+		}
 		if obs.ManageOBSEnabled(cfgPath) {
 			log("Getting OBS ready...")
 			var wait func(string)
@@ -295,7 +323,7 @@ func Run(o Options) int {
 
 	// ── Today's match ──
 	log("Fetching today's match from PlayCricket API...")
-	match, why := FetchTodaysMatch(apiKey, clubID)
+	match, why := fetchTodaysMatch(apiKey, clubID, social)
 	if match != nil {
 		log(fmt.Sprintf("Match found: %s vs %s", clubName, match.AwayTeam), "ok")
 		log("Competition: "+match.Competition, "ok")
@@ -312,14 +340,31 @@ func Run(o Options) int {
 
 	// ── match_state.json ──
 	var state M
-	if err := server.ReplaceState(func(exist M) M { state = BuildState(cfg, match, exist); return state }); err != nil {
+	if err := server.ReplaceState(func(exist M) M {
+		state = BuildState(cfg, match, exist)
+		// A date, not a switch: tomorrow's server streams again by itself (socialmode.go).
+		state["social_only"] = ""
+		if social {
+			state["social_only"] = time.Now().Format("2006-01-02")
+		}
+		if o.PostInstagram != nil {
+			state["live_graphics_post_instagram"] = *o.PostInstagram
+		}
+		if o.PostX != nil {
+			state["live_graphics_post_x"] = *o.PostX
+		}
+		return state
+	}); err != nil {
 		console.Die("Couldn't write match_state.json", err.Error())
 	}
 	log("match_state.json written", "ok")
 
 	// ── Configure OBS ──
-	log("Configuring OBS...")
 	func() {
+		if social {
+			return
+		}
+		log("Configuring OBS...")
 		defer func() {
 			if r := recover(); r != nil {
 				log(fmt.Sprintf("OBS setup skipped: %v", r), "warn")
@@ -418,7 +463,19 @@ func Run(o Options) int {
 			log("The server still isn't answering after 10 minutes — stop match day and start it again", "warn")
 		}()
 	}
-	if tel := startTelemetry(); tel != nil {
+	if social {
+		posts := []string{}
+		for _, p := range [][2]string{{"live_graphics_post_instagram", "Instagram"}, {"live_graphics_post_x", "X"}} {
+			if state[p[0]] == true {
+				posts = append(posts, p[1])
+			}
+		}
+		if len(posts) > 0 {
+			log("Each live graphic will be posted to "+strings.Join(posts, " and ")+" as it's made", "ok")
+		} else {
+			log("Live graphics will be made but not posted (switch posting on in Social Media → Live graphics)", "")
+		}
+	} else if tel := startTelemetry(); tel != nil {
 		// Stopped with the launcher: it has no window, so a logger left behind would run
 		// unseen until the laptop is switched off, and the next match day would start a
 		// second one. It flushes every row, so stopping it loses nothing.
@@ -427,7 +484,9 @@ func Run(o Options) int {
 
 	fmt.Println()
 	fmt.Printf("  Control panel: http://localhost:%d/control\n", server.Port)
-	fmt.Printf("  Overlay:       http://127.0.0.1:%d/overlay\n", server.Port)
+	if !social {
+		fmt.Printf("  Overlay:       http://127.0.0.1:%d/overlay\n", server.Port)
+	}
 	if manual {
 		fmt.Printf("  Manual scoring: http://localhost:%d/scoring  ← set the match up here\n", server.Port)
 	}

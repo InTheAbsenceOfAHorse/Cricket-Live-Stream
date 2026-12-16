@@ -452,6 +452,10 @@ func makeLiveGraphic(st M, folder string, common map[string]string, c liveCard) 
 		if !gb(st, "live_graphics_post_"+platform, false) {
 			continue
 		}
+		if rehearsalMatchID() != "" { // a practice match's made-up players never go out
+			say("  Live graphic not posted: it's a practice match")
+			break
+		}
 		label := map[string]string{"instagram": "Instagram", "x": "X"}[platform]
 		out, err := postSocial(platform, c.caption, folder, []string{name})
 		if err != nil {

@@ -555,6 +555,17 @@ can point Setup → **Where pictures are kept** at that folder.
 
 ---
 
+## Social media mode (when you can't stream)
+
+For an away match, or a day with no camera: start match day and choose **Social media
+only** under "Are we streaming today?". OBS and YouTube stay closed. The scorer's feed is
+read as usual (NV Play on the laptop or the scorer's, or scoring by hand), and the live
+graphics are made from it: a wicket we take, a wicket we lose and the change of innings.
+Tick **Post each graphic to Instagram / X** to post each one as it's made (the accounts are
+set up in the Social Media tab); either way they're saved in the graphics folder. The
+ball-by-ball log and the match figures carry on too, so the match report works afterwards.
+It lasts for that day only: the next match day streams as normal.
+
 ## Scorecard Names
 
 NV Play sends the name the scorer has for each player, its **Scorecard Name**, which is

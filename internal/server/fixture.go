@@ -33,11 +33,23 @@ var FetchTodaysMatch = func(key, siteID string) M {
 	if len(todays) == 0 {
 		return M{"error": fmt.Sprintf("No matches found for today (%s)", today), "all_count": len(matches)}
 	}
-	// Home matches only — the stream is home games only.
+	// Home matches only — the stream is home games only. In social media mode it's the
+	// other way round: no stream, so most likely an away match (socialmode.go), and a home
+	// one only if there's no away one.
 	var home []M
-	for _, m := range todays {
-		if anyStr(m, "home_club_id", "") == siteID {
-			home = append(home, m)
+	social := socialOnly(cfg)
+	if social {
+		for _, m := range todays {
+			if anyStr(m, "away_club_id", "") == siteID {
+				home = append(home, m)
+			}
+		}
+	}
+	if len(home) == 0 {
+		for _, m := range todays {
+			if anyStr(m, "home_club_id", "") == siteID {
+				home = append(home, m)
+			}
 		}
 	}
 	if len(home) == 0 {

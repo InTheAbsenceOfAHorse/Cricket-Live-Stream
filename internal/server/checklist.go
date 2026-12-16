@@ -51,6 +51,9 @@ func ChecklistStatus() M {
 	job["messages"] = append([]any{}, gl(checklistJob, "messages")...)
 	checklistJobMu.Unlock()
 	starting := gb(job, "running", false) && gs(job, "action", "") == "start_obs"
+	if socialOnly(st) {
+		return socialChecklist(st, t, job)
+	}
 
 	var res []map[string]any
 	if !local || checklistPortOpen(port) {
@@ -237,6 +240,12 @@ func ChecklistAction(action string) (int, M) { return checklistAction(action, fa
 // (namesChecked: asked and answered "go live anyway").
 func checklistAction(action string, namesChecked bool) (int, M) {
 	st := LoadState()
+	if socialOnly(st) {
+		switch action {
+		case "start_obs", "start_replay", "add_camera", "go_live":
+			return 200, M{"ok": false, "error": "Social media mode today: no OBS or YouTube. Start match day again to stream."}
+		}
+	}
 	switch action {
 	case "start_obs":
 		checklistJobMu.Lock()

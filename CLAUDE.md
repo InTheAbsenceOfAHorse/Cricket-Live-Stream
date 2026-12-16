@@ -269,6 +269,17 @@ problem + what to do + pause) or print and `console.Pause()`.
   another from the same match is a new post. Made and posted one at a time on
   `liveGfxQueue`. Auto-posting is `live_graphics_post_instagram`/`_x`, off by default. Junior
   mode: the innings card only.
+- **Social media mode** (`socialmode.go`, launcher `Options.Social`, the window's "Are we
+  streaming today?"): no OBS or YouTube, live graphics still made and posted. The state's
+  `social_only` is TODAY'S DATE, never a bool (`socialOnly`), so it ends by itself. With no
+  overlay, nothing polls `/live`, and everything follows from `/live`: so the server polls
+  itself (`socialPoll`: the same request through `Handler{}`, from loopback, marked by a
+  context value that nothing on the network can set, which `live()` doesn't count as the
+  overlay). It stands back while a real overlay has polled in the last 10s: one consumer of
+  `/live` only. `Start` skips every OBS loop (guard, overlay watch, replay watch, A/V, drop,
+  stream monitor, side cam, talk) so nothing opens or touches OBS; the checklist is
+  `socialChecklist` and its OBS actions refuse; the fixture fetches prefer our AWAY match.
+  No practice in this mode (it plays through OBS), and a practice's graphics are never posted.
 - **Which team is ours is the players' say** (`ourside.go`). `isOurTeam` (every caller) is
   `teamIsOurs`: a team name `LearnOurSide` has settled from a /live frame's batters and bowler
   against today's two XIs (`lineupsOut`, our side by `home_club_id`: `ours`), or the club's

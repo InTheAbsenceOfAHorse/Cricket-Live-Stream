@@ -170,6 +170,19 @@ func TestFetchTodaysMatchAwayDayUsesTheHomeClub(t *testing.T) {
 	eq(t, []string{m.AwayTeam, m.AwayAbbrev, m.AwayClubID}, []string{"Away Day Cricket Club", "AWAY", "999"}, "away day")
 }
 
+// Social media mode: no stream, so of a home and an away match today, the away one.
+func TestFetchTodaysMatchSocialModePrefersAway(t *testing.T) {
+	today := time.Now().Format("02/01/2006")
+	fakePlayCricket(t, []any{
+		M{"id": 3, "match_date": today, "home_club_id": "111", "away_club_id": "222", "away_club_name": "Heathcoat CC"},
+		M{"id": 2, "match_date": today, "home_club_id": "999", "away_club_id": "111", "home_club_name": "Away Day CC"}})
+	m, why := fetchTodaysMatch("k", "111", true)
+	if m == nil {
+		t.Fatal(why)
+	}
+	eq(t, []string{m.MatchID, m.AwayTeam}, []string{"2", "Away Day CC"}, "social media mode")
+}
+
 func TestFetchTodaysMatchNoneToday(t *testing.T) {
 	fakePlayCricket(t, []any{M{"match_date": "01/01/2000"}})
 	m, why := FetchTodaysMatch("k", "111")

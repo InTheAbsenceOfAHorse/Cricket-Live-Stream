@@ -57,6 +57,7 @@ func DefaultState() M {
 		"graphics_h2h":                 true,  // head to head in the pre-match show
 		"live_graphics_post_instagram": false, // post each wicket / innings graphic as it's made (livegraphics.go)
 		"live_graphics_post_x":         false,
+		"social_only":                  "",   // today's date in social media mode: no OBS (socialmode.go)
 		"graphics_rain_radar":          true, // the rain radar in rain delays, and a warning before rain (radar.go)
 		"graphics_club_milestones":     true, // "passes 1,000 runs for the club" (career.go)
 		"graphics_season_leaders":      true, // the club's top run-scorers and wicket-takers, pre-match and at breaks

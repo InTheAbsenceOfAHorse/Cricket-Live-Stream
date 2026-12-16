@@ -157,7 +157,7 @@ func TestAutoStartStartsOnceAtTheRightTime(t *testing.T) {
 	case <-time.After(3 * time.Second):
 		t.Fatal("the launcher never ran")
 	}
-	if o.Practice || o.Manual == nil || *o.Manual || o.Remote == nil || *o.Remote {
+	if o.Practice || o.Social == nil || *o.Social || o.Manual == nil || *o.Manual || o.Remote == nil || *o.Remote {
 		t.Errorf("started with %+v", o)
 	}
 	r.waitFor("getting ready", phaseIs(phStarting))

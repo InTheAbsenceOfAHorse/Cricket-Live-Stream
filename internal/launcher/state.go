@@ -46,6 +46,12 @@ func str(m M, k string) string {
 
 // FetchTodaysMatch finds today's fixture for the club: (match, "") or (nil, why not).
 func FetchTodaysMatch(apiKey, clubID string) (*Match, string) {
+	return fetchTodaysMatch(apiKey, clubID, false)
+}
+
+// fetchTodaysMatch is FetchTodaysMatch, choosing our away match first when there's
+// more than one today (social media mode: no stream, so most likely away).
+func fetchTodaysMatch(apiKey, clubID string, away bool) (*Match, string) {
 	if apiKey == "" || apiKey == "YOUR_KEY_HERE" {
 		return nil, "No API key configured in config.ini"
 	}
@@ -81,8 +87,12 @@ func FetchTodaysMatch(apiKey, clubID string) (*Match, string) {
 		return nil, fmt.Sprintf("No matches found for today (%s) — %d total in season", today, len(all))
 	}
 	m := todays[0]
+	side := "home_club_id"
+	if away {
+		side = "away_club_id"
+	}
 	for _, t := range todays {
-		if pyval.Str(t["home_club_id"]) == clubID {
+		if pyval.Str(t[side]) == clubID {
 			m = t
 			break
 		}

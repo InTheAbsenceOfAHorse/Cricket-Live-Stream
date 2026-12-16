@@ -507,6 +507,20 @@ func (a *App) stopBridge() {
 // startMatchDay runs the launcher with the window's answers to its two questions.
 // practice answers the scoring one with "a practice match" instead of manual.
 func (a *App) startMatchDay(remote, manual, practice bool) error {
+	return a.startDay(dayChoice{Remote: remote, Manual: manual, Practice: practice})
+}
+
+// dayChoice is the home page's answers: who uses the panel, how it's scored, and
+// streaming or social media only (with where the live graphics go: nil = as set).
+type dayChoice struct {
+	Remote, Manual, Practice, Social bool
+	PostInstagram, PostX             *bool
+}
+
+// startDay runs the launcher with the home page's answers.
+func (a *App) startDay(c dayChoice) error {
+	// A practice match plays through OBS, so social media mode has none (the page hides it).
+	remote, manual, practice, social := c.Remote, c.Manual, c.Practice && !c.Social, c.Social
 	a.mu.Lock()
 	if a.launcherOn {
 		a.mu.Unlock()
@@ -526,7 +540,8 @@ func (a *App) startMatchDay(remote, manual, practice bool) error {
 	go func() {
 		defer close(end)
 		defer crashed()
-		code := run(launcher.Options{Remote: &remote, Manual: &manual, Practice: practice, Interrupt: interrupt,
+		code := run(launcher.Options{Remote: &remote, Manual: &manual, Practice: practice, Social: &social,
+			PostInstagram: c.PostInstagram, PostX: c.PostX, Interrupt: interrupt,
 			OpenPanel: a.panelReady, ServerDown: a.serverDown})
 		fmt.Println()
 		fmt.Println("  Match day is over.")
@@ -816,6 +831,11 @@ func homeInfo() map[string]any {
 	}
 	_, err := os.Stat(assets.Join("manual_scoring.json"))
 	out["manual_session"] = err == nil
+	// Where social media mode's live graphics go, as the Social Media tab has it.
+	if st := server.LoadState(); st != nil {
+		out["post_instagram"] = st["live_graphics_post_instagram"] == true
+		out["post_x"] = st["live_graphics_post_x"] == true
+	}
 	return out
 }
 

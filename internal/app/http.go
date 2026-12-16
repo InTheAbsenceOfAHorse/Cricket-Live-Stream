@@ -177,12 +177,17 @@ func (a *App) api(w http.ResponseWriter, r *http.Request) {
 		since, _ := strconv.Atoi(r.URL.Query().Get("since"))
 		writeJSON(w, a.status(since), 200)
 	case "POST /api/start":
-		var body struct{ Remote, Manual, Practice bool }
+		var body struct {
+			Remote, Manual, Practice, Social bool
+			PostInstagram                    *bool `json:"post_instagram"`
+			PostX                            *bool `json:"post_x"`
+		}
 		if !readBody(r, &body) {
 			fail(400, "Bad request")
 			return
 		}
-		if err := a.startMatchDay(body.Remote, body.Manual, body.Practice); err != nil {
+		if err := a.startDay(dayChoice{Remote: body.Remote, Manual: body.Manual, Practice: body.Practice,
+			Social: body.Social, PostInstagram: body.PostInstagram, PostX: body.PostX}); err != nil {
 			fail(409, err.Error())
 			return
 		}

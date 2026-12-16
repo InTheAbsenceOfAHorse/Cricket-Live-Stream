@@ -184,13 +184,31 @@ footer{color:var(--muted);font-size:12.5px;text-align:center;padding:10px}
       </div>
     </section>
     <section>
+      <h2>Are we streaming today?</h2>
+      <div class="choice">
+        <label class="opt"><input type="radio" name="day" value="stream" checked><div>
+          <strong>Stream the match</strong><span>OBS and YouTube: the usual.</span></div></label>
+        <label class="opt"><input type="radio" name="day" value="social"><div>
+          <strong>Social media only</strong><span>No stream today (an away match, or no camera). No OBS or YouTube:
+          the scorer's feed still makes the live graphics (wickets, the change of innings), and they can be
+          posted as they're made.</span></div></label>
+      </div>
+      <div id="social_opts" class="hidden">
+        <label class="tick"><input type="checkbox" id="post_instagram"><span>Post each graphic to Instagram as it's made</span></label>
+        <label class="tick"><input type="checkbox" id="post_x"><span>Post each graphic to X as it's made</span></label>
+        <p class="hint" style="margin:6px 0 0 26px">Uses the accounts set up in the control panel's Social Media tab.
+          The graphics are saved on this laptop either way. The scorer's feed is needed as usual: NV Play on this
+          laptop or the scorer's, or scoring by hand.</p>
+      </div>
+    </section>
+    <section>
       <h2>How is today's match being scored?</h2>
       <div class="choice">
         <label class="opt"><input type="radio" name="manual" value="0" checked><div>
           <strong>NV Play / PCS Pro</strong><span>The scorer's software feeds the score (on this laptop or the scorer's).</span></div></label>
         <label class="opt"><input type="radio" name="manual" value="1"><div>
           <strong>By hand</strong><span>Someone scores ball by ball on a phone or tablet.</span></div></label>
-        <label class="opt"><input type="radio" name="manual" value="practice"><div>
+        <label class="opt" id="practice_opt"><input type="radio" name="manual" value="practice"><div>
           <strong>A practice match</strong><span>No scorer: a made-up match plays through OBS — the scorebar,
           replays and graphics — so you can check it all works. 2 overs a side, about 15 minutes. Nothing is kept.</span></div></label>
       </div>
@@ -491,6 +509,11 @@ function renderHome() {
   txt('remote_why', h.password ? 'Volunteers on the club\'s wifi or Tailscale can open it. They\'ll need the club password.'
     : 'Needs a club password first — set one in Settings.');
   $('manual_note').classList.toggle('hidden', !h.manual_session);
+  if (!postsSeen && h.post_instagram !== undefined) { // as the Social Media tab has it, once
+    postsSeen = true;
+    $('post_instagram').checked = !!h.post_instagram;
+    $('post_x').checked = !!h.post_x;
+  }
   renderPrecheck();
   renderOBS();
   renderClubhouse();
@@ -854,12 +877,26 @@ function renderQuestion(q) {
 document.querySelectorAll('[data-role]').forEach(function (b) {
   b.addEventListener('click', function () { location.href = '/setup?app=1&role=' + b.getAttribute('data-role'); });
 });
+// Social media only: no practice match (it plays through OBS, and its made-up players
+// must never be posted), and where the graphics go.
+var postsSeen = false;
+function renderDay() {
+  var social = document.querySelector('input[name=day]:checked').value === 'social';
+  $('social_opts').classList.toggle('hidden', !social);
+  $('practice_opt').classList.toggle('hidden', social);
+  var practice = document.querySelector('input[name=manual][value=practice]');
+  if (social && practice.checked) document.querySelector('input[name=manual][value="0"]').checked = true;
+}
+document.querySelectorAll('input[name=day]').forEach(function (r) { r.addEventListener('change', renderDay); });
 $('start').addEventListener('click', function () {
   var remote = document.querySelector('input[name=remote]:checked').value === '1';
   var scoring = document.querySelector('input[name=manual]:checked').value;
+  var social = document.querySelector('input[name=day]:checked').value === 'social';
+  var body = {remote: remote, manual: scoring === '1', practice: scoring === 'practice' && !social, social: social};
+  if (social) { body.post_instagram = $('post_instagram').checked; body.post_x = $('post_x').checked; }
   $('start').disabled = true;
   homeAgain = false;
-  api('start', {remote: remote, manual: scoring === '1', practice: scoring === 'practice'}).then(function (d) {
+  api('start', body).then(function (d) {
     $('start').disabled = false;
     if (!d.ok) alertNote(d.error);
     poll();
