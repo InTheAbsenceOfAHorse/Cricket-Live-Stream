@@ -310,3 +310,32 @@ func TestTheTemplatesColourBeatsTheClubs(t *testing.T) {
 		t.Errorf("club colour %v, template colour %v", club, own)
 	}
 }
+
+// Every graphic about one player has room for their photo and their sponsor, and no
+// words run under either picture.
+func TestPlayerCardsHaveRoomForPhotoAndSponsor(t *testing.T) {
+	for _, k := range Kinds {
+		d := DefaultTemplate(k.Key)
+		var pics []Box
+		has := map[string]bool{}
+		for _, b := range d.Boxes {
+			if b.Type == "image" {
+				pics = append(pics, b)
+				has[b.Image] = true
+			}
+		}
+		if k.Player && (!has["photo"] || !has["sponsor"]) {
+			t.Errorf("%s: photo %v, sponsor %v", k.Key, has["photo"], has["sponsor"])
+		}
+		for _, b := range d.Boxes {
+			if b.Type == "image" {
+				continue
+			}
+			for _, p := range pics {
+				if b.X < p.X+p.W && p.X < b.X+b.W && b.Y < p.Y+p.H && p.Y < b.Y+b.H {
+					t.Errorf("%s: %q runs under the %s", k.Key, b.Text, p.Image)
+				}
+			}
+		}
+	}
+}

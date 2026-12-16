@@ -376,7 +376,7 @@ func DefaultTemplate(kind string) Template {
 			text(figure, 80, 640, 920, 300, 300, "Barlow Condensed Black", gold, "left", false),
 			text(sub, 84, 950, 900, 60, 48, "Barlow Condensed Bold", white, "left", true),
 			text(detail, 84, 1020, 620, 50, 40, "Barlow Condensed SemiBold", soft, "left", false),
-			Box{Type: "image", Image: "sponsor", X: 740, Y: 990, W: 260, H: 180, Fit: "contain"},
+			Box{Type: "image", Image: "sponsor", X: 740, Y: 1010, W: 260, H: 180, Fit: "contain"},
 		)
 	}
 	switch kind {
@@ -430,8 +430,10 @@ func DefaultTemplate(kind string) Template {
 			text("{last_name}", 80, 420, 560, 170, 170, "Barlow Condensed Black", white, "left", true),
 			text("{runs}", 80, 640, 920, 300, 300, "Barlow Condensed Black", gold, "left", false),
 			text("{balls} balls", 84, 940, 900, 60, 48, "Barlow Condensed Bold", white, "left", true),
-			text("{how_out}", 84, 1010, 920, 60, 48, "Barlow Condensed SemiBold", gold, "left", false),
-			text("{our_team} {our_score} · {our_overs}", 84, 1080, 920, 60, 48, "Barlow Condensed SemiBold", soft, "left", false),
+			text("{how_out}", 84, 1010, 620, 60, 48, "Barlow Condensed SemiBold", gold, "left", false),
+			text("{our_team} {our_score} · {our_overs}", 84, 1080, 620, 60, 48, "Barlow Condensed SemiBold", soft, "left", false),
+			// The batter's sponsor, where every other player card has it.
+			Box{Type: "image", Image: "sponsor", X: 740, Y: 1010, W: 260, H: 180, Fit: "contain"},
 		)
 	case "innings_break":
 		t.Boxes = append(head,
