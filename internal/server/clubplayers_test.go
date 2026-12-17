@@ -318,7 +318,7 @@ func TestSurnameCheckUsesTodaysTeams(t *testing.T) {
 	}
 }
 
-// New players: anyone not on the last list is marked new (for 30 days) and said in the
+// New players: anyone not on the last list is marked new (for 7 days) and said in the
 // log; the first list has nothing to compare with, so nobody on it is.
 func TestNewPlayersMarkedAtEachRefresh(t *testing.T) {
 	sandbox(t, "")
@@ -352,14 +352,21 @@ func TestNewPlayersMarkedAtEachRefresh(t *testing.T) {
 		t.Fatalf("%v", n)
 	}
 	mustEq(t, gi(PlayersSheet(), "new", 0), 1)
-	// Still new at the next refresh; gone once it's a month old.
+	// Still new at the next refresh (the list is fetched every match day: the date they
+	// first appeared is kept), six days on too; gone after a week.
 	FetchClubPlayers()
 	mustEq(t, len(isNew()), 1)
-	s := clubPlayersRead()
-	s.Added["301"] = time.Now().AddDate(0, 0, -31).Format("2006-01-02")
-	b, _ := json.Marshal(s)
-	os.WriteFile(clubPlayersFile(), b, 0o644)
-	os.Chtimes(clubPlayersFile(), time.Now().Add(time.Second), time.Now().Add(time.Second))
+	age := func(days int) {
+		s := clubPlayersRead()
+		s.Added["301"] = time.Now().AddDate(0, 0, -days).Format("2006-01-02")
+		b, _ := json.Marshal(s)
+		os.WriteFile(clubPlayersFile(), b, 0o644)
+		os.Chtimes(clubPlayersFile(), time.Now().Add(time.Second), time.Now().Add(time.Second))
+	}
+	age(6)
+	FetchClubPlayers()
+	mustEq(t, len(isNew()), 1)
+	age(8)
 	mustEq(t, len(isNew()), 0)
 }
 

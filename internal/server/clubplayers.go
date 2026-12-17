@@ -40,8 +40,9 @@ type clubPlayersSaved struct {
 	Added   map[string]string `json:"added,omitempty"`
 }
 
-// newPlayerDays: how long a player counts as new on the Players tab.
-const newPlayerDays = 30
+// newPlayerDays: how long a player counts as new on the Players tab (a week: long enough to
+// see them, add their photos, and check their Scorecard Name before they play twice).
+const newPlayerDays = 7
 
 // clubPlayersNew: is this player new (first seen in the last newPlayerDays)?
 func clubPlayersNew(saved clubPlayersSaved, id string, now time.Time) bool {
@@ -167,12 +168,13 @@ func FetchClubPlayers() (int, error) {
 	return len(players), nil
 }
 
-// RefreshClubPlayersIfStale fetches the club's list in the background when it's over a
-// week old (at every server start, and at "Fetch today's match"), so new players turn up
-// without waiting for someone to press Update. Quiet without a key or club ID.
-func RefreshClubPlayersIfStale() {
+// RefreshClubPlayers fetches the club's list in the background at every server start (so
+// every match day) and every "Fetch today's match", so a new player turns up the same day
+// without anyone pressing Update. Quiet without a key or club ID; a failed fetch keeps the
+// list it had.
+func RefreshClubPlayers() {
 	st := LoadState()
-	if trim(gs(st, "playcricket_api_key", "")) == "" || trim(gs(st, "home_club_id", "")) == "" || !clubPlayersStale() {
+	if trim(gs(st, "playcricket_api_key", "")) == "" || trim(gs(st, "home_club_id", "")) == "" {
 		return
 	}
 	safeGo("club players", func() {

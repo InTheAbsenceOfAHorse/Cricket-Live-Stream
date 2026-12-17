@@ -60,9 +60,9 @@ func Start() {
 		StartTalkWatch()
 	}
 	startLiveGraphics()
-	startInstagramRefresh()     // keeps the club's Instagram token from running out
-	RefreshClubPlayersIfStale() // new players turn up on the Players tab without a press
-	MoveOldCutouts()            // the Cut-out column is now part of the batting pictures
+	startInstagramRefresh() // keeps the club's Instagram token from running out
+	RefreshClubPlayers()    // new players turn up on the Players tab without a press
+	MoveOldCutouts()        // the Cut-out column is now part of the batting pictures
 	if gb(gm(SocialStatus(), "instagram"), "connected", false) {
 		prefetchCloudflared("Instagram posts need it")
 	}

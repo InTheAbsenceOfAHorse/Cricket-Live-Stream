@@ -1957,7 +1957,7 @@ func (c *ctx) matchFetch() {
 		fetchTodaysBadges(pyval.Str(orNil(result["match_id"])), pyval.Str(orNil(result["home_club_id"])),
 			pyval.Str(orNil(result["away_club_id"])), gs(s, "home_team", ""), pyval.Str(orNil(opp)))
 		// And the club's players (IDs for photos and sponsors) once a week.
-		RefreshClubPlayersIfStale()
+		RefreshClubPlayers()
 	}
 	_, failed := result["error"]
 	c.json(M{"ok": !failed, "result": result})
