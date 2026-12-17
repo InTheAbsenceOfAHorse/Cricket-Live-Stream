@@ -131,16 +131,42 @@ var Kinds = []Kind{
 	}, commonFields)},
 	// Several matches on one graphic (a weekend's, across the club's sides), from
 	// PlayCricket's fixture list: no one match's details, so none of the common fields.
-	{"fixture_list", "Fixture list (pre-match)", "before", false, []Field{
+	{"fixture_list", "Fixture list (pre-match)", "before", false, fixtureListFields()},
+}
+
+// FixtureListMax: the most matches on one fixture list (more don't read on a phone).
+const FixtureListMax = 10
+
+// fixtureListFields: several matches on one graphic (a weekend's, across the club's sides),
+// from PlayCricket's fixture list: no one match's details, so none of the common fields.
+// Each match three ways: match_N "1st XI v Rival CC (H)", when_N "Sat 4 Apr · 1.30pm",
+// line_N both; lines is every line_N.
+func fixtureListFields() []Field {
+	f := []Field{
 		{"club", "Our club", "Home CC"}, {"title", "Title", "Fixtures"},
-		{"dates", "The dates", "Saturday 4 April"},
-		{"lines", "The fixtures, one a line", "1st XI v Rival CC (H) · 1.30pm\n2nd XI v Town CC (A) · 1.30pm"},
-		{"line_1", "Fixture 1", "1st XI v Rival CC (H) · 1.30pm"}, {"line_2", "Fixture 2", "2nd XI v Town CC (A) · 1.30pm"},
-		{"line_3", "Fixture 3", ""}, {"line_4", "Fixture 4", ""}, {"line_5", "Fixture 5", ""},
-		{"line_6", "Fixture 6", ""}, {"line_7", "Fixture 7", ""}, {"line_8", "Fixture 8", ""},
-		{"line_9", "Fixture 9", ""}, {"line_10", "Fixture 10", ""},
+		{"dates", "The dates", "Sat 4 – Sun 5 April"},
+		{"lines", "Every fixture, one a line", "Sat 4 Apr · 1st XI v Rival CC (H) · 1.30pm\nSun 5 Apr · 2nd XI v Town CC (A) · 1pm"},
 		{"count", "How many", "2"},
-	}},
+	}
+	ex := [][3]string{{"1st XI v Rival CC (H)", "Sat 4 Apr · 1.30pm"}, {"2nd XI v Town CC (A)", "Sun 5 Apr · 1pm"}}
+	for i := 1; i <= FixtureListMax; i++ {
+		m, w := "", ""
+		if i <= len(ex) {
+			m, w = ex[i-1][0], ex[i-1][1]
+		}
+		f = append(f, Field{fmt.Sprintf("match_%d", i), fmt.Sprintf("Fixture %d: the match", i), m},
+			Field{fmt.Sprintf("when_%d", i), fmt.Sprintf("Fixture %d: day and time", i), w},
+			Field{fmt.Sprintf("line_%d", i), fmt.Sprintf("Fixture %d: all on one line", i), strings.TrimSuffix(w+" · "+m, " · ")})
+	}
+	return f
+}
+
+func fixtureListPictures() []Field {
+	var p []Field
+	for i := 1; i <= FixtureListMax; i++ {
+		p = append(p, Field{fmt.Sprintf("opp_badge_%d", i), fmt.Sprintf("Fixture %d: the opposition's badge", i), ""})
+	}
+	return p
 }
 
 // KindByKey is a kind, or nil.
@@ -151,6 +177,15 @@ func KindByKey(key string) *Kind {
 		}
 	}
 	return nil
+}
+
+// kindPictures are pictures only one kind has, beside the shared ones: the fixture list's
+// opposition badges, one a line.
+var kindPictures = map[string][]Field{"fixture_list": fixtureListPictures()}
+
+// PicturesFor is every picture a box on this kind can show.
+func PicturesFor(kind string) []Field {
+	return append(append([]Field{}, Pictures...), kindPictures[kind]...)
 }
 
 // Pictures a box can show. Only a player graphic has a photo or a sponsor.
@@ -472,21 +507,30 @@ func DefaultTemplate(kind string) Template {
 			text("{venue}", 80, 1040, 920, 50, 40, "Barlow Condensed SemiBold", soft, "centre", true),
 		)
 	case "fixture_list":
+		// One row a match, top down: their badge, the match, its day and time. Rows with no
+		// match stay empty, so three fixtures sit under the heading, not spread down it.
 		t.Boxes = []Box{
 			{Type: "image", Image: "our_badge", X: 800, Y: 70, W: 200, H: 200, Fit: "contain"},
 			text("{title}", 80, 90, 700, 110, 100, "Barlow Condensed Black", white, "left", true),
 			text("{dates}", 80, 205, 700, 60, 48, "Barlow Condensed Bold", gold, "left", true),
 			text("{club}", 80, 270, 700, 50, 38, "Barlow Condensed SemiBold", soft, "left", true),
-			{Type: "text", Text: "{lines}", X: 80, Y: 380, W: 920, H: 740, Size: 56, Font: "Barlow Condensed Bold",
-				Colour: white, Align: "left", VAlign: "top"},
-			// The main sponsor (the youth sponsor when every match on it is a junior one).
-			{Type: "image", Image: "club_sponsor", X: 390, Y: 1150, W: 300, H: 150, Fit: "contain"},
 		}
+		for i := 1; i <= FixtureListMax; i++ {
+			y := 360 + float64(i-1)*78
+			t.Boxes = append(t.Boxes,
+				Box{Type: "image", Image: fmt.Sprintf("opp_badge_%d", i), X: 80, Y: y + 2, W: 70, H: 70, Fit: "contain"},
+				text(fmt.Sprintf("{match_%d}", i), 170, y, 830, 44, 44, "Barlow Condensed Bold", white, "left", false),
+				text(fmt.Sprintf("{when_%d}", i), 170, y+44, 830, 30, 30, "Barlow Condensed SemiBold", gold, "left", false),
+			)
+		}
+		// The main sponsor (the youth sponsor when every match on it is a junior one).
+		t.Boxes = append(t.Boxes, Box{Type: "image", Image: "club_sponsor", X: 390, Y: 1160, W: 300, H: 140, Fit: "contain"})
 	case "teamsheet":
 		t.Boxes = append(head[:2],
-			Box{Type: "image", Image: "our_badge", X: 800, Y: 220, W: 200, H: 200, Fit: "contain"},
-			text("Team news", 80, 220, 700, 90, 80, "Barlow Condensed Black", white, "left", true),
-			text("{date} · {opp_team} ({venue})", 80, 315, 700, 50, 38, "Barlow Condensed SemiBold", gold, "left", false),
+			Box{Type: "image", Image: "our_badge", X: 690, Y: 220, W: 140, H: 140, Fit: "contain"},
+			Box{Type: "image", Image: "opp_badge", X: 860, Y: 220, W: 140, H: 140, Fit: "contain"},
+			text("Team news", 80, 220, 590, 90, 80, "Barlow Condensed Black", white, "left", true),
+			text("{date} · {opp_team} ({venue})", 80, 315, 590, 50, 38, "Barlow Condensed SemiBold", gold, "left", false),
 			text("{players}", 80, 440, 920, 760, 62, "Barlow Condensed Bold", white, "left", true),
 		)
 	}

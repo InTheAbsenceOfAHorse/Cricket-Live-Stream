@@ -47,7 +47,7 @@ func graphicsTemplates() M {
 			t = matchgraphics.DefaultTemplate(k.Key)
 		}
 		kinds = append(kinds, M{"key": k.Key, "label": k.Label, "when": k.When, "player": k.Player,
-			"fields": k.Fields, "template": t, "has_background": s.BackgroundPath(t) != "", "error": e})
+			"fields": k.Fields, "pictures": matchgraphics.PicturesFor(k.Key), "template": t, "has_background": s.BackgroundPath(t) != "", "error": e})
 	}
 	return M{"kinds": kinds, "fonts": s.Fonts(), "pictures": matchgraphics.Pictures,
 		"colour": gsOr(LoadState(), "home_colour", "#1a3a5c")}
@@ -90,7 +90,7 @@ func boxesFrom(v any, t matchgraphics.Template) ([]matchgraphics.Box, error) {
 		return nil, fmt.Errorf("too many boxes (60 at most)")
 	}
 	pics := map[string]bool{}
-	for _, p := range matchgraphics.Pictures {
+	for _, p := range matchgraphics.PicturesFor(t.Kind) {
 		pics[p.Key] = true
 	}
 	clamp := func(x, lo, hi float64) float64 { return max(lo, min(hi, x)) }
@@ -231,6 +231,19 @@ func makeMatchGraphics(d M) (M, int) {
 	st := LoadState()
 	club := trim(gs(st, "home_club_id", ""))
 	m, err := matchgraphics.ReadMatch(det, club, LooksJunior)
+	if err == nil {
+		// Both badges for the graphics: a missing one (a match weeks away, an opposition
+		// never played) is fetched from the match's PlayCricket page first.
+		if l := gl(det, "match_details"); len(l) > 0 {
+			md, _ := l[0].(map[string]any)
+			for _, r := range fetchMatchBadges(m.ID, anyStr(md, "home_club_id", ""), anyStr(md, "away_club_id", ""),
+				gs(md, "home_club_name", ""), gs(md, "away_club_name", "")) {
+				if r.Saved {
+					say("  Club badge for %s (club %s) fetched from PlayCricket.", orDash(r.Club), r.ClubID)
+				}
+			}
+		}
+	}
 	if err != nil {
 		return M{"ok": false, "error": capitalise(err.Error()) + "."}, 400
 	}

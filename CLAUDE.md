@@ -248,8 +248,12 @@ problem + what to do + pause) or print and `console.Pause()`.
   kept 30 minutes; the rest of the app only looks at today's match. A match's pre-match
   graphics go through `/graphics/make` with its ID. The `fixture_list` kind lists up to
   `fixturesMax` matches, one a line; PlayCricket's ", Norfolk" county suffix is dropped and the
-  opposition's side named only where it differs from ours. Its list box is `VAlign: "top"`
-  (a Box field `boxesFrom` must keep). Tests stub `pcGetJSON`.
+  opposition's side named only where it differs from ours. One row a match (`match_N`,
+  `when_N`, and a picture `opp_badge_N`: kind-only pictures live in `kindPictures`, so
+  `boxesFrom` and the editor ask `PicturesFor(kind)`). Making it, or any match's graphics,
+  first fetches missing badges from the match pages (`fetchMatchBadges`; from a cloud machine
+  PlayCricket's site answers with a browser check, said as such, never got round). Tests stub
+  `pcGetJSON` (and the sandbox the badge pages).
 - **Posting to Instagram and X** (`social.go`, `socialx.go`, `socialig.go`, the Social Media
   tab's card; routes `/socials/accounts`, `/socials/graphics`, `/socials/post` — not `/social/`,
   whose prefixes the older routes own). Nothing posts without a press on the panel's summary of

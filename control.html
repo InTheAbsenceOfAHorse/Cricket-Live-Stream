@@ -2089,6 +2089,9 @@ async function makeGraphics(when) {
 }
 
 // ── The layout editor: the background with each box on it, dragged into place ──
+// The pictures a box on the open template can show: the shared ones, and any of its own
+// (the fixture list's opposition badges, one a line).
+function mgPictures() { var k = MGED && mgKind(MGED.kind); return (k && k.pictures) || (MG && MG.pictures) || []; }
 function mgKind(key) { return (MG && MG.kinds || []).filter(function (k) { return k.key === key; })[0]; }
 function mgSample(kind) {
   var out = {};
@@ -2132,7 +2135,7 @@ function mgDraw() {
     el2.style.left = (b.x * MGED.scale) + 'px'; el2.style.top = (b.y * MGED.scale) + 'px';
     el2.style.width = (b.w * MGED.scale) + 'px'; el2.style.height = (b.h * MGED.scale) + 'px';
     if (b.type === 'image') {
-      var pic = (MG.pictures || []).filter(function (p) { return p.key === b.image; })[0];
+      var pic = mgPictures().filter(function (p) { return p.key === b.image; })[0];
       el2.textContent = pic ? pic.label : b.image;
     } else {
       var sp = document.createElement('span');
@@ -2214,7 +2217,7 @@ function mgProps() {
     n.onchange = function () { on(parseFloat(n.value) || 0); mgDraw(); }; return n;
   }
   if (b.type === 'image') {
-    field('Picture', select((MG.pictures || []).map(function (p) { return [p.key, p.label]; }), b.image, function (v) { b.image = v; }));
+    field('Picture', select(mgPictures().map(function (p) { return [p.key, p.label]; }), b.image, function (v) { b.image = v; }));
     field('Fit', select([['contain', 'Show all of it (logos, badges)'], ['cover', 'Fill the box (photos)']], b.fit || 'contain', function (v) { b.fit = v; }));
     var rl = document.createElement('label'); var rc = document.createElement('input'); rc.type = 'checkbox'; rc.checked = !!b.round;
     rc.onchange = function () { b.round = rc.checked; mgDraw(); };

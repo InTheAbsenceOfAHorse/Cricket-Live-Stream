@@ -1,6 +1,7 @@
 package server
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -56,14 +57,20 @@ func TestFixturesAheadAndTheFixtureListGraphic(t *testing.T) {
 		t.Errorf("asked PlayCricket %d times: the list is kept", asked)
 	}
 
-	// The graphic: one day's two matches, the date once at the top.
+	// The graphic: one day's two matches, the date once at the top. Their badges aren't
+	// on the laptop, so each match's PlayCricket page is asked for them first.
+	var pages []string
+	badgePageGet = func(id string) (string, error) { pages = append(pages, id); return "", errors.New("offline") }
 	r, status := makeFixtureList(M{"ids": []any{"2", "3"}})
+	mustEq(t, strings.Join(pages, ","), "3,2")
 	if status != 200 {
 		t.Fatal(r)
 	}
 	card := fixtureListCard([]M{fs[0], fs[1]}, "Old Buckenham CC")
 	mustEq(t, card.Data["lines"], "2nd XI v Attleborough CC (A) · 1pm\n1st XI v Garboldisham CC (H) · 1.30pm")
 	mustEq(t, card.Data["dates"], time.Now().AddDate(0, 0, 3).Format("Monday 2 January"))
+	mustEq(t, card.Data["match_2"], "1st XI v Garboldisham CC (H)")
+	mustEq(t, card.Data["when_2"], time.Now().AddDate(0, 0, 3).Format("Mon 2 Jan")+" · 1.30pm")
 	if _, err := os.Stat(filepath.Join(graphicsOutRoot(), gs(r, "folder", ""), "fixture-list.png")); err != nil {
 		t.Fatal(err)
 	}

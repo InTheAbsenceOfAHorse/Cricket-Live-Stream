@@ -180,7 +180,7 @@ func ReadMatch(det M, ourClub string, looksJunior func(...string) bool) (*Match,
 		"home_team": ShortClub(str(d["home_club_name"])), "away_team": ShortClub(str(d["away_club_name"])),
 		"venue": venue, "competition": comp, "league": league,
 		"ground": str(d["ground_name"]), "date": prettyDate(str(d["match_date"])),
-		"date_short": str(d["match_date"]), "time": str(d["match_time"]),
+		"date_short": str(d["match_date"]), "time": PosterTime(str(d["match_time"])),
 		"overs_limit": str(d["no_of_overs"]), "toss": str(d["toss"]),
 	}
 	m.inningsOrdered = list(d, "innings")
@@ -563,4 +563,14 @@ func prefixed(p, v string) string {
 		return ""
 	}
 	return p + v
+}
+
+// PosterTime is PlayCricket's "13:30" as a poster says it, "1.30pm" (12:00 is "12pm"),
+// or what PlayCricket gave when it isn't a time.
+func PosterTime(t string) string {
+	p, err := time.Parse("15:04", strings.TrimSpace(t))
+	if err != nil {
+		return t
+	}
+	return strings.Replace(p.Format("3.04pm"), ".00", "", 1)
 }

@@ -134,6 +134,17 @@ func fetchMatchBadges(matchID, homeID, awayID, homeName, awayName string) []Badg
 		return out
 	}
 	homeURL, awayURL, names := matchPageBadges(page)
+	if homeURL == "" && awayURL == "" && len(names) == 0 {
+		// Not the match page at all (PlayCricket's site can answer with a browser check):
+		// don't say the clubs have no badge when the page just didn't come.
+		for _, id := range []string{homeID, awayID} {
+			if need(id) {
+				out = append(out, BadgeFetched{ClubID: id, Why: "PlayCricket's match page didn't load properly " +
+					"(try again later, or add the badge on the Pictures tab)"})
+			}
+		}
+		return out
+	}
 	if len(names) == 2 && (sameClub(names[0], awayName) || sameClub(names[1], homeName)) &&
 		!sameClub(names[0], homeName) {
 		homeURL, awayURL = awayURL, homeURL // the page has them the other way round

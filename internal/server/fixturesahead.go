@@ -20,7 +20,7 @@ import (
 )
 
 // fixturesMax: the most matches on one fixture list graphic (more don't read on a phone).
-const fixturesMax = 10
+const fixturesMax = matchgraphics.FixtureListMax
 
 var fixturesCache struct {
 	sync.Mutex
@@ -117,7 +117,10 @@ func fixtureAhead(m M, club string, today time.Time) M {
 	}
 	return M{"id": anyStr(m, "id", ""), "date": d.Format("02/01/2006"), "iso": d.Format("2006-01-02"),
 		"day": d.Format("Mon 2 Jan"), "time": trim(gs(m, "match_time", "")), "time_label": fixtureTime(gs(m, "match_time", "")),
-		"team": team, "opp": opp,
+		"team": team, "opp": opp, "opp_club_id": anyStr(m, them+"_club_id", ""),
+		// For fetching a missing badge from the match's PlayCricket page.
+		"home_id": anyStr(m, "home_club_id", ""), "away_id": anyStr(m, "away_club_id", ""),
+		"home_name": trim(gs(m, "home_club_name", "")), "away_name": trim(gs(m, "away_club_name", "")),
 		"venue": venue, "competition": trim(gs(m, "competition_name", "")), "ground": trim(gs(m, "ground_name", "")),
 		"junior": LooksJunior(team, gs(m, us+"_club_name", "")+" "+team)}
 }
@@ -144,12 +147,10 @@ func upcomingFixtures(days int, force bool) (M, int) {
 
 // fixtureTime is PlayCricket's "13:30" as a poster says it: "1.30pm" ("" when unset).
 func fixtureTime(t string) string {
-	p, err := time.Parse("15:04", trim(t))
-	if err != nil || (p.Hour() == 0 && p.Minute() == 0) {
+	if p, err := time.Parse("15:04", trim(t)); err != nil || (p.Hour() == 0 && p.Minute() == 0) {
 		return ""
 	}
-	s := p.Format("3.04pm")
-	return strings.Replace(s, ".00", "", 1)
+	return matchgraphics.PosterTime(t)
 }
 
 // fixtureListCard is the fixture_list graphic's words for these fixtures, in order: the
@@ -172,7 +173,12 @@ func fixtureListCard(fs []M, club string) matchgraphics.Card {
 	d := map[string]string{"club": club, "title": "Fixtures", "dates": dates, "count": fmt.Sprint(len(fs))}
 	var lines []string
 	for i, f := range fs {
-		l := fmt.Sprintf("%s v %s (%s)", gs(f, "team", ""), gs(f, "opp", ""), gs(f, "venue", "")[:1])
+		match := fmt.Sprintf("%s v %s (%s)", gs(f, "team", ""), gs(f, "opp", ""), gs(f, "venue", "")[:1])
+		when := gs(f, "day", "")
+		if t := fixtureTime(gs(f, "time", "")); t != "" {
+			when += " · " + t
+		}
+		l := match
 		if len(days) > 1 {
 			l = gs(f, "day", "") + " · " + l
 		}
@@ -180,7 +186,8 @@ func fixtureListCard(fs []M, club string) matchgraphics.Card {
 			l += " · " + t
 		}
 		lines = append(lines, l)
-		d[fmt.Sprintf("line_%d", i+1)] = l
+		n := i + 1
+		d[fmt.Sprintf("line_%d", n)], d[fmt.Sprintf("match_%d", n)], d[fmt.Sprintf("when_%d", n)] = l, match, when
 	}
 	d["lines"] = strings.Join(lines, "\n")
 	return matchgraphics.Card{Kind: "fixture_list", File: "fixture-list", Data: d, Ours: true,
@@ -228,6 +235,22 @@ func makeFixtureList(d M) (M, int) {
 		return M{"ok": false, "error": err.Error()}, 500
 	}
 	pics := map[string]image.Image{"our_badge": clubBadge(logosFolder(st), trim(gs(st, "home_club_id", "")), club)}
+	// Each line's opposition badge: one the laptop hasn't got yet is fetched from that
+	// match's PlayCricket page first (badgefetch.go: only ever adds a missing badge).
+	for i, f := range fs {
+		opp := gs(f, "opp_club_id", "")
+		if badgeFile(logosFolder(st), opp) == "" && opp != "" {
+			for _, r := range fetchMatchBadges(gs(f, "id", ""), gs(f, "home_id", ""), gs(f, "away_id", ""),
+				gs(f, "home_name", ""), gs(f, "away_name", "")) {
+				if r.Saved {
+					say("  Club badge for %s (club %s) fetched from PlayCricket.", orDash(r.Club), r.ClubID)
+				}
+			}
+		}
+		if im := clubBadge(logosFolder(st), opp, gs(f, "opp", "")); im != nil {
+			pics[fmt.Sprintf("opp_badge_%d", i+1)] = im
+		}
+	}
 	// The main sponsor, or the youth sponsor when every match on it is a junior one.
 	junior := true
 	for _, f := range fs {
