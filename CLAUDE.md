@@ -242,7 +242,9 @@ problem + what to do + pause) or print and `console.Pause()`.
   its own pixels, saved from the panel (`boxesFrom` keeps only known boxes and pictures); words
   shrink until they fit their box, so a long name never runs off. Images reach the panel through
   `apiFetch` as `data:` URLs: its CSP has no `blob:`. A junior match makes the result and fixture
-  only. PlayCricket has no ball by ball, so no hat-trick card.
+  only, unless the club switches on `junior_player_graphics` (`juniorPlayerGraphics`): then every
+  graphic, as PlayCricket names them, and the live wicket graphics too (with the stream's junior
+  labels). It's the club's choice, off by default; the stream's junior mode is unchanged. PlayCricket has no ball by ball, so no hat-trick card.
 - **Fixtures ahead** (`fixturesahead.go`, GET `/fixtures/upcoming`, POST `/graphics/fixture_list`):
   every side's coming matches from PlayCricket's season list (and next season's from October),
   kept 30 minutes; the rest of the app only looks at today's match. A match's pre-match
@@ -262,7 +264,7 @@ problem + what to do + pause) or print and `console.Pause()`.
   ties, players with a photo first, counted by PlayCricket ID in `featured_players.json`
   (git-ignored) with each match's choice, so remaking a sheet keeps its player. Their line is
   marked with `matchgraphics.Highlight` and drawn in the box's `HighlightColour` (gold if
-  unset); `boxesFrom` keeps it. Junior matches make no team sheet, so no child is featured.
+  unset); `boxesFrom` keeps it. Junior matches make no team sheet (unless `junior_player_graphics`), so no child is featured.
 - **Posting to Instagram and X** (`social.go`, `socialx.go`, `socialig.go`, the Social Media
   tab's card; routes `/socials/accounts`, `/socials/graphics`, `/socials/post` — not `/social/`,
   whose prefixes the older routes own). Nothing posts without a press on the panel's summary of
@@ -293,7 +295,7 @@ problem + what to do + pause) or print and `console.Pause()`.
   restart), and `social_posts.json` now records the files, so each graphic posts once while
   another from the same match is a new post. Made and posted one at a time on
   `liveGfxQueue`. Auto-posting is `live_graphics_post_instagram`/`_x`, off by default. Junior
-  mode: the innings card only.
+  mode: the innings card only, unless `junior_player_graphics`.
 - **Social media mode** (`socialmode.go`, launcher `Options.Social`, the window's "Are we
   streaming today?"): no OBS or YouTube, live graphics still made and posted. The state's
   `social_only` is TODAY'S DATE, never a bool (`socialOnly`), so it ends by itself. With no
