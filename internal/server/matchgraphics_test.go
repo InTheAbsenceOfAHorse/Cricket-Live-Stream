@@ -146,6 +146,14 @@ func TestMatchGraphicsBeforeAndJunior(t *testing.T) {
 	rateLimitMu.Lock()
 	rateLimitTS = map[string]float64{}
 	rateLimitMu.Unlock()
+	// The club's choice: junior matches get every graphic.
+	setState(t, M{"junior_player_graphics": true})
+	if _, out := s.postJSON("/graphics/make", M{"when": "after"}); len(out["files"].([]any)) < 2 {
+		t.Errorf("junior with every graphic: %v", out["files"])
+	}
+	rateLimitMu.Lock()
+	rateLimitTS = map[string]float64{}
+	rateLimitMu.Unlock()
 	// A match the club isn't in.
 	setState(t, M{"home_club_id": "999"})
 	if st, out := s.postJSON("/graphics/make", M{"when": "after"}); st != 400 || !strings.Contains(out["error"].(string), "didn't play") {

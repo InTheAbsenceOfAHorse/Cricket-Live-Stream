@@ -110,6 +110,10 @@ func hasPrefixWord(line, name string) bool {
 	return len(line) > len(name) && line[:len(name)] == name && line[len(name)] == ' '
 }
 
+// juniorPlayerGraphics: the club's choice that junior matches get every graphic, the team
+// sheet and the player cards too, not just the team ones. Off by default.
+func juniorPlayerGraphics(st M) bool { return gb(st, "junior_player_graphics", false) }
+
 // matchSponsors puts the club's sponsors for a match's graphics into pics: the main
 // sponsor (the youth sponsor for a junior match) and, for today's match only, its own
 // sponsor (the panel's sponsor for the match being streamed).

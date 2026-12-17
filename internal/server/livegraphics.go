@@ -135,7 +135,7 @@ func MakeLiveGraphics(state M) {
 	done := same && p.innings == innings && p.inningsDone
 	var due []liveCard
 	st := LoadState()
-	junior := juniorMode(st)
+	junior := juniorMode(st) && !juniorPlayerGraphics(st)
 	common := liveCommon(st, batting, bowling)
 
 	// The first innings over: all out, or its last ball bowled — or, if neither was seen,

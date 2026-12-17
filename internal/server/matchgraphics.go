@@ -268,8 +268,9 @@ func makeMatchGraphics(d M) (M, int) {
 		}
 	}
 	// Junior: only the team graphics. Anything about one named child stays off, as on the
-	// stream (junior mode, CLAUDE.md).
-	if m.Junior {
+	// stream (junior mode, CLAUDE.md), unless the club has chosen otherwise: a junior
+	// match's scorecard, names and all, is public on PlayCricket anyway.
+	if m.Junior && !juniorPlayerGraphics(st) {
 		var keep []matchgraphics.Card
 		for _, c := range cards {
 			if c.Kind == "result" || c.Kind == "fixture" {
@@ -277,7 +278,7 @@ func makeMatchGraphics(d M) (M, int) {
 			}
 		}
 		if len(keep) < len(cards) {
-			warnings = append(warnings, "A junior match: only the team graphics are made, none about one player.")
+			warnings = append(warnings, "A junior match: only the team graphics are made, none about one player. To make the team sheet and player graphics too, switch on \"Junior matches get every graphic\" (Social Media, Set-up).")
 		}
 		cards = keep
 	}

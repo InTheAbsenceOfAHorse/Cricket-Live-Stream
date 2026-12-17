@@ -170,6 +170,17 @@ func TestJuniorLiveGraphics(t *testing.T) {
 	}
 }
 
+// The club's choice: junior matches get the wicket graphics too, with the stream's labels.
+func TestJuniorLiveGraphicsWhenChosen(t *testing.T) {
+	made := liveSandbox(t, M{"junior_mode": true, "junior_player_graphics": true})
+	MakeLiveGraphics(liveFrame(1, garb, ob, 40, 1, "10.2", lbat("Sam S", 20, 30), lbat("Jo J", 5, 9), lbowl("Patrick E", "4.2", 1, 18, 1)))
+	MakeLiveGraphics(out(liveFrame(1, garb, ob, 40, 2, "10.3", lbat("Ben B", 0, 0), lbat("Jo J", 5, 9), lbowl("Patrick E", "4.3", 1, 18, 2)),
+		"C JO J B PATRICK E", "Sam S 20", "Jo J", "Caught"))
+	if len(*made) != 1 || (*made)[0].card.Kind == "innings_break" {
+		t.Fatalf("%+v", *made)
+	}
+}
+
 // Posted automatically when switched on, once each, and never when it's off.
 func TestLiveGraphicsPostedAutomatically(t *testing.T) {
 	made := liveSandbox(t, nil)

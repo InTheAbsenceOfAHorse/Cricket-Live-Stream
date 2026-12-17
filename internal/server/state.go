@@ -57,11 +57,12 @@ func DefaultState() M {
 		"graphics_h2h":                 true,  // head to head in the pre-match show
 		"live_graphics_post_instagram": false, // post each wicket / innings graphic as it's made (livegraphics.go)
 		"live_graphics_post_x":         false,
-		"social_only":                  "",   // today's date in social media mode: no OBS (socialmode.go)
-		"graphics_rain_radar":          true, // the rain radar in rain delays, and a warning before rain (radar.go)
-		"graphics_club_milestones":     true, // "passes 1,000 runs for the club" (career.go)
-		"graphics_season_leaders":      true, // the club's top run-scorers and wicket-takers, pre-match and at breaks
-		"break_reel":                   true, // replays in breaks (breakshow.go)
+		"junior_player_graphics":       false, // junior matches get the team sheet and player graphics too (the club's choice)
+		"social_only":                  "",    // today's date in social media mode: no OBS (socialmode.go)
+		"graphics_rain_radar":          true,  // the rain radar in rain delays, and a warning before rain (radar.go)
+		"graphics_club_milestones":     true,  // "passes 1,000 runs for the club" (career.go)
+		"graphics_season_leaders":      true,  // the club's top run-scorers and wicket-takers, pre-match and at breaks
+		"break_reel":                   true,  // replays in breaks (breakshow.go)
 		"graphics_player_card":         false,
 		// Junior match mode (junior.go): first name + initial everywhere, no player cards,
 		// headshots, club records or AI. Today's fixture switches it on for an age-group side.
