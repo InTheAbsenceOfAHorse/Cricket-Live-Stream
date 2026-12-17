@@ -243,6 +243,13 @@ problem + what to do + pause) or print and `console.Pause()`.
   shrink until they fit their box, so a long name never runs off. Images reach the panel through
   `apiFetch` as `data:` URLs: its CSP has no `blob:`. A junior match makes the result and fixture
   only. PlayCricket has no ball by ball, so no hat-trick card.
+- **Fixtures ahead** (`fixturesahead.go`, GET `/fixtures/upcoming`, POST `/graphics/fixture_list`):
+  every side's coming matches from PlayCricket's season list (and next season's from October),
+  kept 30 minutes; the rest of the app only looks at today's match. A match's pre-match
+  graphics go through `/graphics/make` with its ID. The `fixture_list` kind lists up to
+  `fixturesMax` matches, one a line; PlayCricket's ", Norfolk" county suffix is dropped and the
+  opposition's side named only where it differs from ours. Its list box is `VAlign: "top"`
+  (a Box field `boxesFrom` must keep). Tests stub `pcGetJSON`.
 - **Posting to Instagram and X** (`social.go`, `socialx.go`, `socialig.go`, the Social Media
   tab's card; routes `/socials/accounts`, `/socials/graphics`, `/socials/post` — not `/social/`,
   whose prefixes the older routes own). Nothing posts without a press on the panel's summary of

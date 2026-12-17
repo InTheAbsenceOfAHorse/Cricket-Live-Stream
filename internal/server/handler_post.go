@@ -420,6 +420,13 @@ func (c *ctx) doPOST() {
 		out, status := makeMatchGraphics(jsonObject(body))
 		c.json(out, status)
 
+	case path == "/graphics/fixture_list":
+		if !c.rateLimit(path) {
+			return
+		}
+		out, status := makeFixtureList(jsonObject(body))
+		c.json(out, status)
+
 	case path == "/settings/save":
 		c.settingsSave(body)
 

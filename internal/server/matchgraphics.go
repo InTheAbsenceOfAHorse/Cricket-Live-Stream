@@ -105,6 +105,9 @@ func boxesFrom(v any, t matchgraphics.Template) ([]matchgraphics.Box, error) {
 			Image: str(m, "image", ""), Font: truncRunes(str(m, "font", ""), 80), Colour: str(m, "colour", ""),
 			Align: str(m, "align", "left"), Upper: gb(m, "upper", false), Fit: str(m, "fit", "contain"),
 			Round: gb(m, "round", false)}
+		if str(m, "valign", "") == "top" { // anything else is the middle, as before
+			b.VAlign = "top"
+		}
 		if b.Type != "text" && b.Type != "image" {
 			return nil, fmt.Errorf("unknown kind of box %q", b.Type)
 		}

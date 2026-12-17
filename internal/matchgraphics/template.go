@@ -129,6 +129,18 @@ var Kinds = []Kind{
 		{"player_12", "Player 12", ""}, {"captain", "Captain", "Sam Jones"}, {"keeper", "Keeper", "Al Brown"},
 		{"count", "How many", "11"},
 	}, commonFields)},
+	// Several matches on one graphic (a weekend's, across the club's sides), from
+	// PlayCricket's fixture list: no one match's details, so none of the common fields.
+	{"fixture_list", "Fixture list (pre-match)", "before", false, []Field{
+		{"club", "Our club", "Home CC"}, {"title", "Title", "Fixtures"},
+		{"dates", "The dates", "Saturday 4 April"},
+		{"lines", "The fixtures, one a line", "1st XI v Rival CC (H) · 1.30pm\n2nd XI v Town CC (A) · 1.30pm"},
+		{"line_1", "Fixture 1", "1st XI v Rival CC (H) · 1.30pm"}, {"line_2", "Fixture 2", "2nd XI v Town CC (A) · 1.30pm"},
+		{"line_3", "Fixture 3", ""}, {"line_4", "Fixture 4", ""}, {"line_5", "Fixture 5", ""},
+		{"line_6", "Fixture 6", ""}, {"line_7", "Fixture 7", ""}, {"line_8", "Fixture 8", ""},
+		{"line_9", "Fixture 9", ""}, {"line_10", "Fixture 10", ""},
+		{"count", "How many", "2"},
+	}},
 }
 
 // KindByKey is a kind, or nil.
@@ -162,9 +174,12 @@ type Box struct {
 	Size   float64 `json:"size,omitempty"`   // the largest size; the words shrink to fit the box
 	Colour string  `json:"colour,omitempty"` // #rrggbb
 	Align  string  `json:"align,omitempty"`  // left, centre, right
-	Upper  bool    `json:"upper,omitempty"`
-	Fit    string  `json:"fit,omitempty"` // a picture: "contain" (all of it) or "cover" (fills the box)
-	Round  bool    `json:"round,omitempty"`
+	// VAlign "top" holds the words at the top of their box rather than centred down it:
+	// a list that's sometimes three lines and sometimes ten stays under its heading.
+	VAlign string `json:"valign,omitempty"`
+	Upper  bool   `json:"upper,omitempty"`
+	Fit    string `json:"fit,omitempty"` // a picture: "contain" (all of it) or "cover" (fills the box)
+	Round  bool   `json:"round,omitempty"`
 }
 
 // Template is one kind's look: its background and what's placed on it.
@@ -456,6 +471,17 @@ func DefaultTemplate(kind string) Template {
 			text("{time} · {ground}", 80, 950, 920, 60, 48, "Barlow Condensed SemiBold", white, "centre", false),
 			text("{venue}", 80, 1040, 920, 50, 40, "Barlow Condensed SemiBold", soft, "centre", true),
 		)
+	case "fixture_list":
+		t.Boxes = []Box{
+			{Type: "image", Image: "our_badge", X: 800, Y: 70, W: 200, H: 200, Fit: "contain"},
+			text("{title}", 80, 90, 700, 110, 100, "Barlow Condensed Black", white, "left", true),
+			text("{dates}", 80, 205, 700, 60, 48, "Barlow Condensed Bold", gold, "left", true),
+			text("{club}", 80, 270, 700, 50, 38, "Barlow Condensed SemiBold", soft, "left", true),
+			{Type: "text", Text: "{lines}", X: 80, Y: 380, W: 920, H: 740, Size: 56, Font: "Barlow Condensed Bold",
+				Colour: white, Align: "left", VAlign: "top"},
+			// The main sponsor (the youth sponsor when every match on it is a junior one).
+			{Type: "image", Image: "club_sponsor", X: 390, Y: 1150, W: 300, H: 150, Fit: "contain"},
+		}
 	case "teamsheet":
 		t.Boxes = append(head[:2],
 			Box{Type: "image", Image: "our_badge", X: 800, Y: 220, W: 200, H: 200, Fit: "contain"},

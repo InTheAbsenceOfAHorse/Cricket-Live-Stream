@@ -83,6 +83,15 @@
   @font-face{font-family:'MG Barlow Condensed';src:url('/fonts/BarlowCondensed-Bold.ttf');font-weight:700}
   @font-face{font-family:'MG Barlow Condensed';src:url('/fonts/BarlowCondensed-ExtraBold.ttf');font-weight:800}
   @font-face{font-family:'MG Barlow Condensed';src:url('/fonts/BarlowCondensed-Black.ttf');font-weight:900}
+  .fx-list{margin-top:10px;max-height:420px;overflow-y:auto;border:1px solid var(--line);border-radius:8px}
+  .fx-list:empty{display:none}
+  .fx-day{padding:6px 10px;background:var(--surface-2);font-size:12px;font-weight:700;color:var(--muted);display:flex;align-items:center;gap:8px;position:sticky;top:0}
+  .fx-row{display:flex;align-items:center;gap:10px;padding:7px 10px;border-top:1px solid var(--line);font-size:13px}
+  .fx-row .fx-what{flex:1;min-width:0}
+  .fx-row .fx-what span{display:block;font-size:11px;color:var(--muted)}
+  .fx-row .btn, .fx-bar .btn{flex:0 0 auto;width:auto;padding:6px 12px;font-size:12px;min-height:0}
+  .fx-bar{display:flex;gap:8px;align-items:center}
+  .fx-bar select{flex:1}
   .mg-results{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
   .mg-result{background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:6px;font-size:11px;color:var(--muted)}
   .mg-result img{width:100%;border-radius:4px;display:block;margin-bottom:6px}
@@ -1327,6 +1336,23 @@
 <section class="tab-panel" id="tab-after" role="tabpanel">
 <div class="grid">
   <div class="card full sm-head"><h2>Before the game</h2><p class="hint" style="margin:0;">Graphics to announce the match.</p></div>
+  <div class="card full" id="fx-card">
+    <h2>&#128203; Fixtures ahead</h2>
+    <p class="section-note">Every side's coming matches, from PlayCricket. Tick some for a <b>fixture list</b> graphic (a weekend's matches on one picture), or press <b>Match graphics</b> on one for its fixture and, once the captain has picked the team on PlayCricket, its team sheet.</p>
+    <div class="fx-bar">
+      <select id="fx-days" onchange="fxLoad(false)">
+        <option value="7">Next 7 days</option><option value="14" selected>Next 14 days</option>
+        <option value="31">Next month</option><option value="120">The next four months</option>
+      </select>
+      <button class="btn" onclick="fxLoad(true)">&#8635; Refresh</button>
+    </div>
+    <div id="fx-list" class="fx-list"></div>
+    <div class="btn-row" style="margin-top:8px;">
+      <button class="btn btn-test" id="fx-make" onclick="fxMakeList()" style="flex:1;" disabled>&#128203; Make fixture list graphic</button>
+    </div>
+    <div id="fx-status" class="hint" style="margin-top:8px;"></div>
+    <div id="fx-results" class="mg-results"></div>
+  </div>
   <div class="card full" id="mg-before-card">
     <h2>&#128197; Pre-match graphics</h2>
     <p class="section-note">The fixture and our team sheet, from the match's PlayCricket page, on your own templates. Make them once the team's picked on PlayCricket.</p>
@@ -1959,6 +1985,82 @@ async function resetGraphicsTemplate(kind) {
   loadGraphicsTemplates();
 }
 
+// ── Fixtures ahead (fixturesahead.go): pick fixtures for a list graphic, or one match ──
+var FX = null;
+async function fxLoad(force) {
+  var days = document.getElementById('fx-days').value;
+  var list = document.getElementById('fx-list');
+  mgMsg('fx-status', 'Asking PlayCricket for the fixtures…');
+  var r = await apiFetch('/fixtures/upcoming?days=' + encodeURIComponent(days) + (force ? '&force=1' : ''));
+  var d = {}; try { d = await r.json(); } catch (e) {}
+  list.textContent = '';
+  if (!r.ok || !d.ok) { FX = null; mgMsg('fx-status', d.error || ('Failed (' + r.status + ')'), true); fxCount(); return; }
+  FX = d.fixtures || [];
+  var lastDay = '';
+  FX.forEach(function (f) {
+    if (f.iso !== lastDay) {
+      lastDay = f.iso;
+      var h = document.createElement('label'); h.className = 'fx-day';
+      var all = document.createElement('input'); all.type = 'checkbox'; all.dataset.day = f.iso;
+      all.title = 'Tick every match this day';
+      all.onchange = function () {
+        list.querySelectorAll('input[data-id][data-iso="' + this.dataset.day + '"]').forEach(function (c) { c.checked = all.checked; });
+        fxCount();
+      };
+      h.appendChild(all); h.appendChild(document.createTextNode(f.day));
+      list.appendChild(h);
+    }
+    var row = document.createElement('label'); row.className = 'fx-row';
+    var cb = document.createElement('input'); cb.type = 'checkbox'; cb.dataset.id = f.id; cb.dataset.iso = f.iso; cb.onchange = fxCount;
+    var what = document.createElement('div'); what.className = 'fx-what';
+    what.textContent = f.team + ' v ' + f.opp + ' (' + f.venue + ')';
+    var sub = document.createElement('span');
+    sub.textContent = [f.time_label, f.competition, f.ground].filter(Boolean).join(' · ');
+    what.appendChild(sub);
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = 'Match graphics';
+    b.title = 'The fixture, and the team sheet once it\'s picked on PlayCricket';
+    b.onclick = function (e) {
+      e.preventDefault();
+      document.getElementById('mg-match-before').value = f.id;
+      document.getElementById('mg-before-card').scrollIntoView({behavior: 'smooth', block: 'start'});
+      makeGraphics('before');
+    };
+    row.appendChild(cb); row.appendChild(what); row.appendChild(b);
+    list.appendChild(row);
+  });
+  mgMsg('fx-status', FX.length ? FX.length + ' match' + (FX.length === 1 ? '' : 'es') + (d.later ? ' (' + d.later + ' more after that)' : '') + '.'
+    : 'No matches on PlayCricket in that time' + (d.later ? ' (' + d.later + ' later on)' : '') + '.');
+  fxCount();
+}
+function fxTicked() {
+  return Array.prototype.map.call(document.querySelectorAll('#fx-list input[data-id]:checked'), function (c) { return c.dataset.id; });
+}
+function fxCount() {
+  var n = fxTicked().length, b = document.getElementById('fx-make');
+  b.disabled = n === 0;
+  b.textContent = '\u{1F4CB} Make fixture list graphic' + (n ? ' (' + n + ')' : '');
+}
+async function fxMakeList() {
+  var res = document.getElementById('fx-results');
+  res.textContent = '';
+  mgMsg('fx-status', 'Making the fixture list…');
+  var r = await apiFetch('/graphics/fixture_list', {method: 'POST', body: JSON.stringify({ids: fxTicked()})});
+  var d = {}; try { d = await r.json(); } catch (e) {}
+  if (!r.ok || !d.ok) { mgMsg('fx-status', d.error || ('Failed (' + r.status + ')'), true); return; }
+  mgMsg('fx-status', 'Saved in ' + d.path + '.');
+  for (var i = 0; i < d.files.length; i++) {
+    var f = d.files[i];
+    var url = await mgBlobURL('/graphics/file?folder=' + encodeURIComponent(d.folder) + '&file=' + encodeURIComponent(f.file));
+    var tile = document.createElement('div'); tile.className = 'mg-result';
+    var img = document.createElement('img'); img.src = url; img.alt = f.title; tile.appendChild(img);
+    var t = document.createElement('div'); t.textContent = f.title + (f.template === 'built-in' ? ' (built-in look)' : ''); tile.appendChild(t);
+    var a = document.createElement('a'); a.href = url; a.download = d.folder + ' - ' + f.file; a.textContent = 'Download';
+    tile.appendChild(a);
+    res.appendChild(tile);
+  }
+  await spLoad(d.folder);
+}
+
 async function makeGraphics(when) {
   // Pre-match graphics have their own card (Before the game), with their own box and results.
   var sfx = when === 'before' ? '-before' : '';
@@ -2042,6 +2144,7 @@ function mgDraw() {
       sp.style.fontSize = Math.max(6, (b.size || b.h * 0.8) * MGED.scale) + 'px';
       sp.style.color = b.colour || '#fff';
       sp.style.textAlign = b.align === 'centre' ? 'center' : (b.align || 'left');
+      if (b.valign === 'top') el2.style.alignItems = 'flex-start';
       el2.appendChild(sp);
     }
     var grip = document.createElement('div'); grip.className = 'grip'; el2.appendChild(grip);
@@ -2134,6 +2237,7 @@ function mgProps() {
     var c2 = document.createElement('div'); var l2 = document.createElement('label'); l2.textContent = 'Colour'; c2.appendChild(l2); c2.appendChild(col);
     row.appendChild(c1); row.appendChild(c2); box.appendChild(row);
     field('Line up', select([['left', 'Left'], ['centre', 'Centre'], ['right', 'Right']], b.align || 'left', function (v) { b.align = v; }));
+    field('Up and down', select([['', 'Middle of the box'], ['top', 'Top of the box']], b.valign || '', function (v) { if (v) b.valign = v; else delete b.valign; mgDraw(); }));
     var ul = document.createElement('label'); var uc = document.createElement('input'); uc.type = 'checkbox'; uc.checked = !!b.upper;
     uc.onchange = function () { b.upper = uc.checked; mgDraw(); };
     ul.appendChild(uc); ul.appendChild(document.createTextNode(' CAPITALS')); box.appendChild(ul);
@@ -2431,8 +2535,9 @@ function showTab(name) {
     else plLoad();
   }
   if (name === 'after') {
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { loadGraphicsTemplates(); spLoad(); }, {once: true});
-    else { loadGraphicsTemplates(); spLoad(); }
+    // The fixtures list asks PlayCricket once per visit to the page (Refresh asks again).
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { loadGraphicsTemplates(); spLoad(); if (!FX) fxLoad(false); }, {once: true});
+    else { loadGraphicsTemplates(); spLoad(); if (!FX) fxLoad(false); }
   }
 }
 (function () {

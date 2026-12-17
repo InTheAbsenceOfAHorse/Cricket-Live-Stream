@@ -787,6 +787,12 @@ func (c *ctx) doGET() {
 		c.w.WriteHeader(200)
 		io.WriteString(c.w, csvText)
 
+	case path == "/fixtures/upcoming":
+		// The club's coming matches, every side (fixturesahead.go), for the pre-match graphics.
+		days, _ := strconv.Atoi(c.q("days"))
+		out, status := upcomingFixtures(days, c.q("force") == "1")
+		c.json(out, status)
+
 	case path == "/players":
 		// The Players tab (playersheet.go): every club player, their pictures, their
 		// Scorecard Name and who shares it.

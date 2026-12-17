@@ -211,6 +211,9 @@ func (s Store) drawText(dst *image.NRGBA, b Box, text string) {
 	step := lineH * 1.12
 	block := lineH + step*float64(len(ls)-1)
 	y := b.Y + (b.H-block)/2 + ascent // the block centred down the box
+	if b.VAlign == "top" {
+		y = b.Y + ascent
+	}
 	src := image.NewUniform(ParseColour(b.Colour))
 	for _, l := range ls {
 		wid := float64(font.MeasureString(fc, l)) / 64
