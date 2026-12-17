@@ -254,6 +254,15 @@ problem + what to do + pause) or print and `console.Pause()`.
   first fetches missing badges from the match pages (`fetchMatchBadges`; from a cloud machine
   PlayCricket's site answers with a browser check, said as such, never got round). Tests stub
   `pcGetJSON` (and the sandbox the badge pages).
+- **Sponsors and the featured player** (`featured.go`): `matchSponsors` gives every match
+  graphic `club_sponsor` (the youth sponsor in a junior match) and, for today's match only
+  (`pc_match_id`), `match_sponsor` (`sponsor_id`); the change of innings keeps its rule (the
+  club's only when we batted first). The team sheet (`facts.go`: captain, keeper, then by
+  surname; `Card.Squad`) features one of our players: least featured first, at random among
+  ties, players with a photo first, counted by PlayCricket ID in `featured_players.json`
+  (git-ignored) with each match's choice, so remaking a sheet keeps its player. Their line is
+  marked with `matchgraphics.Highlight` and drawn in the box's `HighlightColour` (gold if
+  unset); `boxesFrom` keeps it. Junior matches make no team sheet, so no child is featured.
 - **Posting to Instagram and X** (`social.go`, `socialx.go`, `socialig.go`, the Social Media
   tab's card; routes `/socials/accounts`, `/socials/graphics`, `/socials/post` — not `/social/`,
   whose prefixes the older routes own). Nothing posts without a press on the panel's summary of

@@ -1,0 +1,130 @@
+package server
+
+// The team sheet's featured player: one of our XI with their photo (and their sponsor) on
+// the team sheet graphic and their name in the highlight colour. Everyone gets a turn: the
+// choice is at random among the players featured fewest times so far, preferring those who
+// have a photo. Kept in featured_players.json (git-ignored: player IDs), by PlayCricket ID,
+// with the choice for each match, so making a match's team sheet again features the same
+// player and doesn't count them twice.
+
+import (
+	"encoding/json"
+	"image"
+	"math/rand"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+
+	"cricketstream/internal/matchgraphics"
+)
+
+type featuredBook struct {
+	Counts  map[string]int    `json:"counts"`  // player ID -> times featured
+	Matches map[string]string `json:"matches"` // match ID -> the player ID featured
+}
+
+var featuredMu sync.Mutex
+
+func featuredFile() string { return filepath.Join(appDir, "featured_players.json") }
+
+// featuredPick is a swappable random choice among the tied (tests make it the first).
+var featuredPick = func(n int) int { return rand.Intn(n) }
+
+// featureTeamSheetPlayer chooses the team sheet card's featured player, marks them in the
+// list, and makes the card theirs (so their photo and sponsor go on it). Nothing when no
+// player on the sheet has a PlayCricket ID.
+func featureTeamSheetPlayer(c *matchgraphics.Card, matchID string, st M) {
+	featuredMu.Lock()
+	defer featuredMu.Unlock()
+	book := featuredBook{Counts: map[string]int{}, Matches: map[string]string{}}
+	if b, err := os.ReadFile(featuredFile()); err == nil {
+		json.Unmarshal(b, &book)
+		if book.Counts == nil {
+			book.Counts = map[string]int{}
+		}
+		if book.Matches == nil {
+			book.Matches = map[string]string{}
+		}
+	}
+	var withID, withPhoto []matchgraphics.Member
+	var chosen *matchgraphics.Member
+	for i, p := range c.Squad {
+		if p.ID == "" {
+			continue
+		}
+		withID = append(withID, p)
+		if playerPictureFile(headshotsFolder(st), p.Name, p.ID) != "" {
+			withPhoto = append(withPhoto, p)
+		}
+		if matchID != "" && book.Matches[matchID] == p.ID {
+			chosen = &c.Squad[i] // this match's sheet made before: the same player again
+		}
+	}
+	if chosen == nil {
+		pool := withPhoto
+		if len(pool) == 0 {
+			pool = withID
+		}
+		if len(pool) == 0 {
+			return
+		}
+		least := -1
+		var tied []matchgraphics.Member
+		for _, p := range pool {
+			switch n := book.Counts[p.ID]; {
+			case least < 0 || n < least:
+				least, tied = n, []matchgraphics.Member{p}
+			case n == least:
+				tied = append(tied, p)
+			}
+		}
+		pick := tied[featuredPick(len(tied))]
+		chosen = &pick
+		book.Counts[pick.ID]++
+		if matchID != "" {
+			book.Matches[matchID] = pick.ID
+		}
+		if b, err := json.MarshalIndent(book, "", " "); err == nil {
+			writeFileAtomic(featuredFile(), b)
+		}
+	}
+	c.Player, c.PlayerID, c.Ours = chosen.Name, chosen.ID, true
+	c.Data["featured"] = chosen.Name
+	c.Title += ", featuring " + chosen.Name
+	// Their line in the list, however it's labelled ("Al Brown (wk)").
+	for k, v := range c.Data {
+		if k != "players" && !strings.HasPrefix(k, "player_") {
+			continue
+		}
+		for _, l := range strings.Split(v, "\n") {
+			if l == chosen.Name || hasPrefixWord(l, chosen.Name) {
+				matchgraphics.HighlightLine(c.Data, k, l)
+			}
+		}
+	}
+}
+
+// hasPrefixWord: line is name followed by its marks, " (c)" or " (wk)".
+func hasPrefixWord(line, name string) bool {
+	return len(line) > len(name) && line[:len(name)] == name && line[len(name)] == ' '
+}
+
+// matchSponsors puts the club's sponsors for a match's graphics into pics: the main
+// sponsor (the youth sponsor for a junior match) and, for today's match only, its own
+// sponsor (the panel's sponsor for the match being streamed).
+func matchSponsors(pics map[string]image.Image, st M, junior bool, matchID string) {
+	id := trim(gs(st, "club_sponsor_id", ""))
+	if junior {
+		id = trim(gs(st, "youth_sponsor_id", ""))
+	}
+	if p := findSponsorImage(id); id != "" && p != "" {
+		pics["club_sponsor"] = matchgraphics.DecodeImage(p)
+	}
+	today := trim(gs(st, "pc_match_id", ""))
+	if sid := trim(gs(st, "sponsor_id", "")); sid != "" && (matchID == "" || matchID == today) {
+		if p := findSponsorImage(sid); p != "" {
+			pics["match_sponsor"] = matchgraphics.DecodeImage(p)
+		}
+	}
+}

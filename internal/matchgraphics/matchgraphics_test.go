@@ -158,15 +158,76 @@ func TestJuniorIsReadFromTheNames(t *testing.T) {
 	}
 }
 
-func TestTeamSheetInBattingOrder(t *testing.T) {
-	m, _ := ReadMatch(sampleDetail("", "", 0), "100", nil)
-	cs := cardsByKind(m.Before())
-	if len(cs["fixture"]) != 1 {
-		t.Fatal(cs)
+// The team sheet: the captain, then the keeper, then everyone else by surname, whatever
+// order PlayCricket has them in; nobody named "Unsure"; each with their PlayCricket ID.
+func TestTeamSheetCaptainKeeperThenBySurname(t *testing.T) {
+	det := sampleDetail("W", "100", 209)
+	md := det["match_details"].([]any)[0].(map[string]any)
+	home := md["players"].([]any)[0].(map[string]any)
+	home["home_team"] = append(home["home_team"].([]any),
+		map[string]any{"position": 4, "player_name": "Bob Young", "player_id": 44},
+		map[string]any{"position": 5, "player_name": "Zak Adams", "player_id": 55},
+		map[string]any{"position": 6, "player_name": "Amy Young", "player_id": 66})
+	m, err := ReadMatch(det, "100", nil)
+	if err != nil {
+		t.Fatal(err)
 	}
+	cs := cardsByKind(m.Before())
 	d := cs["teamsheet"][0].Data
-	if d["players"] != "Sam Jones (c)\nAl Brown (wk)" || d["captain"] != "Sam Jones" || d["keeper"] != "Al Brown" || d["count"] != "2" {
+	if d["players"] != "Sam Jones (c)\nAl Brown (wk)\nZak Adams\nAmy Young\nBob Young" || d["captain"] != "Sam Jones" ||
+		d["keeper"] != "Al Brown" || d["count"] != "5" || d["player_3"] != "Zak Adams" {
 		t.Errorf("%q %v", d["players"], d)
+	}
+	sq := cs["teamsheet"][0].Squad
+	if len(sq) != 5 || sq[2] != (Member{"Zak Adams", "55"}) {
+		t.Errorf("%v", sq)
+	}
+}
+
+// Words held at the top of their box never run out of its bottom: twelve names shrink to fit.
+func TestTopHeldWordsStayInTheirBox(t *testing.T) {
+	s := Store{Dir: t.TempDir()}
+	names := strings.TrimSuffix(strings.Repeat("Matthew Heuschneider\n", 12), "\n")
+	tpl := Template{Width: 600, Height: 900, Colour: "#000000", Boxes: []Box{{Type: "text", Text: "{players}", X: 10, Y: 100,
+		W: 580, H: 600, Size: 60, Colour: "#ffffff", VAlign: "top"}}}
+	im := s.Render(tpl, nil, "#000000", Card{Data: map[string]string{"players": names}}, nil)
+	for y := 700; y < 900; y++ {
+		for x := 0; x < 600; x++ {
+			if c := im.NRGBAAt(x, y); c.R > 200 && c.G > 200 {
+				t.Fatalf("words below the box at y=%d", y)
+			}
+		}
+	}
+}
+
+// A marked line is drawn in the box's highlight colour, and the mark itself never shows.
+func TestHighlightedLine(t *testing.T) {
+	d := map[string]string{"players": "Sam Jones (c)\nAl Brown (wk)"}
+	if !HighlightLine(d, "players", "Al Brown (wk)") || d["players"] != "Sam Jones (c)\n"+Highlight+"Al Brown (wk)" {
+		t.Fatalf("%q", d["players"])
+	}
+	s := Store{Dir: t.TempDir()}
+	tpl := Template{Width: 400, Height: 200, Colour: "#000000", Boxes: []Box{{Type: "text", Text: "{players}", X: 10, Y: 10,
+		W: 380, H: 180, Size: 60, Colour: "#ffffff", HighlightColour: "#ff0000"}}}
+	im := s.Render(tpl, nil, "#000000", Card{Data: d}, nil)
+	red, white := 0, 0
+	b := im.Bounds()
+	for y := b.Min.Y; y < b.Max.Y; y++ {
+		for x := b.Min.X; x < b.Max.X; x++ {
+			c := im.NRGBAAt(x, y)
+			if c.R > 200 && c.G < 60 && c.B < 60 {
+				if y < 100 {
+					t.Fatal("red on the first line")
+				}
+				red++
+			}
+			if c.R > 200 && c.G > 200 && c.B > 200 {
+				white++
+			}
+		}
+	}
+	if red < 100 || white < 100 {
+		t.Fatalf("red %d white %d", red, white)
 	}
 }
 

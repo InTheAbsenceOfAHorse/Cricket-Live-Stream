@@ -128,6 +128,7 @@ var Kinds = []Kind{
 		{"player_9", "Player 9", ""}, {"player_10", "Player 10", ""}, {"player_11", "Player 11", ""},
 		{"player_12", "Player 12", ""}, {"captain", "Captain", "Sam Jones"}, {"keeper", "Keeper", "Al Brown"},
 		{"count", "How many", "11"},
+		{"featured", "The featured player (in the highlight colour in the list)", "Al Brown"},
 	}, commonFields)},
 	// Several matches on one graphic (a weekend's, across the club's sides), from
 	// PlayCricket's fixture list: no one match's details, so none of the common fields.
@@ -192,7 +193,8 @@ func PicturesFor(kind string) []Field {
 var Pictures = []Field{
 	{"photo", "Player's photo", ""}, {"sponsor", "Player's sponsor", ""},
 	{"our_badge", "Our badge", ""}, {"opp_badge", "Their badge", ""},
-	{"club_sponsor", "Our main sponsor (the youth sponsor in junior games), only when we batted first", ""},
+	{"club_sponsor", "Our main sponsor (the youth sponsor in a junior game; on the change of innings, only when we batted first)", ""},
+	{"match_sponsor", "This match's sponsor (only for today's match, when one's set)", ""},
 }
 
 // Box is one thing placed on the background: words, or a picture. Positions and sizes
@@ -212,9 +214,11 @@ type Box struct {
 	// VAlign "top" holds the words at the top of their box rather than centred down it:
 	// a list that's sometimes three lines and sometimes ten stays under its heading.
 	VAlign string `json:"valign,omitempty"`
-	Upper  bool   `json:"upper,omitempty"`
-	Fit    string `json:"fit,omitempty"` // a picture: "contain" (all of it) or "cover" (fills the box)
-	Round  bool   `json:"round,omitempty"`
+	// HighlightColour is for a marked line (the team sheet's featured player); "" is gold.
+	HighlightColour string `json:"highlight,omitempty"`
+	Upper           bool   `json:"upper,omitempty"`
+	Fit             string `json:"fit,omitempty"` // a picture: "contain" (all of it) or "cover" (fills the box)
+	Round           bool   `json:"round,omitempty"`
 }
 
 // Template is one kind's look: its background and what's placed on it.
@@ -456,6 +460,8 @@ func DefaultTemplate(kind string) Template {
 			text("{second_team}", 80, 920, 560, 90, 56, "Barlow Condensed Bold", white, "left", true),
 			text("{second_score}", 640, 900, 360, 110, 100, "Barlow Condensed Black", white, "right", false),
 			text("{second_overs}", 640, 1010, 360, 40, 32, "Barlow Condensed Medium", soft, "right", false),
+			Box{Type: "image", Image: "club_sponsor", X: 80, Y: 1080, W: 280, H: 140, Fit: "contain"},
+			Box{Type: "image", Image: "match_sponsor", X: 720, Y: 1080, W: 280, H: 140, Fit: "contain"},
 		)
 	case "top_scorer":
 		t.Boxes = player("Top scorer", "{runs}", "{how_out}", "{detail}")
@@ -493,6 +499,7 @@ func DefaultTemplate(kind string) Template {
 			text("{overs}", 84, 780, 900, 60, 48, "Barlow Condensed SemiBold", soft, "left", false),
 			text("{needs}", 84, 880, 900, 70, 56, "Barlow Condensed Bold", gold, "left", true),
 			Box{Type: "image", Image: "club_sponsor", X: 640, Y: 990, W: 360, H: 220, Fit: "contain"},
+			Box{Type: "image", Image: "match_sponsor", X: 80, Y: 1050, W: 300, H: 150, Fit: "contain"},
 		)
 	case "fixture":
 		t.Boxes = append(head[:2],
@@ -505,6 +512,8 @@ func DefaultTemplate(kind string) Template {
 			text("{date}", 80, 860, 920, 80, 64, "Barlow Condensed Bold", gold, "centre", true),
 			text("{time} · {ground}", 80, 950, 920, 60, 48, "Barlow Condensed SemiBold", white, "centre", false),
 			text("{venue}", 80, 1040, 920, 50, 40, "Barlow Condensed SemiBold", soft, "centre", true),
+			Box{Type: "image", Image: "club_sponsor", X: 80, Y: 1130, W: 300, H: 150, Fit: "contain"},
+			Box{Type: "image", Image: "match_sponsor", X: 700, Y: 1130, W: 300, H: 150, Fit: "contain"},
 		)
 	case "fixture_list":
 		// One row a match, top down: their badge, the match, its day and time. Rows with no
@@ -526,12 +535,20 @@ func DefaultTemplate(kind string) Template {
 		// The main sponsor (the youth sponsor when every match on it is a junior one).
 		t.Boxes = append(t.Boxes, Box{Type: "image", Image: "club_sponsor", X: 390, Y: 1160, W: 300, H: 140, Fit: "contain"})
 	case "teamsheet":
+		// The XI down the left (the featured player in the highlight colour), their photo
+		// and sponsor on the right, the club's sponsors along the bottom.
 		t.Boxes = append(head[:2],
 			Box{Type: "image", Image: "our_badge", X: 690, Y: 220, W: 140, H: 140, Fit: "contain"},
 			Box{Type: "image", Image: "opp_badge", X: 860, Y: 220, W: 140, H: 140, Fit: "contain"},
 			text("Team news", 80, 220, 590, 90, 80, "Barlow Condensed Black", white, "left", true),
 			text("{date} · {opp_team} ({venue})", 80, 315, 590, 50, 38, "Barlow Condensed SemiBold", gold, "left", false),
-			text("{players}", 80, 440, 920, 760, 62, "Barlow Condensed Bold", white, "left", true),
+			Box{Type: "text", Text: "{players}", X: 80, Y: 400, W: 560, H: 700, Size: 54, Font: "Barlow Condensed Bold",
+				Colour: white, Align: "left", Upper: true, VAlign: "top", HighlightColour: gold},
+			Box{Type: "image", Image: "photo", X: 680, Y: 400, W: 320, H: 320, Fit: "cover", Round: true},
+			text("{featured}", 680, 730, 320, 50, 40, "Barlow Condensed Bold", gold, "centre", true),
+			Box{Type: "image", Image: "sponsor", X: 700, Y: 800, W: 280, H: 150, Fit: "contain"},
+			Box{Type: "image", Image: "club_sponsor", X: 80, Y: 1140, W: 300, H: 140, Fit: "contain"},
+			Box{Type: "image", Image: "match_sponsor", X: 700, Y: 1140, W: 300, H: 140, Fit: "contain"},
 		)
 	}
 	return t

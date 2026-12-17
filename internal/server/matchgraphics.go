@@ -108,6 +108,9 @@ func boxesFrom(v any, t matchgraphics.Template) ([]matchgraphics.Box, error) {
 		if str(m, "valign", "") == "top" { // anything else is the middle, as before
 			b.VAlign = "top"
 		}
+		if h := trim(str(m, "highlight", "")); hexColourOK.MatchString(h) {
+			b.HighlightColour = h // the team sheet's featured player
+		}
 		if b.Type != "text" && b.Type != "image" {
 			return nil, fmt.Errorf("unknown kind of box %q", b.Type)
 		}
@@ -155,7 +158,10 @@ func graphicsPreview(d M) ([]byte, M, int) {
 		t.Colour = trim(v)
 	}
 	ph := placeholderPicture()
-	pics := map[string]image.Image{"photo": ph, "sponsor": ph, "our_badge": ph, "opp_badge": ph}
+	pics := map[string]image.Image{}
+	for _, p := range matchgraphics.PicturesFor(kind) {
+		pics[p.Key] = ph
+	}
 	png, err := renderGraphic(s, t, matchgraphics.Sample(kind), pics)
 	if err != nil {
 		return nil, M{"ok": false, "error": err.Error()}, 500
@@ -294,7 +300,11 @@ func makeMatchGraphics(d M) (M, int) {
 			warnings = append(warnings, err.Error())
 			continue
 		}
+		if c.Kind == "teamsheet" {
+			featureTeamSheetPlayer(&c, m.ID, st)
+		}
 		pics := map[string]image.Image{"our_badge": ourBadge, "opp_badge": oppBadge}
+		matchSponsors(pics, st, m.Junior, m.ID)
 		if c.Player != "" && c.Ours {
 			if p := playerPictureFile(headshotsFolder(st), c.Player, c.PlayerID); p != "" {
 				pics["photo"] = matchgraphics.DecodeImage(p)

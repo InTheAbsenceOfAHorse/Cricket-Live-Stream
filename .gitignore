@@ -15,6 +15,7 @@ junior_names.json*
 club_players.json*
 player_names.json*
 social_posts.json*
+featured_players.json*
 __pycache__/
 *.pyc
 *.log

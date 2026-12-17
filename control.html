@@ -2241,6 +2241,13 @@ function mgProps() {
     row.appendChild(c1); row.appendChild(c2); box.appendChild(row);
     field('Line up', select([['left', 'Left'], ['centre', 'Centre'], ['right', 'Right']], b.align || 'left', function (v) { b.align = v; }));
     field('Up and down', select([['', 'Middle of the box'], ['top', 'Top of the box']], b.valign || '', function (v) { if (v) b.valign = v; else delete b.valign; mgDraw(); }));
+    if (/\{players\}|\{player_\d+\}/.test(b.text || '')) {
+      // The team sheet's featured player is picked out in this colour.
+      var hc = document.createElement('input'); hc.type = 'color';
+      hc.value = /^#[0-9a-f]{6}$/i.test(b.highlight || '') ? b.highlight : '#e3b23c';
+      hc.oninput = function () { b.highlight = hc.value; };
+      field('Featured player\'s colour', hc);
+    }
     var ul = document.createElement('label'); var uc = document.createElement('input'); uc.type = 'checkbox'; uc.checked = !!b.upper;
     uc.onchange = function () { b.upper = uc.checked; mgDraw(); };
     ul.appendChild(uc); ul.appendChild(document.createTextNode(' CAPITALS')); box.appendChild(ul);

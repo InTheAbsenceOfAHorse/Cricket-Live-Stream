@@ -429,14 +429,9 @@ func makeLiveGraphic(st M, folder string, common map[string]string, c liveCard) 
 			pics["sponsor"] = matchgraphics.DecodeImage(p)
 		}
 	}
-	if c.sponsor {
-		id := trim(gs(st, "club_sponsor_id", ""))
-		if juniorMode(st) {
-			id = trim(gs(st, "youth_sponsor_id", ""))
-		}
-		if p := findSponsorImage(id); id != "" && p != "" {
-			pics["club_sponsor"] = matchgraphics.DecodeImage(p)
-		}
+	matchSponsors(pics, st, juniorMode(st), "") // today's match: its sponsor too
+	if !c.sponsor {
+		delete(pics, "club_sponsor") // the change of innings: only when we batted first
 	}
 	png, err := renderGraphic(s, t, c.card, pics)
 	if err != nil {

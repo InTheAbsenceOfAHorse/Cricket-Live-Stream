@@ -92,6 +92,7 @@ func renderResultKind(kind string, extra map[string]string) ([]byte, error) {
 		"our_badge": clubBadge(logosFolder(cfg), trim(gs(cfg, "home_club_id", "")), data["our_team"]),
 		"opp_badge": clubBadge(logosFolder(cfg), trim(gs(cfg, "away_club_id", "")), data["opp_team"]),
 	}
+	matchSponsors(pics, cfg, juniorMode(cfg), "")
 	title := strings.TrimSpace(data["result_word"] + ": " + data["result_line"])
 	return renderGraphic(s, t, matchgraphics.Card{Kind: kind, File: kind, Data: data, Title: title}, pics)
 }

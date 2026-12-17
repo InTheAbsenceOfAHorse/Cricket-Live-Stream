@@ -37,6 +37,33 @@ type Card struct {
 	// PlayerID is Player's PlayCricket ID from the scorecard: a photo or sponsor saved under
 	// it is theirs whatever the spelling, and tells two of a family apart.
 	PlayerID string `json:"player_id,omitempty"`
+
+	// Squad is the team sheet's players, in its order, for choosing one to feature.
+	Squad []Member `json:"squad,omitempty"`
+}
+
+// Member is one player on a team sheet.
+type Member struct {
+	Name string `json:"name"`
+	ID   string `json:"id,omitempty"`
+}
+
+// Highlight starts a line of a text field that's drawn in its box's highlight colour (the
+// team sheet's featured player). It's never shown.
+const Highlight = "\x01"
+
+// HighlightLine marks the line of field that is exactly line (the featured player), and
+// says whether it found it.
+func HighlightLine(data map[string]string, field, line string) bool {
+	ls := strings.Split(data[field], "\n")
+	for i, l := range ls {
+		if l == line {
+			ls[i] = Highlight + l
+			data[field] = strings.Join(ls, "\n")
+			return true
+		}
+	}
+	return false
 }
 
 // Match is what the cards are made from, read once from the scorecard.
@@ -503,15 +530,39 @@ func (m *Match) Before() []Card {
 			}
 		}
 	}
-	sort.SliceStable(players, func(i, j int) bool { return num(players[i]["position"]) < num(players[j]["position"]) })
+	// The captain, then the keeper, then everyone else by surname (first name after).
+	rank := func(p M) int {
+		switch {
+		case str(p["captain"]) == "true":
+			return 0
+		case str(p["wicket_keeper"]) == "true":
+			return 1
+		}
+		return 2
+	}
+	sortKey := func(p M) string {
+		ws := strings.Fields(strings.ToLower(str(p["player_name"])))
+		if len(ws) == 0 {
+			return ""
+		}
+		return ws[len(ws)-1] + " " + strings.Join(ws[:len(ws)-1], " ")
+	}
+	sort.SliceStable(players, func(i, j int) bool {
+		if a, b := rank(players[i]), rank(players[j]); a != b {
+			return a < b
+		}
+		return sortKey(players[i]) < sortKey(players[j])
+	})
 	d := map[string]string{}
 	var lines []string
+	var squad []Member
 	n := 0
 	for _, p := range players {
 		name := str(p["player_name"])
 		if unknownName(name) {
 			continue
 		}
+		squad = append(squad, Member{Name: name, ID: str(p["player_id"])})
 		n++
 		label := name
 		var marks []string
@@ -532,8 +583,8 @@ func (m *Match) Before() []Card {
 	if n > 0 {
 		d["players"] = strings.Join(lines, "\n")
 		d["count"] = strconv.Itoa(n)
-		cards = append(cards, Card{Kind: "teamsheet", File: "02-team-sheet", Data: m.with(d),
-			Title: fmt.Sprintf("Team sheet: %d players", n)})
+		cards = append(cards, Card{Kind: "teamsheet", File: "02-team-sheet", Data: m.with(d), Squad: squad,
+			Ours: true, Title: fmt.Sprintf("Team sheet: %d players", n)})
 	}
 	return cards
 }

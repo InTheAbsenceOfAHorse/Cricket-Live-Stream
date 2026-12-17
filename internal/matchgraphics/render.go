@@ -181,6 +181,14 @@ func (s Store) drawText(dst *image.NRGBA, b Box, text string) {
 		return
 	}
 	ls := lines(text)
+	// A line marked with Highlight is drawn in the box's highlight colour; the mark itself
+	// is never drawn or measured.
+	marked := make([]bool, len(ls))
+	for i, l := range ls {
+		if strings.HasPrefix(l, Highlight) {
+			ls[i], marked[i] = strings.TrimPrefix(l, Highlight), true
+		}
+	}
 	f := s.loadFont(b.Font)
 	size := b.Size
 	if size <= 0 {
@@ -201,7 +209,13 @@ func (s Store) drawText(dst *image.NRGBA, b Box, text string) {
 			widest = math.Max(widest, float64(font.MeasureString(fc, l))/64)
 		}
 		total := lineH * (1 + 1.12*float64(len(ls)-1)) // the lines, 1.12 apart (as drawn below)
-		if (widest <= b.W+0.5 && total <= b.H*1.15) || size <= minSize {
+		// Centred words may spill a little either side of the box; words held at the top
+		// would spill only downwards, into whatever's below (the team sheet's sponsors).
+		slack := 1.15
+		if b.VAlign == "top" {
+			slack = 1.0
+		}
+		if (widest <= b.W+0.5 && total <= b.H*slack) || size <= minSize {
 			break
 		}
 		size = math.Max(size*0.94, minSize)
@@ -215,7 +229,16 @@ func (s Store) drawText(dst *image.NRGBA, b Box, text string) {
 		y = b.Y + ascent
 	}
 	src := image.NewUniform(ParseColour(b.Colour))
-	for _, l := range ls {
+	hl := b.HighlightColour
+	if hl == "" {
+		hl = "#e3b23c" // the built-in gold
+	}
+	hsrc := image.NewUniform(ParseColour(hl))
+	for i, l := range ls {
+		src := src
+		if marked[i] {
+			src = hsrc
+		}
 		wid := float64(font.MeasureString(fc, l)) / 64
 		x := b.X
 		switch b.Align {
