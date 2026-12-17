@@ -212,9 +212,15 @@ func cardAction(c matchgraphics.Card) string {
 	switch c.Kind {
 	case "top_scorer", "wicket_lost":
 		return "batting"
-	case "best_bowling", "wicket_taken":
+	case "best_bowling":
 		return "bowling"
-	case "fielding", "wicket_fielder":
+	case "wicket_taken":
+		// The bowler's wicket is bowling; the keeper's and a run out are fielding.
+		if c := c.Data["credit"]; c != "" && c != "bowler" {
+			return "fielding"
+		}
+		return "bowling"
+	case "fielding":
 		return "fielding"
 	case "milestone":
 		if c.Data["figures"] != "" {

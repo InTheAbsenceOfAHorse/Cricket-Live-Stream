@@ -97,15 +97,19 @@ var Kinds = []Kind{
 		{"milestone", "Milestone", "Hundred"}, {"figure", "The figure", "112*"},
 		{"detail", "The detail", "98 balls · 12 fours · 4 sixes"},
 	}, batFields, commonFields)},
+	// One graphic for every wicket we take, about the player who took it: the bowler, the
+	// keeper for a catch behind or a stumping, the fielder for a run out.
 	{"wicket_taken", "Wicket: we take one (live)", "live", true, fields(playerName, []Field{
-		{"figures", "Figures (O-M-R-W)", "6-1-24-2"}, {"overs", "Overs", "6"}, {"maidens", "Maidens", "1"},
-		{"runs", "Runs", "24"}, {"wickets", "Wickets", "2"},
+		{"role", "What they did", "Caught behind"},
+		{"batter", "Batter out", "Craig Estlea"}, {"batter_first", "Batter's first name", "Craig"},
+		{"batter_last", "Batter's surname", "Estlea"}, {"batter_runs", "Batter's runs", "27"},
+		{"how_out_full", "How out, in full", "Caught by Rob Goodwin (wk), bowled by Matt Heuschneider"},
+		{"how_out_lines", "How out, in full, a line each", "Caught by Rob Goodwin (wk)\nbowled by Matt Heuschneider"},
+		{"how_out", "How out (scorecard)", "c Goodwin b Heuschneider"}, {"batter_out", "Batter and runs (scorecard)", "Estlea 27"},
 		{"opp_score", "Their score", "87/4"}, {"opp_overs", "Their overs", "23.4 overs"},
-		{"batter_out", "Batter out", "A Smith 34"}, {"how_out", "How out", "c Brown b Jones"},
-	}, commonFields)},
-	{"wicket_fielder", "Wicket: our fielder's run out (live)", "live", true, fields(playerName, []Field{
-		{"how_out", "How out", "run out (Brown)"}, {"batter_out", "Batter out", "A Smith 34"},
-		{"opp_score", "Their score", "87/4"}, {"opp_overs", "Their overs", "23.4 overs"},
+		{"bowler", "The bowler", "Matt Heuschneider"}, {"figures", "Bowler's figures (O-M-R-W)", "6-1-24-2"},
+		{"overs", "Bowler's overs", "6"}, {"maidens", "Bowler's maidens", "1"},
+		{"runs", "Bowler's runs", "24"}, {"wickets", "Bowler's wickets", "2"},
 	}, commonFields)},
 	{"wicket_lost", "Wicket: we lose one (live)", "live", true, fields(playerName, []Field{
 		{"runs", "Runs", "34"}, {"balls", "Balls", "41"}, {"score_line", "Runs (balls)", "34 (41)"},
@@ -477,12 +481,21 @@ func DefaultTemplate(kind string) Template {
 	case "milestone":
 		t.Boxes = player("{milestone}", "{figure}", "{milestone}", "{detail}")
 	case "wicket_taken":
-		t.Boxes = append(player("Wicket", "{figures}", "{opp_team} {opp_score}", "{opp_overs}"),
-			text("O-M-R-W", 84, 600, 400, 44, 36, "Barlow Condensed SemiBold", soft, "left", true),
-			text("{batter_out} {how_out}", 84, 1080, 620, 50, 40, "Barlow Condensed SemiBold", gold, "left", false))
-	case "wicket_fielder":
-		t.Boxes = append(player("Wicket", "Run out", "{batter_out}", "{opp_team} {opp_score} · {opp_overs}"),
-			text("{how_out}", 84, 1080, 620, 50, 40, "Barlow Condensed SemiBold", gold, "left", false))
+		// Our player first: their name, big, and what they did; the batter and their score
+		// smaller beneath. A cut-out stands on the right; with only a photo, it's round.
+		t.Boxes = append(head[:2],
+			Box{Type: "image", Image: "cutout", X: 560, Y: 250, W: 520, H: 990, Fit: "contain", VAlign: "bottom", Fade: true},
+			Box{Type: "image", Image: "photo", X: 620, Y: 300, W: 380, H: 380, Fit: "cover", Round: true},
+			text("Wicket!", 76, 190, 484, 160, 160, "Barlow Condensed Black", gold, "left", true),
+			text("{first_name}", 80, 380, 480, 110, 100, "Barlow Condensed Bold", soft, "left", true),
+			text("{last_name}", 80, 480, 480, 180, 170, "Barlow Condensed Black", white, "left", true),
+			text("{role}", 84, 680, 476, 56, 46, "Barlow Condensed Bold", gold, "left", true),
+			text("{batter} {batter_runs}", 84, 860, 476, 64, 54, "Barlow Condensed Bold", white, "left", true),
+			text("{how_out_lines}", 84, 930, 476, 110, 44, "Barlow Condensed SemiBold", soft, "left", false),
+			text("{opp_team} {opp_score}", 84, 1060, 476, 50, 40, "Barlow Condensed SemiBold", soft, "left", true),
+			Box{Type: "image", Image: "sponsor", X: 780, Y: 1100, W: 230, H: 125, Fit: "contain"},
+			text("{ground}", 80, 1250, 476, 44, 30, "Barlow Condensed SemiBold", soft, "left", true), head[3],
+		)
 	case "wicket_lost":
 		t.Boxes = append(head,
 			Box{Type: "image", Image: "photo", X: 640, Y: 230, W: 360, H: 360, Fit: "cover", Round: true},

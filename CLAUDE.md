@@ -361,8 +361,13 @@ problem + what to do + pause) or print and `console.Pause()`.
   `home_team` vs `away_team`; else the club name's first word as a WHOLE word. The frame carries
   `ourBatting` and the overlay's `homeIsBatting` believes it (`_ourTeams`) before its own
   first-word guess. Live wicket graphics wait (`pendingWicket`, `wicketWait` 45s) for the
-  last-wicket fields to change and name the batter (`aboutBatter`), for the mode of dismissal; a
-  run out goes to the fielder (`wicket_fielder`).
+  last-wicket fields to change and name the batter (`aboutBatter`), for the mode of dismissal. A
+  wicket we take is ONE kind, `wicket_taken`, about who took it (`dismissalOf`, `wicketTakenCard`):
+  the bowler (bowled, lbw, caught by anyone but the keeper, c&b, hit wicket), the keeper (caught
+  by them, stumped), the fielder (run out); `credit` says which, and `cardAction` makes the
+  keeper's and fielder's a fielding picture. The keeper is a † in the feed or today's team
+  sheet's `wicket_keeper` (`ourKeeper`, never fetched on the poll). There's no `wicket_fielder`
+  any more.
 - **Every result picture is the club's template** (`resultgfx.go`): the match page's result
   graphic (`pageCard`) and the YouTube thumbnail (`buildThumbnail`, kind `youtube_thumbnail`,
   1280×720) render `resultFields(GenerateSocialGraphicFacts())` on the club's templates, never

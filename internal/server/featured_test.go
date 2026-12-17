@@ -119,7 +119,7 @@ func TestPlayerPicturesTakeTurns(t *testing.T) {
 		t.Errorf("round, bowling: the bowling cut-out beats the headshot: %s", p)
 	}
 	// A catch: no fielding pictures, so the headshot for a round photo, a cut-out to stand.
-	ct := matchgraphics.Card{Kind: "wicket_fielder", Player: "Al Brown", PlayerID: "2"}
+	ct := matchgraphics.Card{Kind: "wicket_taken", Player: "Al Brown", PlayerID: "2", Data: map[string]string{"credit": "keeper"}}
 	if p, _ = choosePlayerPicture(st, "Al Brown", "2", cardAction(ct), false); !strings.Contains(p, "headshots") {
 		t.Errorf("round, fielding: %s", p)
 	}

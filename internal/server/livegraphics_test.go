@@ -203,7 +203,7 @@ func TestLiveGraphicsPostedAutomatically(t *testing.T) {
 	if len(fx.tweets) != 1 || len(fx.media) != 1 {
 		t.Fatalf("posts %d, pictures %d", len(fx.tweets), len(fx.media))
 	}
-	if txt := gs(fx.tweets[0], "text", ""); !strings.Contains(txt, "WICKET! Mckegg strikes. Smith 20 c Jones b Mckegg. Figures 4.3-1-18-3") || !strings.Contains(txt, "Garboldisham CC 40/3") {
+	if txt := gs(fx.tweets[0], "text", ""); !strings.Contains(txt, "WICKET! Smith caught by Jones, bowled by Mckegg for 20. Figures 4.3-1-18-3.") || !strings.Contains(txt, "Garboldisham CC 40/3") {
 		t.Fatalf("text: %s", txt)
 	}
 	// The same wicket again (the file's gone, so it's made again): never posted twice.
@@ -213,25 +213,69 @@ func TestLiveGraphicsPostedAutomatically(t *testing.T) {
 	mustEq(t, len(fx.tweets), 1)
 }
 
-// A run out is the fielder's: their graphic, with how it happened.
-func TestRunOutIsTheFieldersGraphic(t *testing.T) {
-	made := liveSandbox(t, nil)
-	MakeLiveGraphics(out(liveFrame(1, garb, ob, 40, 1, "10.2", lbat("SMITH", 20, 30), lbat("JONES", 5, 9), lbowl("MCKEGG", "4.2", 1, 18, 1)),
-		"C ESTLEA B MCKEGG", "TAYLOR 3", "ESTLEA", "Caught"))
-	MakeLiveGraphics(out(liveFrame(1, garb, ob, 41, 2, "10.3", lbat("BROWN", 0, 0), lbat("JONES", 5, 9), lbowl("MCKEGG", "4.3", 1, 19, 1)),
-		"RUN OUT (NICHOLLS)", "SMITH 21", "NICHOLLS", "Run Out"))
-	if len(*made) != 1 {
-		t.Fatalf("made %d", len(*made))
+// A wicket we take is about the player who took it: the bowler, the keeper for a catch
+// behind or a stumping, the fielder for a run out; full names from today's team sheets.
+func TestWicketTakenIsAboutWhoTookIt(t *testing.T) {
+	for _, c := range []struct {
+		name, how, fielder, typ, batter        string
+		who, role, credit, full, caption, file string
+	}{
+		{"run out", "RUN OUT (HEUSCHNEIDER)", "HEUSCHNEIDER", "Run Out", "ESTLEA 27",
+			"Matt Heuschneider", "Run out", "fielder", "Run out by Matt Heuschneider",
+			"WICKET! Craig Estlea run out by Matt Heuschneider for 27. Garboldisham CC 127/4", ""},
+		{"bowled", "B HEUSCHNEIDER", "", "Bowled", "CASH 27",
+			"Matt Heuschneider", "Bowled", "bowler", "Bowled by Matt Heuschneider",
+			"WICKET! Danny Cash bowled by Matt Heuschneider for 27. Figures 4.3-1-18-2.", ""},
+		{"caught", "C MEREDITH B HEUSCHNEIDER", "MEREDITH", "Caught", "KING 27",
+			"Matt Heuschneider", "Caught", "bowler", "Caught by Joel Meredith, bowled by Matt Heuschneider", "", ""},
+		{"caught behind", "C GOODWIN B HEUSCHNEIDER", "GOODWIN", "Caught", "ALLIN 27",
+			"Rob Goodwin", "Caught behind", "keeper", "Caught by Rob Goodwin (wk), bowled by Matt Heuschneider",
+			"WICKET! Matty Allin caught by Rob Goodwin (wk), bowled by Matt Heuschneider for 27.", ""},
+		{"keeper marked on the card", "C †GOODWIN B HEUSCHNEIDER", "", "Caught", "ALLIN 27",
+			"Rob Goodwin", "Caught behind", "keeper", "Caught by Rob Goodwin (wk), bowled by Matt Heuschneider", "", ""},
+		{"stumped", "ST GOODWIN B HEUSCHNEIDER", "GOODWIN", "Stumped", "ALLIN 27",
+			"Rob Goodwin", "Stumped", "keeper", "Stumped by Rob Goodwin (wk), bowled by Matt Heuschneider", "", ""},
+		{"lbw", "LBW B HEUSCHNEIDER", "", "LBW", "CASH 27",
+			"Matt Heuschneider", "Lbw", "bowler", "Lbw, bowled by Matt Heuschneider", "", ""},
+		{"caught and bowled", "C & B HEUSCHNEIDER", "", "Caught", "CASH 27",
+			"Matt Heuschneider", "Caught and bowled", "bowler", "Caught and bowled by Matt Heuschneider", "", ""},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			made := liveSandbox(t, M{"pc_match_id": "7435038"})
+			saved, savedKey := lineupsOut, lineupsKey
+			t.Cleanup(func() { lineupsOut, lineupsKey = saved, savedKey; ourSideNames = nil })
+			lineupsMu.Lock()
+			lineupsKey = "7435038"
+			lineupsOut = M{"ok": true, "ours": "home",
+				"home": M{"players": []any{M{"name": "Matt Heuschneider", "id": "1"}, M{"name": "Joel Meredith", "id": "2"},
+					M{"name": "Rob Goodwin", "id": "3", "keeper": true}}},
+				"away": M{"players": []any{M{"name": "Craig Estlea", "id": "9"}, M{"name": "Danny Cash", "id": "8"},
+					M{"name": "Phil King", "id": "7"}, M{"name": "Matty Allin", "id": "6"}}}}
+			lineupsMu.Unlock()
+			bat := strings.Fields(c.batter)[0]
+			MakeLiveGraphics(liveFrame(1, garb, ob, 127, 3, "10.2", lbat(bat, 27, 30), lbat("ZED", 5, 9), lbowl("HEUSCHNEIDER", "4.2", 1, 18, 1)))
+			MakeLiveGraphics(out(liveFrame(1, garb, ob, 127, 4, "10.3", lbat("NEW", 0, 0), lbat("ZED", 5, 9), lbowl("HEUSCHNEIDER", "4.3", 1, 18, 2)),
+				c.how, c.batter, c.fielder, c.typ))
+			if len(*made) != 1 {
+				t.Fatalf("made %d", len(*made))
+			}
+			g := (*made)[0]
+			d := g.card.Data
+			mustEq(t, g.card.Kind, "wicket_taken")
+			mustEq(t, g.card.Player, c.who)
+			mustEq(t, d["role"], c.role)
+			mustEq(t, d["credit"], c.credit)
+			mustEq(t, d["how_out_full"], c.full)
+			mustEq(t, d["how_out_lines"], strings.Replace(c.full, ", ", "\n", 1))
+			mustEq(t, d["batter_runs"], "27")
+			mustEq(t, d["opp_score"], "127/4")
+			mustEq(t, d["bowler"], "Matt Heuschneider")
+			if c.caption != "" && !strings.Contains(g.caption, c.caption) {
+				t.Errorf("caption: %s", g.caption)
+			}
+			mustEq(t, strings.Join(liveFolderFiles(t), ","), "i1-w04-taken.png")
+		})
 	}
-	c := (*made)[0]
-	mustEq(t, c.card.Kind, "wicket_fielder")
-	mustEq(t, c.card.Data["last_name"], "Nicholls")
-	mustEq(t, c.card.Data["how_out"], "run out (Nicholls)")
-	mustEq(t, c.card.Data["batter_out"], "Smith 20")
-	if !strings.Contains(c.caption, "RUN OUT! Nicholls runs out Smith for 20") {
-		t.Fatalf("caption: %s", c.caption)
-	}
-	mustEq(t, strings.Join(liveFolderFiles(t), ","), "i1-w02-runout.png")
 }
 
 // The feed never says how it fell: the graphic still comes, without it, after a wait.

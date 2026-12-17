@@ -302,8 +302,95 @@ func runOutBy(f wicketFields) string {
 	return ""
 }
 
-// wicketCard is a wicket's graphic: the batter's when we lost it, the bowler's when we
-// took it, or the fielder's for a run out.
+// dismissal is how a wicket fell, read from the feed: "caught", "caught and bowled",
+// "stumped", "run out", "bowled", "lbw", "hit wicket", or "" when it can't be told; the
+// fielder as the feed names them, and whether the scorecard marked them as the keeper (†).
+type dismissal struct {
+	kind, fielder string
+	keeper        bool
+}
+
+func dismissalOf(f wicketFields) dismissal {
+	how := strings.Join(strings.Fields(strings.ToUpper(f.how)), " ")
+	typ := strings.ToLower(trim(f.typ))
+	d := dismissal{fielder: trim(f.fielder)}
+	// The name between a leading word and " B " (the bowler): "C JONES B HOGGARD".
+	between := func(after string) string {
+		rest := strings.TrimPrefix(how, after)
+		if i := strings.LastIndex(rest, " B "); i >= 0 {
+			rest = rest[:i]
+		} else if strings.HasPrefix(rest, "B ") {
+			rest = ""
+		}
+		return trim(rest)
+	}
+	switch {
+	case isRunOut(f):
+		d.kind, d.fielder = "run out", runOutBy(f)
+	case strings.HasPrefix(how, "C & B ") || strings.HasPrefix(how, "C&B ") || strings.HasPrefix(how, "C AND B ") ||
+		typ == "caught and bowled" || typ == "c&b" || typ == "c & b":
+		d.kind, d.fielder = "caught and bowled", ""
+	case strings.HasPrefix(how, "ST "):
+		d.kind = "stumped"
+		if d.fielder == "" {
+			d.fielder = between("ST ")
+		}
+	case strings.HasPrefix(how, "C "):
+		d.kind = "caught"
+		if d.fielder == "" {
+			d.fielder = between("C ")
+		}
+	case strings.HasPrefix(how, "LBW"):
+		d.kind = "lbw"
+	case strings.HasPrefix(how, "HIT WICKET") || strings.HasPrefix(how, "HW "):
+		d.kind = "hit wicket"
+	case strings.HasPrefix(how, "B "):
+		d.kind = "bowled"
+	default:
+		switch fieldingHow(typ) {
+		case "ct":
+			d.kind = "caught"
+		case "st":
+			d.kind = "stumped"
+		default:
+			for _, k := range []string{"bowled", "lbw", "hit wicket"} {
+				if strings.HasPrefix(typ, k) {
+					d.kind = k
+				}
+			}
+		}
+	}
+	if strings.ContainsAny(d.fielder, "†+") || strings.HasPrefix(strings.ToUpper(d.fielder), "WK ") {
+		d.keeper = true
+		d.fielder = trim(strings.TrimPrefix(strings.Trim(strings.NewReplacer("†", "", "+", "").Replace(d.fielder), " "), "WK "))
+	}
+	if strings.EqualFold(d.fielder, "unsure") || strings.EqualFold(d.fielder, "sub") {
+		d.fielder = ""
+	}
+	return d
+}
+
+// ourKeeper is our wicketkeeper from today's team sheet on PlayCricket, if it's been
+// fetched and marks one: never fetched here (this runs on a /live poll).
+func ourKeeper() (name string) {
+	lineupsMu.Lock()
+	defer lineupsMu.Unlock()
+	for _, x := range gl(gm(lineupsOut, gs(lineupsOut, "ours", "home")), "players") {
+		if p, ok := x.(M); ok && gb(p, "keeper", false) {
+			return trim(gs(p, "name", ""))
+		}
+	}
+	return ""
+}
+
+// sameSurname: a feed's fielder ("GOODWIN", "R GOODWIN") is the named player.
+func sameSurname(a, b string) bool {
+	wa, wb := strings.Fields(a), strings.Fields(b)
+	return len(wa) > 0 && len(wb) > 0 && strings.EqualFold(wa[len(wa)-1], wb[len(wb)-1])
+}
+
+// wicketCard is a wicket's graphic: the batter's when we lost it; when we took it, the
+// player who took it (wicketTakenCard).
 func wicketCard(common map[string]string, pw pendingWicket, f wicketFields) (liveCard, bool) {
 	how := howOutWords(f)
 	if pw.ours {
@@ -312,53 +399,115 @@ func wicketCard(common map[string]string, pw pendingWicket, f wicketFields) (liv
 		}
 		return wicketLostCard(common, pw, how), true
 	}
+	return wicketTakenCard(common, pw, dismissalOf(f), how)
+}
+
+// wicketTakenCard is about the player who took the wicket: the bowler (bowled, lbw, caught
+// by anyone but the keeper, hit wicket), the keeper (caught by them, or stumped), the
+// fielder (run out). A run out with no fielder named is the bowler's, as before.
+func wicketTakenCard(common map[string]string, pw pendingWicket, d dismissal, how string) (liveCard, bool) {
+	b := pw.figures
+	_, bowler, _, _ := livePlayer(pw.bowler, gs(b, "number", ""))
+	fielder, wk := "", false
+	if d.fielder != "" {
+		_, fielder, _, _ = livePlayer(d.fielder, "")
+		if keeper := ourKeeper(); d.keeper || (keeper != "" && sameSurname(d.fielder, keeper)) {
+			wk = true
+			if keeper != "" && sameSurname(d.fielder, keeper) {
+				fielder = keeper
+			}
+		}
+	} else if d.kind == "stumped" {
+		fielder, wk = ourKeeper(), true // a stumping is the keeper's, named or not
+	}
+	if d.kind == "stumped" {
+		wk = true
+	}
+	fielderSaid := fielder
+	if wk && fielder != "" {
+		fielderSaid += " (wk)"
+	}
+	by := func(s string) string {
+		if s == "" {
+			return ""
+		}
+		return " by " + s
+	}
+	credit, role, full := "bowler", "", ""
+	switch d.kind {
+	case "bowled":
+		role, full = "Bowled", "Bowled"+by(bowler)
+	case "lbw":
+		role, full = "Lbw", "Lbw, bowled"+by(bowler)
+	case "hit wicket":
+		role, full = "Hit wicket", "Hit wicket, bowled"+by(bowler)
+	case "caught and bowled":
+		role, full = "Caught and bowled", "Caught and bowled"+by(bowler)
+	case "caught":
+		role, full = "Caught", "Caught"+by(fielderSaid)+", bowled"+by(bowler)
+		if wk && fielder != "" {
+			credit, role = "keeper", "Caught behind"
+		}
+	case "stumped":
+		role, full = "Stumped", "Stumped"+by(fielderSaid)+", bowled"+by(bowler)
+		if fielder != "" {
+			credit = "keeper"
+		}
+	case "run out":
+		role, full = "Run out", "Run out"+by(fielderSaid)
+		if fielder != "" {
+			credit = "fielder"
+		}
+	}
+	if fielder == "" && d.kind == "caught" {
+		full = "Caught, bowled" + by(bowler)
+	}
+	who, num := pw.bowler, gs(b, "number", "")
+	if credit != "bowler" {
+		who, num = fielder, ""
+	}
+	if who == "" {
+		return liveCard{}, false // nobody to put on it
+	}
+	id, name, first, last := livePlayer(who, num)
+	batter, bFirst, bLast := "", "", ""
+	if pw.out != "" {
+		_, batter, bFirst, bLast = livePlayer(pw.out, pw.outNum)
+	}
 	out := ""
 	if pw.out != "" {
 		out = fmt.Sprintf("%s %d", pyTitle(pw.out), pw.outRuns)
 	}
-	if isRunOut(f) {
-		if by := runOutBy(f); by != "" {
-			return runOutCard(common, pw, by, out, how), true
-		}
-	}
-	if pw.bowler == "" {
-		return liveCard{}, false
-	}
-	return wicketTakenCard(common, pw, out, how), true
-}
-
-func wicketTakenCard(common map[string]string, pw pendingWicket, out, how string) liveCard {
-	b := pw.figures
-	id, full, first, last := livePlayer(pw.bowler, gs(b, "number", ""))
 	overs := trim(fmt.Sprint(valOr(b, "overs", "0")))
 	fig := fmt.Sprintf("%s-%d-%d-%d", overs, gi(b, "maidens", 0), gi(b, "runs", 0), gi(b, "wickets", 0))
 	opp := fmt.Sprintf("%d/%d", pw.score, pw.wkts)
-	data := withCommon(common, map[string]string{"name": full, "first_name": first, "last_name": last,
-		"figures": fig, "overs": overs, "maidens": fmt.Sprint(gi(b, "maidens", 0)), "runs": fmt.Sprint(gi(b, "runs", 0)),
+	runs := ""
+	if pw.out != "" {
+		runs = fmt.Sprint(pw.outRuns)
+	}
+	data := withCommon(common, map[string]string{"name": name, "first_name": first, "last_name": last,
+		"role": role, "credit": credit, "batter": batter, "batter_first": bFirst, "batter_last": bLast, "batter_runs": runs,
+		"how_out_full": full, "how_out_lines": strings.Replace(full, ", ", "\n", 1),
+		"bowler": bowler, "figures": fig, "overs": overs, "maidens": fmt.Sprint(gi(b, "maidens", 0)), "runs": fmt.Sprint(gi(b, "runs", 0)),
 		"wickets": fmt.Sprint(gi(b, "wickets", 0)), "opp_score": opp, "opp_overs": ballsToOvers(pw.balls) + " overs",
 		"batter_out": out, "how_out": how})
-	what := ""
-	if out != "" {
-		what = strings.TrimSpace(fmt.Sprintf(" %s %s.", out, how))
+	// The post's words: who did what to whom.
+	said := name + " strikes."
+	if batter != "" && full != "" {
+		said = fmt.Sprintf("%s %s%s for %d.", batter, strings.ToLower(full[:1]), full[1:], pw.outRuns)
+	} else if batter != "" {
+		said = fmt.Sprintf("%s strikes: %s goes for %d.", name, batter, pw.outRuns)
+	}
+	if credit == "bowler" && pw.bowler != "" {
+		said += " Figures " + fig + "."
+	}
+	title := "Wicket: " + name
+	if role != "" {
+		title += " (" + strings.ToLower(role) + ")"
 	}
 	return liveCard{card: matchgraphics.Card{Kind: "wicket_taken", File: fmt.Sprintf("i%d-w%02d-taken", pw.innings, pw.w),
-		Title: fmt.Sprintf("Wicket: %s %s", full, fig), Data: data, Player: full, Ours: true, PlayerID: id},
-		caption: fmt.Sprintf("WICKET! %s strikes. %sFigures %s. %s %s (%s ov)", full, spaced(what), fig,
-			common["opp_team"], opp, ballsToOvers(pw.balls))}
-}
-
-func runOutCard(common map[string]string, pw pendingWicket, by, out, how string) liveCard {
-	id, full, first, last := livePlayer(by, "")
-	opp := fmt.Sprintf("%d/%d", pw.score, pw.wkts)
-	data := withCommon(common, map[string]string{"name": full, "first_name": first, "last_name": last,
-		"how_out": how, "batter_out": out, "opp_score": opp, "opp_overs": ballsToOvers(pw.balls) + " overs"})
-	who := "a batter"
-	if pw.out != "" {
-		who = fmt.Sprintf("%s for %d", pyTitle(pw.out), pw.outRuns)
-	}
-	return liveCard{card: matchgraphics.Card{Kind: "wicket_fielder", File: fmt.Sprintf("i%d-w%02d-runout", pw.innings, pw.w),
-		Title: fmt.Sprintf("Run out: %s", full), Data: data, Player: full, Ours: true, PlayerID: id},
-		caption: fmt.Sprintf("RUN OUT! %s runs out %s. %s %s (%s ov)", full, who, common["opp_team"], opp, ballsToOvers(pw.balls))}
+		Title: title, Data: data, Player: name, Ours: true, PlayerID: id},
+		caption: fmt.Sprintf("WICKET! %s %s %s (%s ov)", said, common["opp_team"], opp, ballsToOvers(pw.balls))}, true
 }
 
 func wicketLostCard(common map[string]string, pw pendingWicket, how string) liveCard {
