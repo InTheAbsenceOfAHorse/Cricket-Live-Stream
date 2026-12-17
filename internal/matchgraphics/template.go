@@ -540,17 +540,16 @@ func DefaultTemplate(kind string) Template {
 		// The main sponsor (the youth sponsor when every match on it is a junior one).
 		t.Boxes = append(t.Boxes, Box{Type: "image", Image: "club_sponsor", X: 390, Y: 1160, W: 300, H: 140, Fit: "contain"})
 	case "teamsheet":
-		// The XI down the left (the featured player in the highlight colour); the featured
-		// player standing on the right, cut out (or their round photo when there's no
+		// The XI down the left (the featured player in the highlight colour, which names
+		// them: no second label); the featured player standing on the right, cut out (or their round photo when there's no
 		// cut-out); the sponsors along the bottom: the club's, the player's, the match's.
 		t.Boxes = append(head[:2],
 			Box{Type: "image", Image: "our_badge", X: 690, Y: 220, W: 140, H: 140, Fit: "contain"},
 			Box{Type: "image", Image: "opp_badge", X: 860, Y: 220, W: 140, H: 140, Fit: "contain"},
 			text("Team news", 80, 220, 590, 90, 80, "Barlow Condensed Black", white, "left", true),
 			text("{date} · {opp_team} ({venue})", 80, 315, 590, 50, 38, "Barlow Condensed SemiBold", gold, "left", false),
-			Box{Type: "image", Image: "cutout", X: 600, Y: 440, W: 480, H: 730, Fit: "contain", VAlign: "bottom", Fade: true},
-			Box{Type: "image", Image: "photo", X: 630, Y: 480, W: 400, H: 400, Fit: "cover", Round: true},
-			text("{featured}", 600, 385, 440, 50, 40, "Barlow Condensed Bold", gold, "centre", true),
+			Box{Type: "image", Image: "cutout", X: 600, Y: 390, W: 480, H: 780, Fit: "contain", VAlign: "bottom", Fade: true},
+			Box{Type: "image", Image: "photo", X: 630, Y: 420, W: 400, H: 400, Fit: "cover", Round: true},
 			Box{Type: "text", Text: "{players}", X: 80, Y: 400, W: 520, H: 740, Size: 54, Font: "Barlow Condensed Bold",
 				Colour: white, Align: "left", Upper: true, VAlign: "top", HighlightColour: gold},
 			Box{Type: "image", Image: "club_sponsor", X: 80, Y: 1185, W: 280, H: 130, Fit: "contain"},
