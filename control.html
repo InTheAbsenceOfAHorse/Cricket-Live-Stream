@@ -1340,7 +1340,7 @@
   <div class="card full sm-head"><h2>Before the game</h2><p class="hint" style="margin:0;">Graphics to announce the match.</p></div>
   <div class="card full" id="fx-card">
     <h2>&#128203; Fixtures ahead</h2>
-    <p class="section-note">Every side's coming matches, from PlayCricket. Pick the week (Monday to Monday; the arrows step a week, or change the dates), then tick some for a <b>fixture list</b> graphic, or press <b>Match graphics</b> on one for its fixture and, once the captain has picked the team on PlayCricket, its team sheet.</p>
+    <p class="section-note">Every side's coming matches, from PlayCricket. Pick the week (Monday to Sunday; the arrows step a week, or change the dates), then tick some for a <b>fixture list</b> graphic, or press <b>Match graphics</b> on one for its fixture and, once the captain has picked the team on PlayCricket, its team sheet.</p>
     <div class="fx-bar">
       <button class="btn" onclick="fxWeek(-1)" title="The week before">&#8249;</button>
       <button class="btn" onclick="fxWeek(0)">This week</button>
@@ -2001,15 +2001,15 @@ async function resetGraphicsTemplate(kind) {
 
 // ── Fixtures ahead (fixturesahead.go): pick fixtures for a list graphic, or one match ──
 var FX = null;
-// The club's week runs Monday to the next Monday (both included): the arrows step a week at a
-// time, and the dates can be changed by hand for anything else. The list goes back a week at most.
+// The club's week is seven days, Monday to Sunday (the next Monday starts the next one): the
+// arrows step a week at a time, and the dates can be changed by hand for anything else. The list goes back a week at most.
 function fxIso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
 function fxWeek(step) {
   var from = document.getElementById('fx-from'), to = document.getElementById('fx-to');
   var now = new Date(), d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   if (step && from.value) d = new Date(from.value + 'T00:00:00');
   d.setDate(d.getDate() - (d.getDay() + 6) % 7 + 7 * step); // that week's Monday
-  var e = new Date(d); e.setDate(e.getDate() + 7);
+  var e = new Date(d); e.setDate(e.getDate() + 6); // the Sunday
   var earliest = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7);
   from.min = to.min = fxIso(earliest);
   if (d < earliest) d = earliest;

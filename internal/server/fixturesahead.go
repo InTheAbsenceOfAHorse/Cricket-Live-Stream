@@ -137,7 +137,7 @@ func upcomingFixtures(days int, force bool) (M, int) {
 }
 
 // fixturesBetween is GET /fixtures/upcoming?from=&to=: the club's matches on those dates,
-// both included (the panel's week is a Monday to the next Monday). From goes back a week at
+// both included (the panel's week is Monday to Sunday). From goes back a week at
 // most: the list holds nothing older.
 func fixturesBetween(from, to string, force bool) (M, int) {
 	f0, err1 := time.Parse("2006-01-02", from)

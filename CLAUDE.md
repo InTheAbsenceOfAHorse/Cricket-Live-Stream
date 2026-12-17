@@ -248,7 +248,7 @@ problem + what to do + pause) or print and `console.Pause()`.
 - **Fixtures ahead** (`fixturesahead.go`, GET `/fixtures/upcoming`, POST `/graphics/fixture_list`):
   every side's matches from a week ago on, from PlayCricket's season list (and next season's from
   October), kept 30 minutes. The panel asks by `from`/`to` (`fixturesBetween`, both included): the
-  club's week is Monday to the next Monday, so a Monday match is in two weeks, on purpose; `days`
+  club's week is seven days, Monday to Sunday (`fxWeek` in the panel); `days`
   (`upcomingFixtures`, from today) still works; the rest of the app only looks at today's match. A match's pre-match
   graphics go through `/graphics/make` with its ID. The `fixture_list` kind lists up to
   `fixturesMax` matches, one a line; PlayCricket's ", Norfolk" county suffix is dropped and the
