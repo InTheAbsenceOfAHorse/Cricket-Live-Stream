@@ -51,6 +51,7 @@ type Manifest struct {
 	Made    string `json:"made"`
 	Club    string `json:"club"`
 	Secrets bool   `json:"secrets"`
+	Shared  bool   `json:"shared,omitempty"` // published for the club's other laptops (clubsync)
 }
 
 // Summary says what an export or import carried.
@@ -61,17 +62,22 @@ type Summary struct {
 	Panel    bool           `json:"panel"`
 	Pictures map[string]int `json:"pictures"`
 	Backup   string         `json:"backup,omitempty"`
+	Removed  int            `json:"removed,omitempty"` // shared: files the master no longer has, moved to the backup
 }
 
 // configSecrets are config.ini's passwords and keys (travel only when asked for).
 var configSecrets = [][2]string{{"API", "playcricket_key"}, {"API", "anthropic_key"},
-	{"Stream", "youtube_stream_key"}, {"Auth", "club_password"}, {"Alerts", "discord_webhook"},
+	{"Auth", "club_password"}, {"Alerts", "discord_webhook"},
 	{"Social", "x_api_key"}, {"Social", "x_api_secret"}, {"Social", "x_access_token"}, {"Social", "x_access_secret"},
 	{"Social", "instagram_token"}}
 
 // configMachine is config.ini's per-laptop part (never travels).
 var configMachine = [][2]string{{"OBS", "obs_password"}, {"Auth", "control_token"}, {"Clubhouse", "key"},
 	{"Clubhouse", "view_key"},
+	// Each laptop streams its own match on its own stream key (a laptop at every match).
+	{"Stream", "youtube_stream_key"},
+	// Its own GitHub token and part in sharing the club's set-up (clubsync).
+	{"Sync", "repo"}, {"Sync", "token"}, {"Sync", "master"}, {"Sync", "installed"},
 	{"Scoring", "pcs_output_folder"}, {"OBS", "replay_folder"}, {"Scoring", "logos_folder"},
 	{"Network", "bind_host"}}
 
@@ -82,13 +88,24 @@ var machineDefault = map[[2]string]string{{"Network", "bind_host"}: "127.0.0.1"}
 // stateMachine are the panel settings that belong to the laptop.
 var stateMachine = []string{"obs_password", "control_token", "obs_host", "obs_port", "pcs_output_folder",
 	"replay_folder", "logos_folder", "headshots_folder", "socials_folder", "sponsors_folder",
-	"pcs_bridge_url", "agent_host"}
+	"pcs_bridge_url", "agent_host", "youtube_stream_key", "follow_match", "follow_team", "social_only",
+	"stream_ladder"}
+
+// stateMatch are the panel settings about the match a laptop is following today (each laptop
+// its own), never shared between laptops (clubsync), though a move to a new laptop carries them.
+var stateMatch = []string{"away_team", "away_abbrev", "away_colour", "away_club_id", "competition_name",
+	"competition_id", "umpire1_name", "umpire2_name", "scorer1_name", "pc_match_id", "match_time",
+	"junior_mode", "match_notes", "sponsor_id", "demo_mode"}
+
+// templateExts are the files of the club's graphics templates and their fonts.
+var templateExts = []string{"png", "jpg", "jpeg", "webp", "json", "ttf", "otf"}
 
 // stateCredentialFiles are YouTube's sign-in files: secrets, beside the app.
 var stateCredentialFiles = []string{"yt_token.json", "yt_credentials.json"}
 
 // pictureKinds are the picture folders carried, by the Pictures tab's kinds.
-var pictureKinds = []string{"badges", "headshots", "sponsors", "photos", "player_sponsors"}
+var pictureKinds = []string{"badges", "headshots", "sponsors", "photos", "player_sponsors",
+	"player_cutouts", "player_batting", "player_bowling", "player_fielding"}
 
 func isAny(k string, list []string) bool {
 	for _, x := range list {
@@ -101,6 +118,16 @@ func isAny(k string, list []string) bool {
 
 // Export writes the club file to w. version is the app's own (for the manifest).
 func Export(w io.Writer, secrets bool, version string) (Summary, error) {
+	return export(w, secrets, false, version)
+}
+
+// ExportShared is the club file the master laptop publishes for the others (clubsync): no
+// secrets, and nothing about the match the master is following today.
+func ExportShared(w io.Writer, version string) (Summary, error) {
+	return export(w, false, true, version)
+}
+
+func export(w io.Writer, secrets, shared bool, version string) (Summary, error) {
 	sum := Summary{Secrets: secrets, Pictures: map[string]int{}}
 	zw := zip.NewWriter(w)
 	add := func(name string, b []byte) error {
@@ -134,7 +161,7 @@ func Export(w io.Writer, secrets bool, version string) (Summary, error) {
 	if _, err := os.Stat(server.StateFile); err == nil {
 		st := server.LoadState()
 		for k := range st {
-			if isAny(k, stateMachine) || (!secrets && isAny(k, server.SecretKeys)) {
+			if isAny(k, stateMachine) || (!secrets && isAny(k, server.SecretKeys)) || (shared && isAny(k, stateMatch)) {
 				delete(st, k)
 			}
 		}
@@ -186,8 +213,26 @@ func Export(w io.Writer, secrets bool, version string) (Summary, error) {
 		}
 	}
 
+	// The graphics templates: each kind's background and boxes, and the fonts uploaded for them.
+	troot := server.GraphicsTemplatesDir()
+	filepath.WalkDir(troot, func(p string, d os.DirEntry, err error) error {
+		if err != nil || d.IsDir() || !hasExt(d.Name(), templateExts) || strings.HasPrefix(d.Name(), ".") {
+			return nil
+		}
+		rel, err := filepath.Rel(troot, p)
+		if err != nil || strings.Count(filepath.ToSlash(rel), "/") > 2 {
+			return nil
+		}
+		if b, err := os.ReadFile(p); err == nil && len(b) <= maxEntryBytes {
+			if add(path.Join("graphics-templates", filepath.ToSlash(rel)), b) == nil {
+				sum.Pictures["templates"]++
+			}
+		}
+		return nil
+	})
+
 	man, _ := json.MarshalIndent(Manifest{App: "CricketStream", Format: Format, Version: version,
-		Made: time.Now().Format(time.RFC3339), Club: sum.Club, Secrets: secrets}, "", "  ")
+		Made: time.Now().Format(time.RFC3339), Club: sum.Club, Secrets: secrets, Shared: shared}, "", "  ")
 	if err := add(ManifestName, man); err != nil {
 		return sum, err
 	}
@@ -221,6 +266,18 @@ var ErrNotAClubFile = errors.New("that isn't a CricketStream club file (made wit
 // are copied to backups/ first. Pictures are added (one of the same name is replaced);
 // none are deleted.
 func Import(data []byte) (Summary, error) {
+	return doImport(data, false)
+}
+
+// ImportShared installs the set-up the master laptop published (clubsync): its club
+// settings over this laptop's, never this laptop's own part or today's match, and its
+// pictures and templates exactly: any this laptop has that the master doesn't are moved
+// to the backup folder, so the master's set-up is the club's.
+func ImportShared(data []byte) (Summary, error) {
+	return doImport(data, true)
+}
+
+func doImport(data []byte, shared bool) (Summary, error) {
 	sum := Summary{Pictures: map[string]int{}}
 	if len(data) > MaxFileBytes {
 		return sum, fmt.Errorf("that file is over %d MB", MaxFileBytes>>20)
@@ -319,7 +376,7 @@ func Import(data []byte) (Summary, error) {
 		}
 		server.UpdateState(func(st server.M) {
 			for k, v := range in {
-				if isAny(k, stateMachine) {
+				if isAny(k, stateMachine) || (shared && isAny(k, stateMatch)) {
 					continue
 				}
 				if isAny(k, server.SecretKeys) && (v == nil || v == "" || v == server.SecretSentinel) {
@@ -344,6 +401,7 @@ func Import(data []byte) (Summary, error) {
 	}
 
 	// Pictures: only plain picture files, only into their own kind's folder.
+	kept := map[string]map[string]bool{} // folder -> files the club file has (for shared)
 	var names []string
 	for n := range files {
 		names = append(names, n)
@@ -379,9 +437,93 @@ func Import(data []byte) (Summary, error) {
 		if err := writeAtomic(filepath.Join(dir, file), b); err != nil {
 			return sum, err
 		}
+		if kept[dir] == nil {
+			kept[dir] = map[string]bool{}
+		}
+		kept[dir][file] = true
 		sum.Pictures[strings.SplitN(kind, ":", 2)[0]]++
 	}
+
+	// The graphics templates and their fonts: only those files, only under the folder.
+	troot := server.GraphicsTemplatesDir()
+	for _, n := range names {
+		rest, ok := strings.CutPrefix(n, "graphics-templates/")
+		if !ok || strings.HasSuffix(n, "/") {
+			continue
+		}
+		parts := strings.Split(rest, "/")
+		safe := len(parts) <= 3
+		for _, p := range parts {
+			if p == "" || p == "." || p == ".." || strings.HasPrefix(p, ".") || strings.ContainsAny(p, `\:`) {
+				safe = false
+			}
+		}
+		if !safe || !hasExt(parts[len(parts)-1], templateExts) {
+			continue
+		}
+		b, err := read(files[n], maxEntryBytes)
+		if err != nil {
+			continue
+		}
+		dest := filepath.Join(append([]string{troot}, parts...)...)
+		if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
+			return sum, err
+		}
+		if err := writeAtomic(dest, b); err != nil {
+			return sum, err
+		}
+		if kept[filepath.Dir(dest)] == nil {
+			kept[filepath.Dir(dest)] = map[string]bool{}
+		}
+		kept[filepath.Dir(dest)][filepath.Base(dest)] = true
+		sum.Pictures["templates"]++
+	}
+
+	if shared {
+		// The master's set-up exactly: what it no longer has goes, into the backup folder
+		// (never deleted outright), from every folder it shares.
+		dirs := []string{}
+		for _, k := range pictureKinds {
+			dirs = append(dirs, server.LibraryDir(k))
+		}
+		for _, t := range server.LibraryTeams() {
+			dirs = append(dirs, server.LibraryDir("photos:"+t))
+		}
+		filepath.WalkDir(troot, func(p string, d os.DirEntry, err error) error {
+			if err == nil && d.IsDir() {
+				dirs = append(dirs, p)
+			}
+			return nil
+		})
+		moved := 0
+		for _, dir := range dirs {
+			entries, _ := os.ReadDir(dir)
+			for _, e := range entries {
+				if e.IsDir() || kept[dir][e.Name()] || strings.HasPrefix(e.Name(), ".") ||
+					!(hasExt(e.Name(), templateExts) || hasExt(e.Name(), []string{"gif"})) {
+					continue
+				}
+				rel, err := filepath.Rel(assets.Dir(), filepath.Join(dir, e.Name()))
+				if err != nil || strings.HasPrefix(rel, "..") {
+					continue // a picture folder of the laptop's own choosing: never touched
+				}
+				to := filepath.Join(backupDirFor(sum.Backup), "removed", rel)
+				if os.MkdirAll(filepath.Dir(to), 0o755) == nil && os.Rename(filepath.Join(dir, e.Name()), to) == nil {
+					moved++
+				}
+			}
+		}
+		sum.Removed = moved
+	}
 	return sum, nil
+}
+
+// backupDirFor is the backup folder to move removed files to (the import's own, else a new one).
+func backupDirFor(backup string) string {
+	if backup != "" {
+		return backup
+	}
+	return assets.Join("backups", "before-import-"+time.Now().Format("2006-01-02-150405"))
 }
 
 func isMachine(k [2]string) bool {

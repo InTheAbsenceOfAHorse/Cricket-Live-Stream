@@ -384,6 +384,7 @@ func (a *App) enterRole(role string) {
 		}
 		a.setPhase(phHome)
 		a.startClubhouse()
+		a.syncAtOpen() // the club's set-up from the master laptop, before any match day
 	}
 }
 
@@ -541,6 +542,7 @@ func (a *App) startDay(c dayChoice) error {
 	go func() {
 		defer close(end)
 		defer crashed()
+		syncNow(" before match day") // never during it: the server reads these settings
 		code := run(launcher.Options{Remote: &remote, Manual: &manual, Practice: practice, Social: &social,
 			PostInstagram: c.PostInstagram, PostX: c.PostX, Unattended: c.Unattended, Interrupt: interrupt,
 			OpenPanel: a.panelReady, ServerDown: a.serverDown})

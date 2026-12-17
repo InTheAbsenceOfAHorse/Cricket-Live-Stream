@@ -32,6 +32,9 @@ func graphicsStore() matchgraphics.Store {
 	return matchgraphics.Store{Dir: filepath.Join(appDir, "graphics-templates")}
 }
 
+// GraphicsTemplatesDir is where the club's templates and their fonts live (the club file carries it).
+func GraphicsTemplatesDir() string { return graphicsStore().Dir }
+
 func graphicsOutRoot() string { return filepath.Join(socialsRoot(), "match-graphics") }
 
 // graphicsTemplates is GET /graphics/templates: every kind with its template (the club's

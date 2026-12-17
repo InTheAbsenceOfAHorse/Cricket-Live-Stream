@@ -55,6 +55,7 @@ works with no rebuild. Everything the app writes lives beside the binary too
 | `internal/agent`, `internal/bridge`, `internal/scorerfile` | scorer's-laptop roles; finding NV Play's output | `scorer_agent.py`, `nvplay_bridge.py` |
 | `internal/server/talk.go`, `talktls.go`, root `talk.html`, `talk_out.html`, `talk_capture.js` | commentary from a phone (the screen's Commentary tab, CLUBHOUSE_SCREEN.md) | — (Go edition only) |
 | `internal/clubhouse` | the optional clubhouse touch screen: the laptop's link (`link.go`, run by `internal/app`), the Pi's `cricketstream clubhouse` (`screen.go`, `clubhouse.html`), Wake-on-LAN, power-off — see CLUBHOUSE_SCREEN.md | — (Go edition only) |
+| `internal/clubpack`, `internal/clubsync` | the club file ("Move to another laptop"); sharing it from the master laptop through a private GitHub repo | — (Go edition only) |
 | `internal/simulate` | match simulator | `simulate_match.py` |
 | `internal/tools` | telemetry, camera encoder, refresh-cam, quality-ladder test | the four standalone tools |
 | `internal/resultcard`, `matchpage`, `socialclips`, `winpredict`, `voice`, `logobg` | post-match products and extras | same-named `.py` files |
@@ -324,6 +325,24 @@ problem + what to do + pause) or print and `console.Pause()`.
   laptop's, even when that leaves none. A new broadcast lookup must use it, or a laptop
   titles another match's video. `fixture_sponsors` (match ID -> sponsor) beats `sponsor_id`
   in `matchSponsors`, and becomes `sponsor_id` when that match is fetched for the day.
+- **Sharing the club's set-up between laptops** (`internal/clubsync`, Settings' "Share the
+  club's set-up", the window's `/setup/sync` behind the page's key). config.ini stays ONE file
+  (about 40 readers, and its bytes are checked against the Python original's): the split into
+  club / secrets / this laptop is done where things are shared, by `clubpack`'s lists:
+  `configSecrets`, `configMachine` (now with `[Stream] youtube_stream_key` and all of `[Sync]`),
+  `stateMachine`, and `stateMatch` (today's match: never shared, but a move to a new laptop
+  carries it). The master's Publish is `clubpack.ExportShared` (no secrets, no `stateMatch`) as
+  a GitHub release `club-<UTC time>` with the asset `club-setup.zip` (the newest ten kept); the
+  others `Check` the releases when the window opens (`syncAtOpen`, in the background) and before
+  match day's launcher (`startDay` runs `syncNow` first, so never during a match) and install
+  with `clubpack.ImportShared`: the master's set-up exactly, picture and template files it no
+  longer has MOVED to the import's backup folder (never deleted; folders outside the app's are
+  never touched). The installed club file is kept in `club-setup/` (three) for `RollBack`, which
+  then counts the newest release as seen until the next publish. The token is config.ini only,
+  never the state, the browser or a log; the download's redirect to GitHub's file store drops it
+  (`dl.CheckRedirect`). Tests point `API`/`Uploads` at a fake GitHub; never at the real one.
+  The club file now carries `graphics-templates/` (backgrounds, boxes, fonts) and every player
+  picture kind. Not yet run against the real GitHub.
 - **Social media mode** (`socialmode.go`, launcher `Options.Social`, the window's "Are we
   streaming today?"): no OBS or YouTube, live graphics still made and posted. The state's
   `social_only` is TODAY'S DATE, never a bool (`socialOnly`), so it ends by itself. With no

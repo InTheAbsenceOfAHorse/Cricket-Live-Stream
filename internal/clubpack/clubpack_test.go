@@ -243,3 +243,82 @@ func TestImportRefuses(t *testing.T) {
 		t.Error("the good badge wasn't imported")
 	}
 }
+
+// The club's set-up shared from the master laptop (clubsync): no secrets, nothing about
+// the laptop or today's match; every player picture, template and font; and on the other
+// laptop the master's set-up exactly, with what it no longer has moved to the backup.
+func TestSharedFromTheMasterLaptop(t *testing.T) {
+	restore(t)
+	m := oldLaptop(t)
+	write(t, filepath.Join(m, "config.ini"), "[App]\nrole = streaming\n\n[Club]\nname = Bridestowe CC\n\n"+
+		"[API]\nplaycricket_key = pc-OLD\n\n[Stream]\nyoutube_stream_key = key-master\nmax_overs = 40\n\n"+
+		"[Sync]\nrepo = club/setup\ntoken = github_pat_SECRET\nmaster = yes\n")
+	server.UpdateState(func(st server.M) {
+		st["pc_match_id"], st["away_team"], st["follow_team"], st["sponsor_id"] = "111", "Diss CC", "1st XI", "pub"
+		st["fixture_sponsors"] = server.M{"222": "bakery"}
+	})
+	write(t, filepath.Join(server.LibraryDir("player_batting"), "301-2.png"), png1)
+	write(t, filepath.Join(server.LibraryDir("badges"), "29434.png"), png1)
+	write(t, filepath.Join(server.GraphicsTemplatesDir(), "teamsheet", "template.json"), `{"boxes":[]}`)
+	write(t, filepath.Join(server.GraphicsTemplatesDir(), "fonts", "Club Sans.ttf"), "font")
+	var buf bytes.Buffer
+	if _, err := ExportShared(&buf, "test"); err != nil {
+		t.Fatal(err)
+	}
+	e := entries(t, buf.Bytes())
+	for _, want := range []string{"pictures/player_batting/301-2.png", "graphics-templates/teamsheet/template.json",
+		"graphics-templates/fonts/Club Sans.ttf"} {
+		if _, ok := e[want]; !ok {
+			t.Errorf("missing %s", want)
+		}
+	}
+	for _, never := range []string{"pc-OLD", "key-master", "github_pat_SECRET", "Diss CC", `"111"`, "1st XI"} {
+		for n, v := range e {
+			if strings.Contains(v, never) {
+				t.Errorf("%s carries %q", n, never)
+			}
+		}
+	}
+	if !strings.Contains(e["match_state.json"], "bakery") {
+		t.Error("the fixtures' sponsors are the club's")
+	}
+
+	// Another laptop: its own key, match and pictures; a sponsor logo the master doesn't have.
+	o := laptop(t)
+	write(t, filepath.Join(o, "config.ini"), "[App]\nrole = streaming\n\n[Stream]\nyoutube_stream_key = key-2nd\n\n"+
+		"[Sync]\nrepo = club/setup\ntoken = github_pat_READ\n")
+	server.SaveState(server.M{"pc_match_id": "333", "away_team": "Brooke CC", "sponsor_id": "garage"})
+	write(t, filepath.Join(server.LibraryDir("sponsors"), "old-sponsor.png"), png1)
+	write(t, filepath.Join(server.GraphicsTemplatesDir(), "result", "template.json"), `{}`)
+	sum, err := ImportShared(buf.Bytes())
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg, _ := ini.Load(filepath.Join(o, "config.ini"))
+	if cfg.Get("Stream", "youtube_stream_key", "") != "key-2nd" || cfg.Get("Sync", "token", "") != "github_pat_READ" ||
+		cfg.Get("Stream", "max_overs", "") != "40" || cfg.Get("Club", "name", "") != "Bridestowe CC" {
+		t.Errorf("config:\n%s", cfg.Bytes())
+	}
+	st := server.LoadState()
+	if st["pc_match_id"] != "333" || st["away_team"] != "Brooke CC" || st["sponsor_id"] != "garage" {
+		t.Errorf("today's match is this laptop's: %v %v %v", st["pc_match_id"], st["away_team"], st["sponsor_id"])
+	}
+	if _, err := os.Stat(filepath.Join(server.LibraryDir("player_batting"), "301-2.png")); err != nil {
+		t.Error("the player's picture didn't arrive")
+	}
+	if _, err := os.Stat(filepath.Join(server.GraphicsTemplatesDir(), "fonts", "Club Sans.ttf")); err != nil {
+		t.Error("the font didn't arrive")
+	}
+	for _, gone := range []string{filepath.Join(server.LibraryDir("sponsors"), "old-sponsor.png"),
+		filepath.Join(server.GraphicsTemplatesDir(), "result", "template.json")} {
+		if _, err := os.Stat(gone); err == nil {
+			t.Errorf("%s is still here: the master doesn't have it", gone)
+		}
+	}
+	if sum.Removed != 2 || sum.Backup == "" {
+		t.Fatalf("removed %d, backup %q", sum.Removed, sum.Backup)
+	}
+	if _, err := os.Stat(filepath.Join(sum.Backup, "removed", "sponsors", "old-sponsor.png")); err != nil {
+		t.Error("the removed sponsor isn't in the backup")
+	}
+}
