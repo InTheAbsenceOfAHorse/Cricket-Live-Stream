@@ -256,6 +256,7 @@ func TestSharedFromTheMasterLaptop(t *testing.T) {
 	server.UpdateState(func(st server.M) {
 		st["pc_match_id"], st["away_team"], st["follow_team"], st["sponsor_id"] = "111", "Diss CC", "1st XI", "pub"
 		st["fixture_sponsors"] = server.M{"222": "bakery"}
+		st["logos_folder"] = "" // the old laptop's D:\ path would be a folder in here
 	})
 	write(t, filepath.Join(server.LibraryDir("player_batting"), "301-2.png"), png1)
 	write(t, filepath.Join(server.LibraryDir("badges"), "29434.png"), png1)
