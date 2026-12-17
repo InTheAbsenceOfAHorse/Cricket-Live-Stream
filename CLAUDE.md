@@ -303,6 +303,21 @@ problem + what to do + pause) or print and `console.Pause()`.
   another from the same match is a new post. Made and posted one at a time on
   `liveGfxQueue`. Auto-posting is `live_graphics_post_instagram`/`_x`, off by default. Junior
   mode: the innings card only, unless `junior_player_graphics`.
+- **A laptop at every match** (a club streaming several matches at once, one laptop and
+  one copy of the app each; nothing is shared between them but the YouTube channel and the
+  social accounts). `todaysmatch.go`: `PickTodaysMatch` is the one rule for which of today's
+  matches (home OR away) a laptop follows, used by the panel's fetch and the launcher:
+  `follow_match` ("<today>:<id>", settled), else `follow_team` (the side it followed last),
+  else the old rules (social: away; streaming: home, `ground_filter`), else the first. Of
+  several, the launcher asks (`console.Choose`, the window's and the clubhouse screen's
+  `choose` question) unless `Options.Unattended` (the scheduled start); the panel answers
+  `choices` and takes `?choose=`. `ytmine.go`: every YouTube broadcast lookup goes through
+  `ytOnlyOurs` (part `contentDetails`, `boundStreamId` = the `liveStreams` entry whose
+  `cdn.ingestionInfo.streamName` is this laptop's key: OBS's `service.json`, else
+  `youtube_stream_key`); key unknown = all (one laptop), key known = never another
+  laptop's, even when that leaves none. A new broadcast lookup must use it, or a laptop
+  titles another match's video. `fixture_sponsors` (match ID -> sponsor) beats `sponsor_id`
+  in `matchSponsors`, and becomes `sponsor_id` when that match is fetched for the day.
 - **Social media mode** (`socialmode.go`, launcher `Options.Social`, the window's "Are we
   streaming today?"): no OBS or YouTube, live graphics still made and posted. The state's
   `social_only` is TODAY'S DATE, never a bool (`socialOnly`), so it ends by itself. With no

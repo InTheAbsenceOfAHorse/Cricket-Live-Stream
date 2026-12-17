@@ -50,12 +50,12 @@ func todaysStreamURL() string {
 	}
 	today := time.Now().Format("2006-01-02")
 	for _, status := range []string{"active", "completed"} {
-		r, err := yt.Get("liveBroadcasts", url.Values{"part": {"id,snippet"}, "broadcastStatus": {status},
+		r, err := yt.Get("liveBroadcasts", url.Values{"part": {"id,snippet,contentDetails"}, "broadcastStatus": {status},
 			"broadcastType": {"all"}, "maxResults": {"10"}})
 		if err != nil {
 			return ""
 		}
-		for _, b := range items(r) {
+		for _, b := range ytOnlyOurs(yt, items(r)) {
 			if strings.HasPrefix(gs(gm(b, "snippet"), "actualStartTime", ""), today) {
 				return "https://youtu.be/" + gs(b, "id", "")
 			}

@@ -150,11 +150,14 @@ func fixturesBetween(from, to string, force bool) (M, int) {
 		return M{"ok": false, "error": capitalise(err.Error()) + "."}, 400
 	}
 	out, later := []M{}, 0
+	sponsors := gm(LoadState(), "fixture_sponsors")
 	for _, f := range list {
 		switch iso := gs(f, "iso", ""); {
 		case iso > to:
 			later++
 		case iso >= from:
+			f = shallow(f) // the list is kept for 30 minutes: never change its maps
+			f["sponsor"] = gs(sponsors, gs(f, "id", ""), "")
 			out = append(out, f)
 		}
 	}

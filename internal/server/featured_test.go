@@ -89,3 +89,38 @@ func TestCutoutTakesThePhotosPlaceWhereThereIsRoom(t *testing.T) {
 		t.Fatal("no player_cutouts library kind")
 	}
 }
+
+// Each fixture can have its own match sponsor (Fixtures ahead), for its graphics on any
+// day; today's match without one keeps today's match sponsor; and today's match's is put
+// on the stream as today's match sponsor.
+func TestEachFixtureItsOwnSponsor(t *testing.T) {
+	sandbox(t, "")
+	os.MkdirAll(SponsorDir, 0o755)
+	var buf bytes.Buffer
+	pngenc.Encode(&buf, image.NewNRGBA(image.Rect(0, 0, 4, 4)))
+	for _, n := range []string{"bakery", "garage", "pub"} {
+		os.WriteFile(filepath.Join(SponsorDir, n+".png"), buf.Bytes(), 0o644)
+	}
+	setState(t, M{"pc_match_id": "100", "sponsor_id": "pub"})
+	if r := setFixtureSponsor("200", "nobody"); gb(r, "ok", false) {
+		t.Fatal("a sponsor with no logo")
+	}
+	if r := setFixtureSponsor("200", "bakery"); !gb(r, "ok", false) {
+		t.Fatal(r)
+	}
+	has := func(matchID string) bool {
+		pics := map[string]image.Image{}
+		matchSponsors(pics, LoadState(), false, matchID)
+		return pics["match_sponsor"] != nil
+	}
+	if !has("200") || has("300") || !has("100") || !has("") {
+		t.Error("match sponsors: 200 its own, 300 none, today's today's")
+	}
+	mustEq(t, gs(LoadState(), "sponsor_id", ""), "pub") // not today's match: the stream's sponsor stays
+	setFixtureSponsor("100", "garage")
+	mustEq(t, gs(LoadState(), "sponsor_id", ""), "garage") // today's: on the stream too
+	setFixtureSponsor("200", "")
+	if has("200") {
+		t.Error("taken off")
+	}
+}

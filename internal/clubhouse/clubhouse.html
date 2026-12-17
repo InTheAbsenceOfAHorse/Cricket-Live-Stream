@@ -756,6 +756,12 @@ function renderQuestion() {
   if (q.kind === 'confirm') {
     row.appendChild(button('Yes', 'btn go', function () { answer({yes: true}); }));
     row.appendChild(button('No', 'btn', function () { answer({yes: false}); }));
+  } else if (q.kind === 'choose') {
+    // "Which match is this laptop for?": one button per match, stacked.
+    row.style.flexDirection = 'column';
+    (q.options || []).forEach(function (o, i) {
+      row.appendChild(button(o, i === (q.choice || 0) ? 'btn go' : 'btn', function () { answer({text: String(i)}); }));
+    });
   } else if (q.kind === 'input') {
     row.appendChild(button('OK', 'btn go', function () { answer({text: input.value}); }));
     row.appendChild(button('Skip', 'btn', function () { answer({dismissed: true}); }));

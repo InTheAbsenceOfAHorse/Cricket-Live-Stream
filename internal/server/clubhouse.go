@@ -99,12 +99,12 @@ var liveVideoLookup = func() M {
 		return M{"ok": false, "video_id": "", "error": orStr(why, "YouTube isn't connected.")}
 	}
 	for _, status := range []string{"active", "upcoming"} {
-		r, err := yt.Get("liveBroadcasts", url.Values{"part": {"id,snippet"}, "broadcastStatus": {status},
-			"broadcastType": {"all"}, "maxResults": {"5"}})
+		r, err := yt.Get("liveBroadcasts", url.Values{"part": {"id,snippet,contentDetails"}, "broadcastStatus": {status},
+			"broadcastType": {"all"}, "maxResults": {"10"}})
 		if err != nil {
 			return M{"ok": false, "video_id": "", "error": err.Error()}
 		}
-		if it := items(r); len(it) > 0 {
+		if it := ytOnlyOurs(yt, items(r)); len(it) > 0 {
 			return M{"ok": true, "video_id": gs(it[0], "id", ""), "status": status,
 				"title": gs(gm(it[0], "snippet"), "title", "")}
 		}

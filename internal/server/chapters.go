@@ -235,13 +235,15 @@ func ytTime(s string) time.Time {
 // matchVideo finds this match's video: the broadcast that started before its first
 // moment and holds most of them.
 func matchVideo(yt *YTClient, moments []Moment) (id string, start, end time.Time, err error) {
-	r, err := yt.Get("liveBroadcasts", url.Values{"part": {"id,snippet,status"}, "mine": {"true"},
+	r, err := yt.Get("liveBroadcasts", url.Values{"part": {"id,snippet,status,contentDetails"}, "mine": {"true"},
 		"broadcastType": {"all"}, "maxResults": {"50"}})
 	if err != nil {
 		return "", time.Time{}, time.Time{}, err
 	}
 	best := 0
-	for _, b := range items(r) {
+	// Several matches streamed at once all hold this one's moments in time: only this
+	// laptop's broadcasts count (ytmine.go).
+	for _, b := range ytOnlyOurs(yt, items(r)) {
 		sn := gm(b, "snippet")
 		s, e := ytTime(gs(sn, "actualStartTime", "")), ytTime(gs(sn, "actualEndTime", ""))
 		if s.IsZero() {

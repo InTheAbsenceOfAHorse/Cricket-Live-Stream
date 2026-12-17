@@ -173,6 +173,7 @@ var routes = []route{
 	{"POST", "/graphics/preview", false, accSession},
 	{"POST", "/graphics/make", false, accSession},
 	{"POST", "/graphics/fixture_list", false, accSession},
+	{"POST", "/fixtures/sponsor", false, accSession},
 	{"POST", "/badges/fetch", false, accSession},
 	{"POST", "/match/page", false, accSession},
 	{"POST", "/obs/add_camera", false, accSession},

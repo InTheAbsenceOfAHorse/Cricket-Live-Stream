@@ -1867,11 +1867,22 @@ func (c *ctx) playerStats() {
 }
 
 func (c *ctx) matchFetch() {
-	// Today's match from the PlayCricket API, auto-filling state
+	// Today's match from the PlayCricket API, auto-filling state. With ?choose=<id>, the
+	// operator's pick of today's matches for this laptop (todaysmatch.go), kept for the day.
+	if id := trim(c.q("choose")); id != "" {
+		UpdateState(func(st M) { st["follow_match"] = time.Now().Format("2006-01-02") + ":" + id })
+	}
 	s := LoadState()
 	result := FetchTodaysMatch(trim(gs(s, "playcricket_api_key", "")), trim(gs(s, "home_club_id", "")))
 	if _, failed := result["error"]; !failed {
 		updates := M{}
+		if trim(c.q("choose")) != "" && pyval.Truthy(result["our_team"]) {
+			updates["follow_team"] = result["our_team"] // offered first next time
+		}
+		// A sponsor given to this match in Fixtures ahead is today's match sponsor.
+		if sp := trim(gs(gm(s, "fixture_sponsors"), pyval.Str(orNil(result["match_id"])), "")); sp != "" {
+			updates["sponsor_id"] = sp
+		}
 		// The CLUB name ("Rivals CC"), not PlayCricket's team label ("1st XI", "Under 15")
 		// — the label alone reached the overlay, report and card.
 		opp := result["away_club"]

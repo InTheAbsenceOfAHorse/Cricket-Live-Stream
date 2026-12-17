@@ -338,15 +338,15 @@ func viewerTick(t float64) {
 	if video == "" {
 		// Only an ACTIVE broadcast: unlike the title updater, never guess at the newest
 		// one, or a sponsor could be credited with a past stream's audience.
-		r, err := yt.Get("liveBroadcasts", url.Values{"part": {"id"}, "broadcastStatus": {"active"},
-			"broadcastType": {"all"}, "maxResults": {"1"}})
+		r, err := yt.Get("liveBroadcasts", url.Values{"part": {"id,contentDetails"}, "broadcastStatus": {"active"},
+			"broadcastType": {"all"}, "maxResults": {"10"}})
 		if err != nil {
 			viewersMu.Lock()
 			viewers.err = truncRunes(err.Error(), 200)
 			viewersMu.Unlock()
 			return
 		}
-		it := items(r)
+		it := ytOnlyOurs(yt, items(r)) // this laptop's stream's viewers, not another match's
 		if len(it) == 0 {
 			return
 		}

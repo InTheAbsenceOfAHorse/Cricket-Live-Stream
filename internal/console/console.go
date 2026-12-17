@@ -14,6 +14,7 @@ import (
 	"bufio"
 	"fmt"
 	"os"
+	"strconv"
 	"strings"
 	"sync"
 )
@@ -110,6 +111,39 @@ func Confirm(question string, def bool) (yes, ok bool) {
 		return true, true
 	}
 	return false, true
+}
+
+// Chooser is a UI that can offer a list to pick from (the window's buttons). A UI that
+// can't is asked for the number instead.
+type Chooser interface {
+	Choose(question string, options []string, def int) (int, bool)
+}
+
+// Choose asks which of options (a list of buttons in the window; numbered at the console);
+// a blank or unreadable answer is def. ok is false at end of input.
+func Choose(question string, options []string, def int) (choice int, ok bool) {
+	if def < 0 || def >= len(options) {
+		def = 0
+	}
+	if u := currentUI(); u != nil {
+		if c, can := u.(Chooser); can {
+			fmt.Println("  " + question)
+			return c.Choose(question, options, def)
+		}
+	}
+	fmt.Println("  " + question)
+	for i, o := range options {
+		fmt.Printf("    %d) %s\n", i+1, o)
+	}
+	ans, ok := Input(fmt.Sprintf("  Type its number [%d]: ", def+1))
+	if !ok {
+		return def, false
+	}
+	n, err := strconv.Atoi(strings.TrimSpace(ans))
+	if err != nil || n < 1 || n > len(options) {
+		return def, true
+	}
+	return n - 1, true
 }
 
 // Problem prints the framed explanation Die() uses, without exiting.

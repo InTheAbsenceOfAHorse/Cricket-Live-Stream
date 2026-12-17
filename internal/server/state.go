@@ -57,6 +57,8 @@ func DefaultState() M {
 		"graphics_h2h":                 true,  // head to head in the pre-match show
 		"live_graphics_post_instagram": false, // post each wicket / innings graphic as it's made (livegraphics.go)
 		"live_graphics_post_x":         false,
+		"follow_match":                 "",    // "2026-06-27:7435038": the match this laptop follows today (todaysmatch.go)
+		"follow_team":                  "",    // the side it followed last ("2nd XI"), offered first next time
 		"junior_player_graphics":       false, // junior matches get the team sheet and player graphics too (the club's choice)
 		"social_only":                  "",    // today's date in social media mode: no OBS (socialmode.go)
 		"graphics_rain_radar":          true,  // the rain radar in rain delays, and a warning before rain (radar.go)

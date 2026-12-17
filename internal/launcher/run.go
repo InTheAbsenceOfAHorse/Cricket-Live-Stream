@@ -165,6 +165,9 @@ type Options struct {
 	// ServerDown says the quick restarts ran out (true) and a later try answered (false), so
 	// the window can stop showing a control panel that isn't there.
 	ServerDown func(down bool)
+	// Unattended is a scheduled start: nobody to answer a question, so where there'd be one
+	// (which of today's matches) the best guess is taken.
+	Unattended bool
 	// Interrupt stops match day (the app's window sends on it); nil = Ctrl+C.
 	Interrupt <-chan os.Signal
 }
@@ -324,6 +327,22 @@ func Run(o Options) int {
 	// ── Today's match ──
 	log("Fetching today's match from PlayCricket API...")
 	match, why := fetchTodaysMatch(apiKey, clubID, social)
+	// More than one of ours today (a laptop at every match): which is this laptop's? A
+	// scheduled start has nobody to ask, so it takes the side this laptop followed last.
+	if match != nil && len(match.Choices) > 1 && !match.Settled && !o.Unattended {
+		labels, def := make([]string, len(match.Choices)), 0
+		for i, c := range match.Choices {
+			labels[i] = c.Label
+			if c.Match.MatchID == match.MatchID {
+				def = i
+			}
+		}
+		if i, ok := console.Choose(fmt.Sprintf("We have %d matches today. Which one is this laptop for?", len(labels)), labels, def); ok {
+			chosen := match.Choices[i].Match
+			chosen.Choices, chosen.Settled = match.Choices, true
+			match = chosen
+		}
+	}
 	if match != nil {
 		log(fmt.Sprintf("Match found: %s vs %s", clubName, match.AwayTeam), "ok")
 		log("Competition: "+match.Competition, "ok")
@@ -342,6 +361,20 @@ func Run(o Options) int {
 	var state M
 	if err := server.ReplaceState(func(exist M) M {
 		state = BuildState(cfg, match, exist)
+		// This laptop's match among today's, kept for the day so a restart doesn't ask again,
+		// and its side offered first next time (todaysmatch.go).
+		if match != nil && len(match.Choices) > 1 && match.Settled {
+			state["follow_match"] = time.Now().Format("2006-01-02") + ":" + match.MatchID
+			if match.Team != "" {
+				state["follow_team"] = match.Team
+			}
+		}
+		// A sponsor given to this match in Fixtures ahead is today's match sponsor.
+		if fs, ok := state["fixture_sponsors"].(map[string]any); ok && match != nil {
+			if sp, ok := fs[match.MatchID].(string); ok && strings.TrimSpace(sp) != "" {
+				state["sponsor_id"] = sp
+			}
+		}
 		// A date, not a switch: tomorrow's server streams again by itself (socialmode.go).
 		state["social_only"] = ""
 		if social {

@@ -21,8 +21,20 @@ import (
 
 type M = map[string]any
 
+// Choice is one of today's matches, as the "which match is this laptop for?" question lists it.
+type Choice struct {
+	Label string
+	Match *Match
+}
+
 // Match is today's fixture as quickstart reads it.
 type Match struct {
+	// Team is our side's label ("2nd XI"). With more than one of our matches today,
+	// Choices lists them all and Settled says this one was chosen today (or is the only one).
+	Team    string
+	Choices []Choice
+	Settled bool
+
 	MatchID, AwayTeam, AwayAbbrev, AwayClubID        string
 	Competition, CompetitionID, Ground, GroundLat    string
 	GroundLon, Umpire1, Umpire2, Scorer1, Date, Time string
@@ -86,17 +98,21 @@ func fetchTodaysMatch(apiKey, clubID string, away bool) (*Match, string) {
 	if len(todays) == 0 {
 		return nil, fmt.Sprintf("No matches found for today (%s) — %d total in season", today, len(all))
 	}
-	m := todays[0]
-	side := "home_club_id"
-	if away {
-		side = "away_club_id"
-	}
-	for _, t := range todays {
-		if pyval.Str(t[side]) == clubID {
-			m = t
-			break
+	// Which one, with more than one of ours today (a laptop at each match): today's choice
+	// for this laptop, else the best guess, with every match listed for the question.
+	pick, settled := server.PickTodaysMatch(todays, clubID, server.LoadState(), away)
+	out := matchFrom(pick, clubID)
+	out.Settled = settled || len(todays) == 1
+	if len(todays) > 1 {
+		for _, t := range todays {
+			out.Choices = append(out.Choices, Choice{Label: server.TodaysMatchLabel(t, clubID), Match: matchFrom(t, clubID)})
 		}
 	}
+	return out, ""
+}
+
+// matchFrom is one PlayCricket match as quickstart reads it, from the club's side.
+func matchFrom(m M, clubID string) *Match {
 	// The CLUB name ('Heathcoat CC'), not the team name ('1st XI'), for both the display
 	// name and the abbreviation — otherwise the abbreviation comes out as "1ST".
 	var opp, oppID string
@@ -116,12 +132,16 @@ func fetchTodaysMatch(apiKey, clubID string, away bool) (*Match, string) {
 		}
 		abbrev = strings.ToUpper(string(r))
 	}
-	return &Match{MatchID: pyval.Str(valOr(m["id"], "")), AwayTeam: opp, AwayAbbrev: abbrev, AwayClubID: oppID,
+	team := str(m, "home_team_name")
+	if pyval.Str(m["home_club_id"]) != clubID {
+		team = str(m, "away_team_name")
+	}
+	return &Match{MatchID: pyval.Str(valOr(m["id"], "")), Team: team, AwayTeam: opp, AwayAbbrev: abbrev, AwayClubID: oppID,
 		Competition: str(m, "competition_name"), CompetitionID: pyval.Str(valOr(m["competition_id"], "")),
 		Ground: str(m, "ground_name"), GroundLat: str(m, "ground_latitude"), GroundLon: str(m, "ground_longitude"),
 		Umpire1: str(m, "umpire_1_name"), Umpire2: str(m, "umpire_2_name"), Scorer1: str(m, "scorer_1_name"),
 		Date: str(m, "match_date"), Time: str(m, "match_time"),
-		Junior: server.LooksJunior(str(m, "home_team_name"), str(m, "away_team_name"), str(m, "competition_name"))}, ""
+		Junior: server.LooksJunior(str(m, "home_team_name"), str(m, "away_team_name"), str(m, "competition_name"))}
 }
 
 func valOr(v, def any) any {

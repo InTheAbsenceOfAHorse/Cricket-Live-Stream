@@ -6,7 +6,7 @@ import (
 	"time"
 )
 
-// FetchTodaysMatch finds today's home fixture from the PlayCricket API: the match
+// FetchTodaysMatch finds today's fixture (this laptop's, when there are several) from the PlayCricket API: the match
 // details, or {"error": ...}. Swappable for tests.
 var FetchTodaysMatch = func(key, siteID string) M {
 	if trim(key) == "" {
@@ -17,7 +17,6 @@ var FetchTodaysMatch = func(key, siteID string) M {
 	}
 	today := time.Now().Format("02/01/2006")
 	cfg := LoadState()
-	clubName := gsOr(cfg, "home_abbrev", gsOr(cfg, "home_team", "Your club"))
 	data, err := pcGetJSON(fmt.Sprintf("https://play-cricket.com/api/v2/matches.json?api_token=%s&site_id=%s&season=%d",
 		key, siteID, time.Now().Year()), 15*time.Second)
 	if err != nil {
@@ -33,46 +32,9 @@ var FetchTodaysMatch = func(key, siteID string) M {
 	if len(todays) == 0 {
 		return M{"error": fmt.Sprintf("No matches found for today (%s)", today), "all_count": len(matches)}
 	}
-	// Home matches only — the stream is home games only. In social media mode it's the
-	// other way round: no stream, so most likely an away match (socialmode.go), and a home
-	// one only if there's no away one.
-	var home []M
-	social := socialOnly(cfg)
-	if social {
-		for _, m := range todays {
-			if anyStr(m, "away_club_id", "") == siteID {
-				home = append(home, m)
-			}
-		}
-	}
-	if len(home) == 0 {
-		for _, m := range todays {
-			if anyStr(m, "home_club_id", "") == siteID {
-				home = append(home, m)
-			}
-		}
-	}
-	if len(home) == 0 {
-		for _, m := range todays {
-			if anyStr(m, "away_club_id", "") == siteID {
-				return M{"error": clubName + " are away today — no home fixture to stream"}
-			}
-		}
-		return M{"error": fmt.Sprintf("No %s matches found for today (%s)", clubName, today)}
-	}
-	if filt := strings.ToLower(trim(gs(cfg, "ground_filter", ""))); filt != "" && len(home) > 1 {
-		var g []M
-		for _, m := range home {
-			if strings.Contains(strings.ToLower(gs(m, "ground_name", "")), filt) {
-				g = append(g, m)
-			}
-		}
-		if len(g) > 0 {
-			home = g
-		}
-	}
-	// Still several (1st XI and 2nd XI both at home): the first.
-	match := home[0]
+	// Which one, when there's more than one of ours today (a laptop at every match): today's
+	// choice, else a best guess for the panel to offer first (todaysmatch.go).
+	match, settled := PickTodaysMatch(todays, siteID, cfg, socialOnly(cfg))
 	oppName, oppClub := gs(match, "away_team_name", ""), gs(match, "away_club_name", "")
 	if anyStr(match, "home_club_id", "") != siteID {
 		oppName, oppClub = gs(match, "home_team_name", ""), gs(match, "home_club_name", "")
@@ -89,7 +51,7 @@ var FetchTodaysMatch = func(key, siteID string) M {
 	if len(words) > 0 {
 		abbrev = strings.ToUpper(truncRunes(words[0], 5))
 	}
-	return M{
+	out := M{
 		"match_id": anyStr(match, "id", ""), "match_date": gs(match, "match_date", ""),
 		"match_time": gs(match, "match_time", ""), "competition": gs(match, "competition_name", ""),
 		"competition_id": anyStr(match, "competition_id", ""), "competition_type": gs(match, "competition_type", ""),
@@ -100,7 +62,12 @@ var FetchTodaysMatch = func(key, siteID string) M {
 		"home_club_id": anyStr(match, "home_club_id", ""), "away_club_id": anyStr(match, "away_club_id", ""),
 		"scorer1": gs(match, "scorer_1_name", ""), "scorer2": gs(match, "scorer_2_name", ""),
 		"all_today": len(todays),
+		"our_team":  func() string { t, _ := ourSideOf(match, siteID); return t }(),
 	}
+	if len(todays) > 1 {
+		out["choices"], out["settled"] = todaysChoices(todays, siteID), settled
+	}
+	return out
 }
 
 // KitPresets are the kit colours offered in the control panel.

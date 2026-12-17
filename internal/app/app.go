@@ -515,6 +515,7 @@ func (a *App) startMatchDay(remote, manual, practice bool) error {
 type dayChoice struct {
 	Remote, Manual, Practice, Social bool
 	PostInstagram, PostX             *bool
+	Unattended                       bool // the scheduled start: nobody to answer a question
 }
 
 // startDay runs the launcher with the home page's answers.
@@ -541,7 +542,7 @@ func (a *App) startDay(c dayChoice) error {
 		defer close(end)
 		defer crashed()
 		code := run(launcher.Options{Remote: &remote, Manual: &manual, Practice: practice, Social: &social,
-			PostInstagram: c.PostInstagram, PostX: c.PostX, Interrupt: interrupt,
+			PostInstagram: c.PostInstagram, PostX: c.PostX, Unattended: c.Unattended, Interrupt: interrupt,
 			OpenPanel: a.panelReady, ServerDown: a.serverDown})
 		fmt.Println()
 		fmt.Println("  Match day is over.")

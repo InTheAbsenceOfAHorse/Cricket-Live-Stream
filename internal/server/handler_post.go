@@ -420,6 +420,11 @@ func (c *ctx) doPOST() {
 		out, status := makeMatchGraphics(jsonObject(body))
 		c.json(out, status)
 
+	case path == "/fixtures/sponsor":
+		// A match's own sponsor, chosen in Fixtures ahead (featured.go).
+		b := jsonObject(body)
+		c.json(setFixtureSponsor(trim(gs(b, "match", "")), trim(gs(b, "sponsor", ""))))
+
 	case path == "/graphics/fixture_list":
 		if !c.rateLimit(path) {
 			return

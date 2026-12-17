@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -16,6 +17,7 @@ import (
 	"time"
 
 	"cricketstream/internal/ini"
+	"cricketstream/internal/server"
 )
 
 const config = `
@@ -590,4 +592,43 @@ func TestScorebarColoursComeFromConfig(t *testing.T) {
 	st = BuildState(f, nil, old)
 	eq(t, st["scorebar_colour"], "#aa0000", "config's bar colour")
 	eq(t, st["scorebar_highlight"], "", "config's \"style's own\"")
+}
+
+// A laptop at every match: with two of ours today, every match is listed for the
+// question, the streaming best guess is the home one, and a choice made today for this
+// laptop is settled (no question at a restart).
+func TestFetchTodaysMatchListsEveryMatchToday(t *testing.T) {
+	saved := server.StateFile
+	server.StateFile = filepath.Join(t.TempDir(), "match_state.json")
+	t.Cleanup(func() { server.StateFile = saved })
+	today := time.Now().Format("02/01/2006")
+	fakePlayCricket(t, []any{
+		M{"id": 3, "match_date": today, "match_time": "13:30", "home_club_id": "111", "home_team_name": "1st XI",
+			"away_club_id": "222", "away_club_name": "Heathcoat CC", "ground_name": "The Rec"},
+		M{"id": 2, "match_date": today, "match_time": "13:00", "home_club_id": "999", "home_club_name": "Away Day CC",
+			"away_club_id": "111", "away_team_name": "2nd XI"}})
+	m, why := FetchTodaysMatch("k", "111")
+	if m == nil {
+		t.Fatal(why)
+	}
+	if m.MatchID != "3" || m.Team != "1st XI" || m.Settled || len(m.Choices) != 2 {
+		t.Fatalf("%+v", m)
+	}
+	eq(t, []string{m.Choices[0].Label, m.Choices[1].Label},
+		[]string{"1st XI v Heathcoat CC (home, The Rec, 1.30pm)", "2nd XI v Away Day CC (away, 1pm)"}, "labels")
+	// Chosen today: the 2nd XI, settled.
+	st := server.DefaultState()
+	st["follow_match"] = time.Now().Format("2006-01-02") + ":2"
+	server.SaveState(st)
+	m, _ = FetchTodaysMatch("k", "111")
+	if m.MatchID != "2" || !m.Settled || m.Team != "2nd XI" {
+		t.Fatalf("chosen today: %+v", m)
+	}
+	// Yesterday's choice isn't today's: the side is offered first, but it's asked again.
+	st["follow_match"], st["follow_team"] = "2000-01-01:2", "2nd XI"
+	server.SaveState(st)
+	m, _ = FetchTodaysMatch("k", "111")
+	if m.MatchID != "2" || m.Settled {
+		t.Fatalf("last time's side: %+v", m)
+	}
 }

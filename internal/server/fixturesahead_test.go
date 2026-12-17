@@ -110,3 +110,56 @@ func TestFixturesAheadAndTheFixtureListGraphic(t *testing.T) {
 		t.Error("an unknown fixture")
 	}
 }
+
+// A laptop at every match: which of today's matches this one follows. The only match is
+// settled; of several, today's choice is, and otherwise the best guess is offered first
+// (the side followed last time, then a home match to stream, an away one in social media
+// mode, the ground filter's), never settled.
+func TestPickTodaysMatch(t *testing.T) {
+	first := M{"id": 1, "home_club_id": "4772", "home_team_name": "1st XI", "away_club_name": "Diss CC", "ground_name": "Main"}
+	second := M{"id": 2, "home_club_id": "60", "home_club_name": "Attleborough CC", "away_club_id": "4772", "away_team_name": "2nd XI"}
+	u13 := M{"id": 3, "home_club_id": "4772", "home_team_name": "Under 13", "away_club_name": "Dereham CC", "ground_name": "Second ground"}
+	all := []M{first, second, u13}
+	pick := func(st M, social bool) string {
+		m, settled := PickTodaysMatch(all, "4772", st, social)
+		return anyStr(m, "id", "") + map[bool]string{true: " settled", false: ""}[settled]
+	}
+	if m, settled := PickTodaysMatch([]M{second}, "4772", M{}, false); anyStr(m, "id", "") != "2" || !settled {
+		t.Error("the only match is this laptop's, home or away")
+	}
+	mustEq(t, pick(M{}, false), "1")
+	mustEq(t, pick(M{}, true), "2")
+	mustEq(t, pick(M{"ground_filter": "second"}, false), "3")
+	mustEq(t, pick(M{"follow_team": "2nd XI"}, false), "2")
+	mustEq(t, pick(M{"follow_match": time.Now().Format("2006-01-02") + ":3"}, false), "3 settled")
+	mustEq(t, pick(M{"follow_match": "2000-01-01:3"}, false), "1")
+	mustEq(t, TodaysMatchLabel(second, "4772"), "2nd XI v Attleborough CC (away)")
+
+	// The panel's choice is kept for the day, with the side for next time.
+	sandbox(t, "")
+	setState(t, M{"playcricket_api_key": "k", "home_club_id": "4772"})
+	saved := pcGetJSON
+	t.Cleanup(func() { pcGetJSON = saved })
+	today := time.Now().Format("02/01/2006")
+	pcGetJSON = func(string, time.Duration) (M, error) {
+		var ms []any
+		for _, m := range all {
+			c := shallow(m)
+			c["match_date"] = today
+			ms = append(ms, c)
+		}
+		return M{"matches": ms}, nil
+	}
+	r := FetchTodaysMatch("k", "4772")
+	if anyStr(r, "match_id", "") != "1" || gb(r, "settled", true) || len(r["choices"].([]M)) != 3 {
+		t.Fatalf("%v", r)
+	}
+	s := serve(t)
+	if _, out := s.getJSON("/match/fetch?choose=2"); !gb(out, "ok", false) {
+		t.Fatalf("%v", out)
+	}
+	st := LoadState()
+	mustEq(t, gs(st, "follow_match", ""), time.Now().Format("2006-01-02")+":2")
+	mustEq(t, gs(st, "follow_team", ""), "2nd XI")
+	mustEq(t, gs(st, "pc_match_id", ""), "2")
+}

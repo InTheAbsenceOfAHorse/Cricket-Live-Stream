@@ -147,10 +147,46 @@ func matchSponsors(pics map[string]image.Image, st M, junior bool, matchID strin
 	if p := findSponsorImage(id); id != "" && p != "" {
 		pics["club_sponsor"] = matchgraphics.DecodeImage(p)
 	}
+	// The match's own sponsor, set for it in Fixtures ahead (any match, any day); else
+	// today's match sponsor, for today's match.
 	today := trim(gs(st, "pc_match_id", ""))
-	if sid := trim(gs(st, "sponsor_id", "")); sid != "" && (matchID == "" || matchID == today) {
-		if p := findSponsorImage(sid); p != "" {
-			pics["match_sponsor"] = matchgraphics.DecodeImage(p)
-		}
+	key := matchID
+	if key == "" {
+		key = today
 	}
+	sid := trim(gs(gm(st, "fixture_sponsors"), key, ""))
+	if sid == "" && (matchID == "" || matchID == today) {
+		sid = trim(gs(st, "sponsor_id", ""))
+	}
+	if p := findSponsorImage(sid); sid != "" && p != "" {
+		pics["match_sponsor"] = matchgraphics.DecodeImage(p)
+	}
+}
+
+// setFixtureSponsor gives a match its own sponsor ("" takes it off): the state's
+// fixture_sponsors (match ID -> sponsor's picture name). Today's match's goes on the
+// stream too, as today's match sponsor.
+func setFixtureSponsor(match, sponsor string) M {
+	if match == "" || strings.ContainsAny(match+sponsor, `/\`) {
+		return M{"ok": false, "error": "Which match, and which sponsor?"}
+	}
+	if sponsor != "" && findSponsorImage(sponsor) == "" {
+		return M{"ok": false, "error": "There's no sponsor logo called " + sponsor + " (Pictures, Sponsors)."}
+	}
+	UpdateState(func(st M) {
+		fs := M{}
+		for k, v := range gm(st, "fixture_sponsors") {
+			fs[k] = v
+		}
+		if sponsor == "" {
+			delete(fs, match)
+		} else {
+			fs[match] = sponsor
+		}
+		st["fixture_sponsors"] = fs
+		if sponsor != "" && trim(gs(st, "pc_match_id", "")) == match {
+			st["sponsor_id"] = sponsor
+		}
+	})
+	return M{"ok": true}
 }

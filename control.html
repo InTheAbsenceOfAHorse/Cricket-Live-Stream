@@ -94,6 +94,7 @@
   .fx-bar{flex-wrap:wrap}
   .fx-date{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
   .fx-date input{width:auto;padding:5px 8px}
+  .fx-row .fx-sponsor{flex:0 0 auto;width:auto;max-width:180px;padding:5px 8px;font-size:12px}
   .mg-results{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
   .mg-result{background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:6px;font-size:11px;color:var(--muted)}
   .mg-result img{width:100%;border-radius:4px;display:block;margin-bottom:6px}
@@ -587,6 +588,11 @@
        background:var(--surface-2);border-radius:5px;border:1px solid var(--line);min-height:36px;">
     Enter your API key and click Fetch — opposition name, umpires and competition
     will be filled in automatically.
+  </div>
+  <div id="pc-api-pick" class="field" style="display:none;margin-top:10px;">
+    <label>This laptop is for</label>
+    <select id="pc-api-choose" onchange="fetchTodaysMatch(this.value)"></select>
+    <div class="hint" id="pc-api-pick-note" style="margin-top:4px;">We have more than one match today. Each laptop follows (and streams) the one picked here, and remembers it for the day.</div>
   </div>
   <div id="pc-api-details" style="display:none;margin-top:10px;">
     <div class="pcs-grid" id="pc-api-grid"></div>
@@ -1677,6 +1683,7 @@ function cleanName(file) {
   return file.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim();
 }
 async function loadPictures(kind) {
+  if (kind === 'sponsors') FX_SPONSORS = null; // Fixtures ahead's sponsor lists ask again
   try {
     var r = await apiFetch('/library?kind=' + encodeURIComponent(kp(kind)));
     if (!r.ok) return;
@@ -2000,7 +2007,17 @@ async function resetGraphicsTemplate(kind) {
 }
 
 // ── Fixtures ahead (fixturesahead.go): pick fixtures for a list graphic, or one match ──
-var FX = null;
+var FX = null, FX_SPONSORS = null;
+// The sponsor logos (Pictures, Sponsors), for each fixture's own match sponsor.
+async function fxSponsorNames() {
+  if (FX_SPONSORS) return FX_SPONSORS;
+  try {
+    var r = await apiFetch('/library?kind=sponsors');
+    var d = r.ok ? await r.json() : {};
+    FX_SPONSORS = (d.items || []).map(function (it) { return it.name; });
+  } catch (e) { FX_SPONSORS = []; }
+  return FX_SPONSORS;
+}
 // The club's week is seven days, Monday to Sunday (the next Monday starts the next one): the
 // arrows step a week at a time, and the dates can be changed by hand for anything else. The list goes back a week at most.
 function fxIso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
@@ -2027,6 +2044,7 @@ async function fxLoad(force) {
   list.textContent = '';
   if (!r.ok || !d.ok) { FX = null; mgMsg('fx-status', d.error || ('Failed (' + r.status + ')'), true); fxCount(); return; }
   FX = d.fixtures || [];
+  var sponsorNames = await fxSponsorNames();
   var lastDay = '';
   FX.forEach(function (f) {
     if (f.iso !== lastDay) {
@@ -2056,7 +2074,23 @@ async function fxLoad(force) {
       document.getElementById('mg-before-card').scrollIntoView({behavior: 'smooth', block: 'start'});
       makeGraphics('before');
     };
-    row.appendChild(cb); row.appendChild(what); row.appendChild(b);
+    // The match's own sponsor: on its graphics, and on the stream when it's today's match.
+    var sp = document.createElement('select'); sp.className = 'fx-sponsor'; sp.title = 'This match\'s sponsor';
+    [['', 'No match sponsor']].concat(sponsorNames.map(function (n) { return [n, 'Sponsor: ' + n]; })).forEach(function (o) {
+      var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; sp.appendChild(op);
+    });
+    if (f.sponsor && sponsorNames.indexOf(f.sponsor) < 0) {
+      var gone = document.createElement('option'); gone.value = f.sponsor; gone.textContent = 'Sponsor: ' + f.sponsor + ' (logo missing)'; sp.appendChild(gone);
+    }
+    sp.value = f.sponsor || '';
+    sp.onclick = function (e) { e.stopPropagation(); };
+    sp.onchange = async function () {
+      var r = await apiFetch('/fixtures/sponsor', {method: 'POST', body: JSON.stringify({match: f.id, sponsor: sp.value})});
+      var dd = {}; try { dd = await r.json(); } catch (e) {}
+      if (r.ok && dd.ok) { f.sponsor = sp.value; mgMsg('fx-status', sp.value ? 'Sponsor ' + sp.value + ' for ' + f.team + ' v ' + f.opp + '.' : 'No match sponsor for ' + f.team + ' v ' + f.opp + '.'); }
+      else { sp.value = f.sponsor || ''; mgMsg('fx-status', dd.error || 'Could not save that.', true); }
+    };
+    row.appendChild(cb); row.appendChild(what); row.appendChild(sp); row.appendChild(b);
     list.appendChild(row);
   });
   mgMsg('fx-status', FX.length ? FX.length + ' match' + (FX.length === 1 ? '' : 'es') + (d.later ? ' (' + d.later + ' more after that)' : '') + '.'
@@ -5051,7 +5085,7 @@ function updateDemoStyle(on) {
   }
 }
 
-async function fetchTodaysMatch() {
+async function fetchTodaysMatch(choose) {
   const key = document.getElementById('playcricket_api_key').value.trim();
   if (!key) { alert('Enter your API key first'); return; }
 
@@ -5066,7 +5100,7 @@ async function fetchTodaysMatch() {
   result_el.style.color  = 'var(--accent)';
 
   try {
-    const res  = await apiFetch('/match/fetch');
+    const res  = await apiFetch('/match/fetch' + (typeof choose === 'string' && choose ? '?choose=' + encodeURIComponent(choose) : ''));
     const data = await res.json();
 
     if (!data.ok) {
@@ -5103,8 +5137,22 @@ async function fetchTodaysMatch() {
     await loadState();
     checkBadges('', '', r.home_team, r.away_team);  // badges re-check after loadState
 
-    if (r.all_today > 1) {
-      result_el.textContent += ` (${r.all_today} matches today — loaded first home match)`;
+    // Several of ours today (a laptop at each): pick this laptop's.
+    const pick = document.getElementById('pc-api-pick'), sel = document.getElementById('pc-api-choose');
+    if (r.choices && r.choices.length > 1) {
+      sel.textContent = '';
+      r.choices.forEach(function (ch) {
+        const o = document.createElement('option'); o.value = ch.id; o.textContent = ch.label;
+        if (String(ch.id) === String(r.match_id)) o.selected = true;
+        sel.appendChild(o);
+      });
+      pick.style.display = 'block';
+      if (!r.settled) {
+        result_el.textContent += ` — ${r.choices.length} of our matches today: check this is this laptop's below`;
+        result_el.style.color = 'var(--warn, #e0a030)';
+      }
+    } else {
+      pick.style.display = 'none';
     }
 
   } catch(e) {
