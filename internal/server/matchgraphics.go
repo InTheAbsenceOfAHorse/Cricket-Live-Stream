@@ -2,7 +2,7 @@ package server
 
 // Match graphics for social media (internal/matchgraphics): the result, our top scorer,
 // best bowling, fielders, milestones, and before the match the fixture and team sheet,
-// made from PlayCricket's scorecard on the club's own templates (a Canva background with
+// made from PlayCricket's scorecard on the club's own templates (a background picture with
 // the words and pictures placed on it in the panel). Made from a button in the After the
 // match tab, for today's match or any match by its PlayCricket link; saved in
 // socials/match-graphics/ for the club to post.
@@ -399,7 +399,7 @@ func (c *ctx) graphicsUpload() {
 	case "background":
 		cfg, format, err := image.DecodeConfig(bytes.NewReader(data))
 		if err != nil || (format != "png" && format != "jpeg") {
-			c.json(M{"ok": false, "error": "Download the design from Canva as a PNG or JPG, and upload that."}, 400)
+			c.json(M{"ok": false, "error": "A background is a PNG or JPG picture: save it as one of those, and upload that."}, 400)
 			return
 		}
 		if cfg.Width < 200 || cfg.Height < 200 || cfg.Width > 8000 || cfg.Height > 8000 {

@@ -239,7 +239,7 @@ problem + what to do + pause) or print and `console.Pause()`.
 - **Match graphics come from PlayCricket's scorecard, never the live feed** (`internal/matchgraphics`,
   `internal/server/matchgraphics.go`, the Social Media tab). `ReadMatch` decides which side is
   ours from `home_club_id` and refuses a match the club didn't play; every player card is about one
-  of ours. A template is a background (a Canva PNG) in `graphics-templates/<kind>/` plus boxes in
+  of ours. A template is a background (a PNG or JPG made in any design tool) in `graphics-templates/<kind>/` plus boxes in
   its own pixels, saved from the panel (`boxesFrom` keeps only known boxes and pictures); words
   shrink until they fit their box, so a long name never runs off. Images reach the panel through
   `apiFetch` as `data:` URLs: its CSP has no `blob:`. A junior match makes the result and fixture

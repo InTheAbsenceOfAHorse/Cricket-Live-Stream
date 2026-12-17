@@ -1543,7 +1543,7 @@
   <div class="card full" id="mg-templates-card">
     <div>
       <h2 style="margin-bottom:6px;">&#127912; Templates</h2>
-      <p class="hint" style="margin-bottom:6px;">One design for each graphic, before the game, during it and after it (the YouTube thumbnail too). Design each graphic in Canva at the size you post (1080&times;1350 for an Instagram or Facebook post), leaving space for the words and pictures, and download it as a <b>PNG</b> (Share &rarr; Download &rarr; PNG). Upload it here, then <b>Edit layout</b> to place the words and pictures on it. A graphic with no template uses the built-in look. For Canva's own fonts, most are Google Fonts: download the font from fonts.google.com and add its .ttf here.</p>
+      <p class="hint" style="margin-bottom:6px;">One design for each graphic, before the game, during it and after it (the YouTube thumbnail too). Make a background for each graphic in whatever you design with, at the size you post (1080&times;1350 for an Instagram or Facebook post), leaving space for the words and pictures, and save it as a <b>PNG</b> or JPG. Upload it here, then <b>Edit layout</b> to place the words and pictures on it. A graphic with no background of its own uses the built-in look. To use a font your design uses, add its .ttf here (most design tools' fonts are free from fonts.google.com).</p>
       <div id="mg-kinds"></div>
       <div class="btn-row" style="margin-top:8px;align-items:center;">
         <label class="btn btn-test" style="margin:0;cursor:pointer;width:auto;flex:0 0 auto;">Add a font (.ttf or .otf)&hellip;<input type="file" accept=".ttf,.otf" hidden onchange="addGraphicsFont(this)"></label>
@@ -1609,7 +1609,7 @@
       stream's round photo. <b>Batting</b>, <b>bowling</b> and <b>fielding</b> pictures go on the graphics about each (a top scorer
       gets a batting one, a wicket a bowling one, a catch a fielding one), as many of each as you like, added one at a time: the app
       uses the one used least recently, so they take turns. Any of them can be a <b>cut-out</b>, the photo with the background removed
-      (Canva Pro's Background Remover does it in one click, and free sites such as remove.bg), saved as a PNG: the graphics stand the
+      (a background remover does it in one click: remove.bg is free, and most design tools have one), saved as a PNG: the graphics stand the
       player on it. Short of the right kind, the app uses their other pictures, then the headshot.
       The scorer's feed names each player by their <b>Scorecard Name</b> in Play-Cricket Scorer, usually
       the surname, so players who share a surname (brothers, a father and son) are flagged here: if two
@@ -1969,7 +1969,7 @@ async function loadGraphicsTemplates() {
     var st = document.createElement('span'); st.className = 'st';
     st.textContent = k.error ? k.error : k.has_background ? 'Your design' : (k.template.default ? 'Built-in look' : 'Built-in background, your layout');
     row.appendChild(st);
-    var up = document.createElement('label'); up.className = 'btn btn-test'; up.textContent = k.has_background ? 'Replace design…' : 'Upload Canva design…';
+    var up = document.createElement('label'); up.className = 'btn btn-test'; up.textContent = k.has_background ? 'Replace background…' : 'Upload background…';
     var f = document.createElement('input'); f.type = 'file'; f.accept = 'image/png,image/jpeg'; f.hidden = true;
     f.onchange = function () { uploadGraphicsBackground(k.key, f); };
     up.appendChild(f); row.appendChild(up);
@@ -2182,7 +2182,7 @@ async function mgOpen(kind) {
   MGED = {kind: kind, t: JSON.parse(JSON.stringify(k.template)), sel: -1, bg: ''};
   MGED.t.boxes = MGED.t.boxes || [];
   document.getElementById('mg-editor').style.display = '';
-  document.getElementById('mg-ed-title').textContent = k.label + (k.has_background ? '' : ' — built-in background (upload a Canva design to use yours)');
+  document.getElementById('mg-ed-title').textContent = k.label + (k.has_background ? '' : ' — built-in background (upload a background to use yours)');
   document.getElementById('mg-preview').style.display = 'none';
   mgMsg('mg-ed-msg', 'Drag a box to move it, its corner to size it. Words shrink to fit their box.');
   if (k.has_background) MGED.bg = await mgBlobURL('/graphics/background?kind=' + encodeURIComponent(kind) + '&t=' + Date.now());
