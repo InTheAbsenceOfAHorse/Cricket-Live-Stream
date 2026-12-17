@@ -477,6 +477,13 @@ func headshotsFolder(s M) string {
 	return filepath.Join(appDir, "headshots")
 }
 
+// playerCutoutsFolder holds each player's cut-out (their photo with the background
+// removed, a PNG or WebP with see-through edges), named like a headshot. The team sheet
+// stands the featured player on it.
+func playerCutoutsFolder(M) string {
+	return filepath.Join(appDir, "player-cutouts")
+}
+
 // playerSponsorsFolder holds each player's own sponsor's logo, named like a headshot
 // (after the player, or a roster shirt number) and found by the same rules
 // (matchHeadshot), so a name that finds a player's photo finds their sponsor too.

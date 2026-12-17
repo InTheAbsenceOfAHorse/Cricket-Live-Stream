@@ -54,7 +54,7 @@ func featureTeamSheetPlayer(c *matchgraphics.Card, matchID string, st M) {
 			continue
 		}
 		withID = append(withID, p)
-		if playerPictureFile(headshotsFolder(st), p.Name, p.ID) != "" {
+		if playerPictureFile(playerCutoutsFolder(st), p.Name, p.ID) != "" || playerPictureFile(headshotsFolder(st), p.Name, p.ID) != "" {
 			withPhoto = append(withPhoto, p)
 		}
 		if matchID != "" && book.Matches[matchID] == p.ID {
@@ -108,6 +108,28 @@ func featureTeamSheetPlayer(c *matchgraphics.Card, matchID string, st M) {
 // hasPrefixWord: line is name followed by its marks, " (c)" or " (wk)".
 func hasPrefixWord(line, name string) bool {
 	return len(line) > len(name) && line[:len(name)] == name && line[len(name)] == ' '
+}
+
+// playerPictures puts one of our players' pictures into pics: their photo, their cut-out
+// and their sponsor. Where the template has room for a cut-out and the player has one,
+// the photo is left out, so the template's round photo (for players with none) stays empty.
+func playerPictures(pics map[string]image.Image, st M, t matchgraphics.Template, name, id string) {
+	if p := playerPictureFile(headshotsFolder(st), name, id); p != "" {
+		pics["photo"] = matchgraphics.DecodeImage(p)
+	}
+	if p := playerPictureFile(playerCutoutsFolder(st), name, id); p != "" {
+		if im := matchgraphics.DecodeImage(p); im != nil {
+			pics["cutout"] = im
+			for _, b := range t.Boxes {
+				if b.Type == "image" && b.Image == "cutout" {
+					delete(pics, "photo")
+				}
+			}
+		}
+	}
+	if p := playerPictureFile(playerSponsorsFolder(st), name, id); p != "" {
+		pics["sponsor"] = matchgraphics.DecodeImage(p)
+	}
 }
 
 // juniorPlayerGraphics: the club's choice that junior matches get every graphic, the team

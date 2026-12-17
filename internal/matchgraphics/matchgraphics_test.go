@@ -200,6 +200,27 @@ func TestTopHeldWordsStayInTheirBox(t *testing.T) {
 	}
 }
 
+// A cut-out stands on the bottom of its box, and fades away there.
+func TestCutoutStandsAndFades(t *testing.T) {
+	s := Store{Dir: t.TempDir()}
+	solid := image.NewNRGBA(image.Rect(0, 0, 100, 100))
+	for i := range solid.Pix {
+		solid.Pix[i] = 255
+	}
+	tpl := Template{Width: 300, Height: 600, Colour: "#000000", Boxes: []Box{{Type: "image", Image: "cutout", X: 0, Y: 0,
+		W: 300, H: 600, Fit: "contain", VAlign: "bottom", Fade: true}}}
+	im := s.Render(tpl, nil, "#000000", Card{}, map[string]image.Image{"cutout": solid})
+	if c := im.NRGBAAt(150, 200); c.R > 10 {
+		t.Errorf("not standing on the bottom: %v at the top", c)
+	}
+	if c := im.NRGBAAt(150, 400); c.R < 245 {
+		t.Errorf("body %v", c)
+	}
+	if c := im.NRGBAAt(150, 598); c.R > 20 {
+		t.Errorf("not faded at the bottom: %v", c)
+	}
+}
+
 // A marked line is drawn in the box's highlight colour, and the mark itself never shows.
 func TestHighlightedLine(t *testing.T) {
 	d := map[string]string{"players": "Sam Jones (c)\nAl Brown (wk)"}

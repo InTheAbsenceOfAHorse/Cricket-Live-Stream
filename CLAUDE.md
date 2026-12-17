@@ -262,7 +262,12 @@ problem + what to do + pause) or print and `console.Pause()`.
   club's only when we batted first). The team sheet (`facts.go`: captain, keeper, then by
   surname; `Card.Squad`) features one of our players: least featured first, at random among
   ties, players with a photo first, counted by PlayCricket ID in `featured_players.json`
-  (git-ignored) with each match's choice, so remaking a sheet keeps its player. Their line is
+  (git-ignored) with each match's choice, so remaking a sheet keeps its player. A player's cut-out
+  (`player-cutouts/`, library kind `player_cutouts`, the Players tab; git-ignored) is the
+  `cutout` picture; `playerPictures` leaves the photo out wherever the template has a `cutout`
+  box and the player has one, so the default sheet's round photo shows only for players
+  without. Picture boxes take `valign: "bottom"` and `fade`. The app never cuts a photo out
+  itself: the club makes the PNG (Canva Pro, remove.bg). Their line is
   marked with `matchgraphics.Highlight` and drawn in the box's `HighlightColour` (gold if
   unset); `boxesFrom` keeps it. Junior matches make no team sheet (unless `junior_player_graphics`), so no child is featured.
 - **Posting to Instagram and X** (`social.go`, `socialx.go`, `socialig.go`, the Social Media

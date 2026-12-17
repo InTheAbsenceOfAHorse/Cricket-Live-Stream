@@ -338,7 +338,7 @@ func playerIDForUpload(name string) string {
 // player's ID, where the name can be only one club player and the player has none by ID
 // yet. Returns how many were renamed and the names that couldn't be matched.
 func LinkPlayerPictures(kind string) (int, []string, error) {
-	if kind != "headshots" && kind != "player_sponsors" {
+	if kind != "headshots" && kind != "player_sponsors" && kind != "player_cutouts" {
 		return 0, nil, fmt.Errorf("only player photos and player sponsors are linked to players")
 	}
 	players := ClubPlayers()

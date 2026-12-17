@@ -1,6 +1,9 @@
 package server
 
 import (
+	"bytes"
+	"image"
+	pngenc "image/png"
 	"os"
 	"path/filepath"
 	"strings"
@@ -48,4 +51,41 @@ func TestTeamSheetFeaturesEveryoneInTurn(t *testing.T) {
 	c := sheet()
 	featureTeamSheetPlayer(&c, "m5", LoadState())
 	mustEq(t, c.PlayerID, "1") // Sam Jones: never featured
+}
+
+// A player with a cut-out stands on the team sheet (the photo's left out where the
+// template has room for the cut-out); a player with only a photo keeps the round photo.
+func TestCutoutTakesThePhotosPlaceWhereThereIsRoom(t *testing.T) {
+	sandbox(t, "")
+	st := LoadState()
+	png := func(dir, id string) {
+		os.MkdirAll(dir, 0o755)
+		var buf bytes.Buffer
+		pngenc.Encode(&buf, image.NewNRGBA(image.Rect(0, 0, 4, 4)))
+		os.WriteFile(filepath.Join(dir, id+".png"), buf.Bytes(), 0o644)
+	}
+	png(headshotsFolder(st), "2")
+	png(playerCutoutsFolder(st), "2")
+	png(headshotsFolder(st), "3")
+	sheetT := matchgraphics.DefaultTemplate("teamsheet")
+	pics := map[string]image.Image{}
+	playerPictures(pics, st, sheetT, "Al Brown", "2")
+	if pics["cutout"] == nil || pics["photo"] != nil {
+		t.Fatalf("with a cut-out: %v", pics)
+	}
+	pics = map[string]image.Image{}
+	playerPictures(pics, st, sheetT, "Tom Gostling", "3")
+	if pics["cutout"] != nil || pics["photo"] == nil {
+		t.Fatalf("photo only: %v", pics)
+	}
+	// A template with no room for a cut-out keeps the photo.
+	pics = map[string]image.Image{}
+	playerPictures(pics, st, matchgraphics.DefaultTemplate("top_scorer"), "Al Brown", "2")
+	if pics["photo"] == nil {
+		t.Fatal("top scorer lost its photo")
+	}
+	// The cut-outs are a library kind of their own, saved under the player's ID.
+	if _, err := libraryKindFor("player_cutouts"); err != nil {
+		t.Fatal("no player_cutouts library kind")
+	}
 }

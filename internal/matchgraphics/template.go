@@ -191,7 +191,8 @@ func PicturesFor(kind string) []Field {
 
 // Pictures a box can show. Only a player graphic has a photo or a sponsor.
 var Pictures = []Field{
-	{"photo", "Player's photo", ""}, {"sponsor", "Player's sponsor", ""},
+	{"photo", "Player's photo", ""},
+	{"cutout", "Player's cut-out (their photo with the background removed; where there's one, the photo isn't used)", ""}, {"sponsor", "Player's sponsor", ""},
 	{"our_badge", "Our badge", ""}, {"opp_badge", "Their badge", ""},
 	{"club_sponsor", "Our main sponsor (the youth sponsor in a junior game; on the change of innings, only when we batted first)", ""},
 	{"match_sponsor", "This match's sponsor (only for today's match, when one's set)", ""},
@@ -213,12 +214,16 @@ type Box struct {
 	Align  string  `json:"align,omitempty"`  // left, centre, right
 	// VAlign "top" holds the words at the top of their box rather than centred down it:
 	// a list that's sometimes three lines and sometimes ten stays under its heading.
+	// "bottom" stands a picture on the bottom of its box (a cut-out player).
 	VAlign string `json:"valign,omitempty"`
 	// HighlightColour is for a marked line (the team sheet's featured player); "" is gold.
 	HighlightColour string `json:"highlight,omitempty"`
 	Upper           bool   `json:"upper,omitempty"`
 	Fit             string `json:"fit,omitempty"` // a picture: "contain" (all of it) or "cover" (fills the box)
 	Round           bool   `json:"round,omitempty"`
+	// Fade melts the bottom of a picture into the background, so a cut-out player
+	// doesn't end on a hard line at the waist.
+	Fade bool `json:"fade,omitempty"`
 }
 
 // Template is one kind's look: its background and what's placed on it.
@@ -535,20 +540,22 @@ func DefaultTemplate(kind string) Template {
 		// The main sponsor (the youth sponsor when every match on it is a junior one).
 		t.Boxes = append(t.Boxes, Box{Type: "image", Image: "club_sponsor", X: 390, Y: 1160, W: 300, H: 140, Fit: "contain"})
 	case "teamsheet":
-		// The XI down the left (the featured player in the highlight colour), their photo
-		// and sponsor on the right, the club's sponsors along the bottom.
+		// The XI down the left (the featured player in the highlight colour); the featured
+		// player standing on the right, cut out (or their round photo when there's no
+		// cut-out); the sponsors along the bottom: the club's, the player's, the match's.
 		t.Boxes = append(head[:2],
 			Box{Type: "image", Image: "our_badge", X: 690, Y: 220, W: 140, H: 140, Fit: "contain"},
 			Box{Type: "image", Image: "opp_badge", X: 860, Y: 220, W: 140, H: 140, Fit: "contain"},
 			text("Team news", 80, 220, 590, 90, 80, "Barlow Condensed Black", white, "left", true),
 			text("{date} · {opp_team} ({venue})", 80, 315, 590, 50, 38, "Barlow Condensed SemiBold", gold, "left", false),
-			Box{Type: "text", Text: "{players}", X: 80, Y: 400, W: 560, H: 700, Size: 54, Font: "Barlow Condensed Bold",
+			Box{Type: "image", Image: "cutout", X: 600, Y: 440, W: 480, H: 730, Fit: "contain", VAlign: "bottom", Fade: true},
+			Box{Type: "image", Image: "photo", X: 630, Y: 480, W: 400, H: 400, Fit: "cover", Round: true},
+			text("{featured}", 600, 385, 440, 50, 40, "Barlow Condensed Bold", gold, "centre", true),
+			Box{Type: "text", Text: "{players}", X: 80, Y: 400, W: 520, H: 740, Size: 54, Font: "Barlow Condensed Bold",
 				Colour: white, Align: "left", Upper: true, VAlign: "top", HighlightColour: gold},
-			Box{Type: "image", Image: "photo", X: 680, Y: 400, W: 320, H: 320, Fit: "cover", Round: true},
-			text("{featured}", 680, 730, 320, 50, 40, "Barlow Condensed Bold", gold, "centre", true),
-			Box{Type: "image", Image: "sponsor", X: 700, Y: 800, W: 280, H: 150, Fit: "contain"},
-			Box{Type: "image", Image: "club_sponsor", X: 80, Y: 1140, W: 300, H: 140, Fit: "contain"},
-			Box{Type: "image", Image: "match_sponsor", X: 700, Y: 1140, W: 300, H: 140, Fit: "contain"},
+			Box{Type: "image", Image: "club_sponsor", X: 80, Y: 1185, W: 280, H: 130, Fit: "contain"},
+			Box{Type: "image", Image: "sponsor", X: 400, Y: 1185, W: 280, H: 130, Fit: "contain"},
+			Box{Type: "image", Image: "match_sponsor", X: 720, Y: 1185, W: 280, H: 130, Fit: "contain"},
 		)
 	}
 	return t

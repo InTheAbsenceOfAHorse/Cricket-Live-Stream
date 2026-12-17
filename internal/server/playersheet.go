@@ -54,6 +54,7 @@ func PlayersSheet() M {
 	}
 	photos, photoT := files(headshotsFolder(st))
 	sponsors, sponsorT := files(playerSponsorsFolder(st))
+	cutouts, cutoutT := files(playerCutoutsFolder(st))
 	// A picture is the player's if it's named by their ID, or by a name only they have.
 	picture := func(list []string, mt map[string]int64, p pcPlayer) M {
 		f := pictureByID(list, p.ID)
@@ -97,6 +98,9 @@ func PlayersSheet() M {
 		}
 		if ph := picture(photos, photoT, p); ph != nil {
 			row["photo"] = ph
+		}
+		if co := picture(cutouts, cutoutT, p); co != nil {
+			row["cutout"] = co
 		}
 		if sp := picture(sponsors, sponsorT, p); sp != nil {
 			row["sponsor"] = sp

@@ -422,12 +422,7 @@ func makeLiveGraphic(st M, folder string, common map[string]string, c liveCard) 
 		"opp_badge": clubBadge(logosFolder(st), "", common["opp_team"]),
 	}
 	if c.card.Player != "" {
-		if p := playerPictureFile(headshotsFolder(st), c.card.Player, c.card.PlayerID); p != "" {
-			pics["photo"] = matchgraphics.DecodeImage(p)
-		}
-		if p := playerPictureFile(playerSponsorsFolder(st), c.card.Player, c.card.PlayerID); p != "" {
-			pics["sponsor"] = matchgraphics.DecodeImage(p)
-		}
+		playerPictures(pics, st, t, c.card.Player, c.card.PlayerID)
 	}
 	matchSponsors(pics, st, juniorMode(st), "") // today's match: its sponsor too
 	if !c.sponsor {

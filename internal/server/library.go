@@ -31,6 +31,8 @@ var libraryKinds = map[string]libraryKind{
 	"sponsors":  {"sponsor logo", func(M) string { return SponsorDir }, sponsorImageExts},
 	"photos":    {"match photo", func(M) string { return socialsRoot() }, []string{"jpg", "jpeg", "png", "webp"}},
 
+	// A player's cut-out (see-through around them, so PNG or WebP), named like their photo.
+	"player_cutouts": {"player cut-out", playerCutoutsFolder, []string{"png", "webp"}},
 	// A player's own sponsor, named after the player like their photo.
 	"player_sponsors": {"player's sponsor logo", playerSponsorsFolder, []string{"png", "jpg", "jpeg", "webp"}},
 }
@@ -147,7 +149,7 @@ func LibraryList(kind string) (M, error) {
 				it["who"] = "away"
 			}
 		}
-	case "headshots", "player_sponsors":
+	case "headshots", "player_sponsors", "player_cutouts":
 		// The squad roster's players, and whether the scorebar would find a photo (or a
 		// sponsor's logo) for each — by the same rules it uses (matchHeadshot), so the two
 		// never disagree.
@@ -212,7 +214,7 @@ func LibrarySave(kind, name string, data []byte) (string, error) {
 		return "", fmt.Errorf("a %s can't be a %s — use PNG, JPEG or WebP", k.label, strings.ToUpper(ext))
 	}
 	stem := libraryName(name)
-	if kind == "headshots" || kind == "player_sponsors" {
+	if kind == "headshots" || kind == "player_sponsors" || kind == "player_cutouts" {
 		// A club player's picture is saved under their PlayCricket ID, so it follows them
 		// whatever the scorer calls them.
 		if id := playerIDForUpload(stem); id != "" {

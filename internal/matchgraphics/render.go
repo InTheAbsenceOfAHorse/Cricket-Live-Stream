@@ -268,8 +268,14 @@ func drawPicture(dst *image.NRGBA, p image.Image, b Box) {
 	}
 	w, h := float64(pb.Dx())*k, float64(pb.Dy())*k
 	x, y := b.X+(b.W-w)/2, b.Y+(b.H-h)/2
+	if b.VAlign == "bottom" {
+		y = b.Y + b.H - h
+	}
 	scaled := image.NewNRGBA(image.Rect(0, 0, int(math.Round(w)), int(math.Round(h))))
 	xdraw.CatmullRom.Scale(scaled, scaled.Bounds(), p, pb, draw.Src, nil)
+	if b.Fade {
+		fadeBottom(scaled, y, math.Min(y+h, b.Y+b.H))
+	}
 	// Only the part inside the box.
 	box := image.Rect(int(math.Round(b.X)), int(math.Round(b.Y)), int(math.Round(b.X+b.W)), int(math.Round(b.Y+b.H)))
 	at := image.Pt(int(math.Round(x)), int(math.Round(y)))
@@ -282,6 +288,24 @@ func drawPicture(dst *image.NRGBA, p image.Image, b Box) {
 		draw.DrawMask(dst, r, scaled, r.Min.Sub(at), mask, r.Min, draw.Over)
 	} else {
 		draw.Draw(dst, r, scaled, r.Min.Sub(at), draw.Over)
+	}
+}
+
+// fadeBottom melts the last fifth of what shows of a picture (top at y, shown down to
+// bottom, both in the destination's coordinates) to nothing, eased so there's no edge.
+func fadeBottom(im *image.NRGBA, y, bottom float64) {
+	shown := bottom - y
+	if shown <= 0 {
+		return
+	}
+	from := shown * 0.8
+	for py := int(from); py < im.Bounds().Dy(); py++ {
+		t := math.Min(1, (float64(py)+0.5-from)/(shown-from))
+		k := 1 - t*t*(3-2*t)
+		for px := 0; px < im.Bounds().Dx(); px++ {
+			i := im.PixOffset(px, py)
+			im.Pix[i+3] = uint8(math.Round(float64(im.Pix[i+3]) * k))
+		}
 	}
 }
 
