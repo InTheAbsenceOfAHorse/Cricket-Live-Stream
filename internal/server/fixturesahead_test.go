@@ -52,6 +52,22 @@ func TestFixturesAheadAndTheFixtureListGraphic(t *testing.T) {
 	if !gb(fs[2], "junior", false) || gb(fs[0], "junior", false) {
 		t.Error("junior side not marked")
 	}
+	// A chosen week: from and to both included, and a match earlier this week (yesterday's)
+	// still there; nothing from further back.
+	iso := func(n int) string { return time.Now().AddDate(0, 0, n).Format("2006-01-02") }
+	wk, status := fixturesBetween(iso(-1), iso(4), false)
+	if status != 200 {
+		t.Fatal(wk)
+	}
+	got = nil
+	for _, f := range wk["fixtures"].([]M) {
+		got = append(got, gs(f, "id", ""))
+	}
+	mustEq(t, strings.Join(got, ","), "1,3,2,4")
+	mustEq(t, gi(wk, "later", 0), 2)
+	if _, status := fixturesBetween(iso(4), iso(1), false); status != 400 {
+		t.Error("a to date before the from date")
+	}
 	upcomingFixtures(30, false)
 	if asked != 1 && !(time.Now().Month() >= time.October && asked == 2) {
 		t.Errorf("asked PlayCricket %d times: the list is kept", asked)

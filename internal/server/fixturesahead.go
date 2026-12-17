@@ -29,7 +29,8 @@ var fixturesCache struct {
 	list []M
 }
 
-// fixturesAll is the club's fixtures from today on, this season and (late in the year)
+// fixturesAll is the club's fixtures from a week ago on (a Monday-to-Monday week asked for
+// on a Thursday still has its Monday), this season and (late in the year)
 // next season's too, kept 30 minutes: PlayCricket's list is a whole season per request.
 func fixturesAll(force bool) ([]M, error) {
 	st := LoadState()
@@ -64,7 +65,7 @@ func fixturesAll(force bool) ([]M, error) {
 		}
 		got = true
 		for _, m := range toMs(gl(data, "matches")) {
-			if f := fixtureAhead(m, club, today); f != nil && !seen[gs(f, "id", "")] {
+			if f := fixtureAhead(m, club, today.AddDate(0, 0, -7)); f != nil && !seen[gs(f, "id", "")] {
 				seen[gs(f, "id", "")] = true
 				list = append(list, f)
 			}
@@ -131,18 +132,33 @@ func upcomingFixtures(days int, force bool) (M, int) {
 	if days < 1 || days > 120 {
 		days = 14
 	}
+	now := time.Now()
+	return fixturesBetween(now.Format("2006-01-02"), now.AddDate(0, 0, days).Format("2006-01-02"), force)
+}
+
+// fixturesBetween is GET /fixtures/upcoming?from=&to=: the club's matches on those dates,
+// both included (the panel's week is a Monday to the next Monday). From goes back a week at
+// most: the list holds nothing older.
+func fixturesBetween(from, to string, force bool) (M, int) {
+	f0, err1 := time.Parse("2006-01-02", from)
+	t0, err2 := time.Parse("2006-01-02", to)
+	if err1 != nil || err2 != nil || t0.Before(f0) || t0.Sub(f0) > 366*24*time.Hour {
+		return M{"ok": false, "error": "Choose a from date and a to date after it."}, 400
+	}
 	list, err := fixturesAll(force)
 	if err != nil {
 		return M{"ok": false, "error": capitalise(err.Error()) + "."}, 400
 	}
-	end := time.Now().AddDate(0, 0, days).Format("2006-01-02")
-	out := []M{}
+	out, later := []M{}, 0
 	for _, f := range list {
-		if gs(f, "iso", "") <= end {
+		switch iso := gs(f, "iso", ""); {
+		case iso > to:
+			later++
+		case iso >= from:
 			out = append(out, f)
 		}
 	}
-	return M{"ok": true, "fixtures": out, "days": days, "later": len(list) - len(out)}, 200
+	return M{"ok": true, "fixtures": out, "from": from, "to": to, "later": later}, 200
 }
 
 // fixtureTime is PlayCricket's "13:30" as a poster says it: "1.30pm" ("" when unset).

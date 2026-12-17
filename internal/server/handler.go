@@ -796,6 +796,11 @@ func (c *ctx) doGET() {
 
 	case path == "/fixtures/upcoming":
 		// The club's coming matches, every side (fixturesahead.go), for the pre-match graphics.
+		if c.q("from") != "" || c.q("to") != "" {
+			out, status := fixturesBetween(c.q("from"), c.q("to"), c.q("force") == "1")
+			c.json(out, status)
+			break
+		}
 		days, _ := strconv.Atoi(c.q("days"))
 		out, status := upcomingFixtures(days, c.q("force") == "1")
 		c.json(out, status)

@@ -91,7 +91,9 @@
   .fx-row .fx-what span{display:block;font-size:11px;color:var(--muted)}
   .fx-row .btn, .fx-bar .btn{flex:0 0 auto;width:auto;padding:6px 12px;font-size:12px;min-height:0}
   .fx-bar{display:flex;gap:8px;align-items:center}
-  .fx-bar select{flex:1}
+  .fx-bar{flex-wrap:wrap}
+  .fx-date{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+  .fx-date input{width:auto;padding:5px 8px}
   .mg-results{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
   .mg-result{background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:6px;font-size:11px;color:var(--muted)}
   .mg-result img{width:100%;border-radius:4px;display:block;margin-bottom:6px}
@@ -1338,12 +1340,13 @@
   <div class="card full sm-head"><h2>Before the game</h2><p class="hint" style="margin:0;">Graphics to announce the match.</p></div>
   <div class="card full" id="fx-card">
     <h2>&#128203; Fixtures ahead</h2>
-    <p class="section-note">Every side's coming matches, from PlayCricket. Tick some for a <b>fixture list</b> graphic (a weekend's matches on one picture), or press <b>Match graphics</b> on one for its fixture and, once the captain has picked the team on PlayCricket, its team sheet.</p>
+    <p class="section-note">Every side's coming matches, from PlayCricket. Pick the week (Monday to Monday; the arrows step a week, or change the dates), then tick some for a <b>fixture list</b> graphic, or press <b>Match graphics</b> on one for its fixture and, once the captain has picked the team on PlayCricket, its team sheet.</p>
     <div class="fx-bar">
-      <select id="fx-days" onchange="fxLoad(false)">
-        <option value="7">Next 7 days</option><option value="14" selected>Next 14 days</option>
-        <option value="31">Next month</option><option value="120">The next four months</option>
-      </select>
+      <button class="btn" onclick="fxWeek(-1)" title="The week before">&#8249;</button>
+      <button class="btn" onclick="fxWeek(0)">This week</button>
+      <button class="btn" onclick="fxWeek(1)" title="The week after">&#8250;</button>
+      <label class="fx-date">From <input type="date" id="fx-from" onchange="fxLoad(false)"></label>
+      <label class="fx-date">to <input type="date" id="fx-to" onchange="fxLoad(false)"></label>
       <button class="btn" onclick="fxLoad(true)">&#8635; Refresh</button>
     </div>
     <div id="fx-list" class="fx-list"></div>
@@ -1998,11 +2001,28 @@ async function resetGraphicsTemplate(kind) {
 
 // ── Fixtures ahead (fixturesahead.go): pick fixtures for a list graphic, or one match ──
 var FX = null;
+// The club's week runs Monday to the next Monday (both included): the arrows step a week at a
+// time, and the dates can be changed by hand for anything else. The list goes back a week at most.
+function fxIso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function fxWeek(step) {
+  var from = document.getElementById('fx-from'), to = document.getElementById('fx-to');
+  var now = new Date(), d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (step && from.value) d = new Date(from.value + 'T00:00:00');
+  d.setDate(d.getDate() - (d.getDay() + 6) % 7 + 7 * step); // that week's Monday
+  var e = new Date(d); e.setDate(e.getDate() + 7);
+  var earliest = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7);
+  from.min = to.min = fxIso(earliest);
+  if (d < earliest) d = earliest;
+  from.value = fxIso(d); to.value = fxIso(e);
+  fxLoad(false);
+}
 async function fxLoad(force) {
-  var days = document.getElementById('fx-days').value;
+  var from = document.getElementById('fx-from'), to = document.getElementById('fx-to');
+  if (!from.value || !to.value) { fxWeek(0); return; }
+  if (to.value < from.value) to.value = from.value;
   var list = document.getElementById('fx-list');
   mgMsg('fx-status', 'Asking PlayCricket for the fixtures…');
-  var r = await apiFetch('/fixtures/upcoming?days=' + encodeURIComponent(days) + (force ? '&force=1' : ''));
+  var r = await apiFetch('/fixtures/upcoming?from=' + encodeURIComponent(from.value) + '&to=' + encodeURIComponent(to.value) + (force ? '&force=1' : ''));
   var d = {}; try { d = await r.json(); } catch (e) {}
   list.textContent = '';
   if (!r.ok || !d.ok) { FX = null; mgMsg('fx-status', d.error || ('Failed (' + r.status + ')'), true); fxCount(); return; }
@@ -2040,7 +2060,7 @@ async function fxLoad(force) {
     list.appendChild(row);
   });
   mgMsg('fx-status', FX.length ? FX.length + ' match' + (FX.length === 1 ? '' : 'es') + (d.later ? ' (' + d.later + ' more after that)' : '') + '.'
-    : 'No matches on PlayCricket in that time' + (d.later ? ' (' + d.later + ' later on)' : '') + '.');
+    : 'No matches on PlayCricket in that week' + (d.later ? ' (' + d.later + ' later on: use the arrow or the dates)' : '') + '.');
   fxCount();
 }
 function fxTicked() {
