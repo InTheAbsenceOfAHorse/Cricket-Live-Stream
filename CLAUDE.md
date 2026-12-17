@@ -264,11 +264,17 @@ problem + what to do + pause) or print and `console.Pause()`.
   club's only when we batted first). The team sheet (`facts.go`: captain, keeper, then by
   surname; `Card.Squad`) features one of our players: least featured first, at random among
   ties, players with a photo first, counted by PlayCricket ID in `featured_players.json`
-  (git-ignored) with each match's choice, so remaking a sheet keeps its player. A player's cut-out
-  (`player-cutouts/`, library kind `player_cutouts`, the Players tab; git-ignored) is the
-  `cutout` picture; `playerPictures` leaves the photo out wherever the template has a `cutout`
-  box and the player has one, so the default sheet's round photo shows only for players
-  without. Picture boxes take `valign: "bottom"` and `fade`. The app never cuts a photo out
+  (git-ignored) with each match's choice, so remaking a sheet keeps its player. A player's pictures
+  (`playerpics.go`): the headshot, and any number of batting, bowling and fielding pictures
+  (`player-batting/<id>.png`, `<id>-2.jpg`…, library kinds `player_batting` etc., saved by
+  `nextActionStem`, never in place of one; git-ignored), each a photo or a cut-out by its
+  see-through edges (`isCutoutPicture`, over 4%). `cardAction` says which kind a graphic wants;
+  `choosePlayerPicture` takes the right kind in the right form (a `cutout` box: a cut-out; else
+  a photo), then the other form, the headshot (round only), the other kinds, the old
+  `player-cutouts/` (moved into batting at start by `MoveOldCutouts`, by ID); least recently used
+  within each (`picture_uses.json`, git-ignored, also each graphic's choice so a remake keeps it).
+  `/headshot/<name>?for=batting` serves the overlay's highlight cards the same way (a photo
+  first; nothing noted as used). Picture boxes take `valign: "bottom"` and `fade`. The app never cuts a photo out
   itself: the club makes the PNG (Canva Pro, remove.bg). Their line is
   marked with `matchgraphics.Highlight` and drawn in the box's `HighlightColour` (gold if
   unset); `boxesFrom` keeps it. Junior matches make no team sheet (unless `junior_player_graphics`), so no child is featured.

@@ -1694,7 +1694,43 @@ func (c *ctx) socialImageGenerate() {
 }
 
 func (c *ctx) headshot() {
+	// ?for=batting|bowling|fielding (the highlight cards): one of the player's pictures of
+	// that kind, a photo first, else the headshot as always (playerpics.go). Nothing's
+	// noted as used: the card's picture stays put until a graphic moves the turn on.
+	if action := c.q("for"); action == "batting" || action == "bowling" || action == "fielding" {
+		rawSeg, err := url.PathUnescape(c.path[len("/headshot/"):])
+		if err != nil {
+			rawSeg = c.path[len("/headshot/"):]
+		}
+		name := strings.NewReplacer("/", "", `\`, "", ":", "").Replace(strings.Trim(rawSeg, "/"))
+		if id, _ := whoIs(name, c.q("num")); id != "" {
+			all := playerActionPictures(action, id)
+			var photos []string
+			for _, p := range all {
+				if !isCutoutPicture(p) {
+					photos = append(photos, p)
+				}
+			}
+			if len(photos) == 0 {
+				photos = all // a cut-out in the round frame beats no picture of the kind
+			}
+			if p := leastUsed(photos); p != "" {
+				c.file(p, mimeOfPicture(p), false)
+				return
+			}
+		}
+	}
 	c.playerPicture(len("/headshot/"), headshotsFolder(LoadState()))
+}
+
+func mimeOfPicture(p string) string {
+	switch strings.ToLower(filepath.Ext(p)) {
+	case ".jpg", ".jpeg":
+		return "image/jpeg"
+	case ".webp":
+		return "image/webp"
+	}
+	return "image/png"
 }
 
 // playerPicture serves the picture in hdir for the player named in the path after its

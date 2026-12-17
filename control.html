@@ -45,7 +45,7 @@
   .pl-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
   .pl-bar input,.pl-bar select{flex:1;min-width:160px;background:var(--surface-2);border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:var(--text);padding:8px;font-size:13px;box-sizing:border-box}
   .pl-list{border:1px solid var(--line);border-radius:8px;overflow:hidden}
-  .pl-row{display:grid;grid-template-columns:minmax(200px,1fr) 170px 170px 170px;gap:12px;align-items:center;padding:8px 10px;border-top:1px solid var(--line)}
+  .pl-row{display:grid;grid-template-columns:minmax(180px,1fr) 150px repeat(3,minmax(150px,1.1fr)) 150px;gap:12px;align-items:center;padding:8px 10px;border-top:1px solid var(--line)}
   .pl-name .pl-warn{display:block;font-size:11px;color:#ffb347;margin-top:2px}
   .pl-new{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:9px;background:var(--accent-strong);color:#fff;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;vertical-align:2px}
   .pl-feed{border:1px solid rgba(255,179,71,0.5);background:rgba(255,179,71,0.08);border-radius:8px;padding:8px 10px;margin:8px 0;font-size:12px}
@@ -59,7 +59,14 @@
   .pl-pic.sp img.pl-thumb{object-fit:contain;background:#fff}
   .pl-pic .pl-acts{display:flex;flex-direction:column;gap:3px}
   .pl-pic button{font:inherit;font-size:11px;padding:3px 8px;border-radius:5px;cursor:pointer;background:var(--surface-2);color:var(--text);border:1px solid var(--line)}
-  @media (max-width:760px){.pl-row{grid-template-columns:1fr 1fr}.pl-head{display:none}}
+  .pl-many{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+  .pl-many .pl-one{position:relative}
+  .pl-many .pl-one img{width:44px;height:44px;border-radius:6px;object-fit:cover;background:var(--surface-2);display:block}
+  .pl-many .pl-one.cut img{object-fit:contain;background:repeating-conic-gradient(#3a4556 0 25%,#2a3444 0 50%) 0 0/10px 10px}
+  .pl-many .pl-one button{position:absolute;top:-6px;right:-6px;width:18px;height:18px;padding:0;border-radius:50%;font-size:11px;line-height:16px;background:var(--surface-2);color:var(--text);border:1px solid var(--line);cursor:pointer}
+  .pl-many .pl-one button.sure{background:var(--bad);color:#fff;width:auto;padding:0 5px;border-radius:9px}
+  .pl-many .pl-add{font:inherit;font-size:11px;padding:3px 8px;border-radius:5px;cursor:pointer;background:var(--surface-2);color:var(--text);border:1px solid var(--line)}
+  @media (max-width:1100px){.pl-row{grid-template-columns:1fr 1fr 1fr}.pl-head{display:none}}
   /* The Social Media tab's section headings: words, not cards. */
   .card.sm-head{background:none;border:0;box-shadow:none;padding:14px 2px 0;margin-bottom:-6px}
   .card.sm-head h2{font-size:15px;color:var(--accent);border:0;padding:0;margin:0 0 2px}
@@ -1598,9 +1605,12 @@
 <div class="grid">
   <div class="card full">
     <h2>Our players</h2>
-    <p class="hint" style="margin-bottom:10px;">Everyone at the club on PlayCricket, with their photo, their cut-out and their sponsor.
-      A <b>cut-out</b> is their photo with the background removed (Canva Pro's Background Remover does it in one click, and free sites such as remove.bg), saved
-      as a PNG: the team sheet stands the featured player on it, and uses the round photo for anyone without one.
+    <p class="hint" style="margin-bottom:10px;">Everyone at the club on PlayCricket, with their pictures and their sponsor. The <b>headshot</b> is the
+      stream's round photo. <b>Batting</b>, <b>bowling</b> and <b>fielding</b> pictures go on the graphics about each (a top scorer
+      gets a batting one, a wicket a bowling one, a catch a fielding one), as many of each as you like, added one at a time: the app
+      uses the one used least recently, so they take turns. Any of them can be a <b>cut-out</b>, the photo with the background removed
+      (Canva Pro's Background Remover does it in one click, and free sites such as remove.bg), saved as a PNG: the graphics stand the
+      player on it. Short of the right kind, the app uses their other pictures, then the headshot.
       The scorer's feed names each player by their <b>Scorecard Name</b> in Play-Cricket Scorer, usually
       the surname, so players who share a surname (brothers, a father and son) are flagged here: if two
       of them play in the same match, the stream can't tell them apart. The fix is in Play-Cricket
@@ -1617,7 +1627,7 @@
         <option value="new">New players</option>
         <option value="clash">Sharing a surname</option>
         <option value="nophoto">Without a photo</option>
-        <option value="nocutout">Without a cut-out</option>
+        <option value="noaction">Without batting, bowling or fielding pictures</option>
         <option value="nosponsor">Without a sponsor</option>
       </select>
     </div>
@@ -4564,13 +4574,53 @@ function plThumb(kind, pic) {
   img.src = '/library/file?kind=' + kind + '&file=' + encodeURIComponent(pic.file) + '&t=' + (pic.mtime || 0);
   return img;
 }
+// A player's batting, bowling or fielding pictures: as many as the club has, added one at a
+// time, each removable. A cut-out (see-through edges) shows on a chequerboard.
+function plManyCell(p, action) {
+  var kind = 'player_' + action, pics = p[action] || [];
+  var what = action.charAt(0).toUpperCase() + action.slice(1);
+  var cell = document.createElement('div'); cell.className = 'pl-many';
+  pics.forEach(function (pic) {
+    var one = document.createElement('div'); one.className = 'pl-one' + (pic.cutout ? ' cut' : '');
+    var img = document.createElement('img'); img.loading = 'lazy'; img.alt = '';
+    img.title = what + (pic.cutout ? ' cut-out' : ' photo');
+    img.src = '/library/file?kind=' + kind + '&file=' + encodeURIComponent(pic.file) + '&t=' + (pic.mtime || 0);
+    var rm = document.createElement('button'); rm.type = 'button'; rm.textContent = '×'; rm.title = 'Remove this one';
+    rm.onclick = async function () {
+      if (!rm.dataset.sure) { rm.dataset.sure = '1'; rm.textContent = 'Remove?'; rm.className = 'sure'; setTimeout(function () { rm.dataset.sure = ''; rm.textContent = '×'; rm.className = ''; }, 4000); return; }
+      try {
+        var j = await (await apiFetch('/library/delete', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({kind: kind, file: pic.file})})).json();
+        if (!j.ok) throw new Error(j.error || 'Could not remove it');
+        plMsg(what + ' picture removed for ' + p.name + '.');
+      } catch (e) { plMsg(e.message, true); }
+      plLoad();
+    };
+    one.appendChild(img); one.appendChild(rm); cell.appendChild(one);
+  });
+  var f = document.createElement('input'); f.type = 'file'; f.accept = 'image/png,image/jpeg,image/webp'; f.hidden = true;
+  var add = document.createElement('button'); add.type = 'button'; add.className = 'pl-add';
+  add.textContent = pics.length ? '+ Another' : '+ Add';
+  add.title = 'Add a ' + action + ' photo or cut-out (a PNG with the background removed)';
+  add.onclick = function () { f.click(); };
+  f.onchange = async function () {
+    var file = f.files && f.files[0]; f.value = '';
+    if (!file) return;
+    try {
+      await uploadPicture(kind, file, p.id);
+      plMsg(what + ' picture added for ' + p.name + '.');
+    } catch (e) { plMsg(e.message, true); }
+    plLoad();
+  };
+  cell.appendChild(add); cell.appendChild(f);
+  return cell;
+}
 function plPicCell(p, kind, label) {
-  var pic = kind === 'headshots' ? p.photo : kind === 'player_cutouts' ? p.cutout : p.sponsor;
-  var what = kind === 'headshots' ? 'Photo' : kind === 'player_cutouts' ? 'Cut-out' : 'Sponsor';
+  var pic = kind === 'headshots' ? p.photo : p.sponsor;
+  var what = kind === 'headshots' ? 'Photo' : 'Sponsor';
   var cell = document.createElement('div'); cell.className = 'pl-pic' + (kind === 'player_sponsors' ? ' sp' : '');
   cell.appendChild(plThumb(kind, pic));
   var acts = document.createElement('div'); acts.className = 'pl-acts';
-  var f = document.createElement('input'); f.type = 'file'; f.accept = kind === 'player_cutouts' ? 'image/png,image/webp' : 'image/png,image/jpeg,image/webp'; f.hidden = true;
+  var f = document.createElement('input'); f.type = 'file'; f.accept = 'image/png,image/jpeg,image/webp'; f.hidden = true;
   var add = document.createElement('button'); add.type = 'button'; add.textContent = pic ? 'Change…' : 'Add ' + label + '…';
   add.onclick = function () { f.click(); };
   f.onchange = async function () {
@@ -4618,7 +4668,7 @@ function plDraw() {
     '. Ask the scorer to give each their own Scorecard Name, as on PlayCricket.' : '';
   var t = (document.getElementById('pl-find').value || '').trim().toLowerCase(), show = document.getElementById('pl-show').value;
   var head = document.createElement('div'); head.className = 'pl-row pl-head';
-  ['Player', 'Photo', 'Cut-out', 'Sponsor'].forEach(function (h) { var c = document.createElement('div'); c.textContent = h; head.appendChild(c); });
+  ['Player', 'Headshot', 'Batting', 'Bowling', 'Fielding', 'Sponsor'].forEach(function (h) { var c = document.createElement('div'); c.textContent = h; head.appendChild(c); });
   list.appendChild(head);
   var n = 0;
   players.forEach(function (p) {
@@ -4626,7 +4676,7 @@ function plDraw() {
     if (show === 'clash' && !p.clash.length) return;
     if (show === 'new' && !p.new) return;
     if (show === 'nophoto' && p.photo) return;
-    if (show === 'nocutout' && p.cutout) return;
+    if (show === 'noaction' && ((p.batting || []).length || (p.bowling || []).length || (p.fielding || []).length)) return;
     if (show === 'nosponsor' && p.sponsor) return;
     n++;
     var row = document.createElement('div'); row.className = 'pl-row' + (p.clash.length ? ' clash' : '');
@@ -4644,7 +4694,9 @@ function plDraw() {
     }
     row.appendChild(nm);
     row.appendChild(plPicCell(p, 'headshots', 'photo'));
-    row.appendChild(plPicCell(p, 'player_cutouts', 'cut-out'));
+    row.appendChild(plManyCell(p, 'batting'));
+    row.appendChild(plManyCell(p, 'bowling'));
+    row.appendChild(plManyCell(p, 'fielding'));
     row.appendChild(plPicCell(p, 'player_sponsors', 'sponsor'));
     list.appendChild(row);
   });

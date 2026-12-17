@@ -43,6 +43,10 @@ logos/
 socials/
 player-sponsors/
 player-cutouts/
+player-batting/
+player-bowling/
+player-fielding/
+picture_uses.json*
 graphics-templates/
 
 # Match simulator output (rehearsal only)

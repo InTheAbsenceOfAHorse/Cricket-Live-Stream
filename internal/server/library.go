@@ -33,6 +33,11 @@ var libraryKinds = map[string]libraryKind{
 
 	// A player's cut-out (see-through around them, so PNG or WebP), named like their photo.
 	"player_cutouts": {"player cut-out", playerCutoutsFolder, []string{"png", "webp"}},
+	// A player's batting, bowling and fielding pictures: as many as the club has, each
+	// a photo or a cut-out (playerpics.go), named <id>, <id>-2, <id>-3…
+	"player_batting":  {"batting picture", func(M) string { return playerActionFolder("batting") }, []string{"png", "jpg", "jpeg", "webp"}},
+	"player_bowling":  {"bowling picture", func(M) string { return playerActionFolder("bowling") }, []string{"png", "jpg", "jpeg", "webp"}},
+	"player_fielding": {"fielding picture", func(M) string { return playerActionFolder("fielding") }, []string{"png", "jpg", "jpeg", "webp"}},
 	// A player's own sponsor, named after the player like their photo.
 	"player_sponsors": {"player's sponsor logo", playerSponsorsFolder, []string{"png", "jpg", "jpeg", "webp"}},
 }
@@ -214,7 +219,7 @@ func LibrarySave(kind, name string, data []byte) (string, error) {
 		return "", fmt.Errorf("a %s can't be a %s — use PNG, JPEG or WebP", k.label, strings.ToUpper(ext))
 	}
 	stem := libraryName(name)
-	if kind == "headshots" || kind == "player_sponsors" || kind == "player_cutouts" {
+	if kind == "headshots" || kind == "player_sponsors" || kind == "player_cutouts" || isActionKind(kind) {
 		// A club player's picture is saved under their PlayCricket ID, so it follows them
 		// whatever the scorer calls them.
 		if id := playerIDForUpload(stem); id != "" {
@@ -238,7 +243,15 @@ func LibrarySave(kind, name string, data []byte) (string, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", err
 	}
-	removeStem(dir, stem, k.exts) // replacing: the old one may be another format
+	if strings.HasPrefix(kind, "player_") && isActionKind(kind) {
+		// Another picture of the player, never in place of one: <id>-2, <id>-3…
+		if !isDigits(stem) {
+			return "", fmt.Errorf("a %s is saved under the player's PlayCricket ID: add it from the Players tab", k.label)
+		}
+		stem = nextActionStem(dir, stem)
+	} else {
+		removeStem(dir, stem, k.exts) // replacing: the old one may be another format
+	}
 	file := stem + "." + ext
 	p := filepath.Join(dir, file)
 	if err := os.WriteFile(p+".tmp", data, 0o644); err != nil {
@@ -248,6 +261,11 @@ func LibrarySave(kind, name string, data []byte) (string, error) {
 		return "", err
 	}
 	return file, nil
+}
+
+// isActionKind: a player's batting, bowling or fielding pictures (several each).
+func isActionKind(kind string) bool {
+	return kind == "player_batting" || kind == "player_bowling" || kind == "player_fielding"
 }
 
 func anyLetter(s string) bool {

@@ -12,6 +12,7 @@ package server
 
 import (
 	"os"
+	"path/filepath"
 	"sort"
 	"strings"
 	"time"
@@ -54,7 +55,22 @@ func PlayersSheet() M {
 	}
 	photos, photoT := files(headshotsFolder(st))
 	sponsors, sponsorT := files(playerSponsorsFolder(st))
-	cutouts, cutoutT := files(playerCutoutsFolder(st))
+	// Several each: batting, bowling and fielding pictures, by ID only (playerpics.go).
+	actionPics := func(p pcPlayer) M {
+		out := M{}
+		for _, a := range playerActions {
+			list := []M{}
+			for _, path := range playerActionPictures(a, p.ID) {
+				var mt int64
+				if info, err := os.Stat(path); err == nil {
+					mt = info.ModTime().Unix()
+				}
+				list = append(list, M{"file": filepath.Base(path), "mtime": mt, "cutout": isCutoutPicture(path)})
+			}
+			out[a] = list
+		}
+		return out
+	}
 	// A picture is the player's if it's named by their ID, or by a name only they have.
 	picture := func(list []string, mt map[string]int64, p pcPlayer) M {
 		f := pictureByID(list, p.ID)
@@ -99,8 +115,8 @@ func PlayersSheet() M {
 		if ph := picture(photos, photoT, p); ph != nil {
 			row["photo"] = ph
 		}
-		if co := picture(cutouts, cutoutT, p); co != nil {
-			row["cutout"] = co
+		for k, v := range actionPics(p) {
+			row[k] = v
 		}
 		if sp := picture(sponsors, sponsorT, p); sp != nil {
 			row["sponsor"] = sp

@@ -308,7 +308,7 @@ func makeMatchGraphics(d M) (M, int) {
 		pics := map[string]image.Image{"our_badge": ourBadge, "opp_badge": oppBadge}
 		matchSponsors(pics, st, m.Junior, m.ID)
 		if c.Player != "" && c.Ours {
-			playerPictures(pics, st, t, c.Player, c.PlayerID)
+			playerPictures(pics, st, t, c, m.ID+"/"+c.File)
 		}
 		png, err := renderGraphic(s, t, c, pics)
 		if err != nil {

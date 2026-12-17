@@ -53,41 +53,113 @@ func TestTeamSheetFeaturesEveryoneInTurn(t *testing.T) {
 	mustEq(t, c.PlayerID, "1") // Sam Jones: never featured
 }
 
-// A player with a cut-out stands on the team sheet (the photo's left out where the
-// template has room for the cut-out); a player with only a photo keeps the round photo.
-func TestCutoutTakesThePhotosPlaceWhereThereIsRoom(t *testing.T) {
+// Each player's batting, bowling and fielding pictures: the right kind for the graphic,
+// a cut-out where the template stands the player (else a photo), taking turns (least
+// recently used first), the same graphic made again keeping its picture; short of the
+// right kind, the headshot for a round photo, else the other kinds.
+func TestPlayerPicturesTakeTurns(t *testing.T) {
 	sandbox(t, "")
 	st := LoadState()
-	png := func(dir, id string) {
+	pic := func(dir, name string, cut bool) {
 		os.MkdirAll(dir, 0o755)
+		im := image.NewNRGBA(image.Rect(0, 0, 20, 20))
+		for i := range im.Pix {
+			im.Pix[i] = 255
+		}
+		if cut {
+			for y := 0; y < 20; y++ {
+				for x := 0; x < 5; x++ {
+					im.Pix[im.PixOffset(x, y)+3] = 0 // see-through edge
+				}
+			}
+		}
 		var buf bytes.Buffer
-		pngenc.Encode(&buf, image.NewNRGBA(image.Rect(0, 0, 4, 4)))
-		os.WriteFile(filepath.Join(dir, id+".png"), buf.Bytes(), 0o644)
+		pngenc.Encode(&buf, im)
+		os.WriteFile(filepath.Join(dir, name), buf.Bytes(), 0o644)
 	}
-	png(headshotsFolder(st), "2")
-	png(playerCutoutsFolder(st), "2")
-	png(headshotsFolder(st), "3")
-	sheetT := matchgraphics.DefaultTemplate("teamsheet")
-	pics := map[string]image.Image{}
-	playerPictures(pics, st, sheetT, "Al Brown", "2")
-	if pics["cutout"] == nil || pics["photo"] != nil {
-		t.Fatalf("with a cut-out: %v", pics)
+	bat := playerActionFolder("batting")
+	pic(bat, "2.png", false)
+	pic(bat, "2-2.png", false)
+	pic(bat, "2-3.png", true)
+	pic(playerActionFolder("bowling"), "2.png", true)
+	pic(headshotsFolder(st), "2.png", false)
+	if !isCutoutPicture(filepath.Join(bat, "2-3.png")) || isCutoutPicture(filepath.Join(bat, "2.png")) {
+		t.Fatal("cut-outs are told by their see-through edges")
 	}
-	pics = map[string]image.Image{}
-	playerPictures(pics, st, sheetT, "Tom Gostling", "3")
-	if pics["cutout"] != nil || pics["photo"] == nil {
-		t.Fatalf("photo only: %v", pics)
+	saved := pickPicture
+	pickPicture = func(int) int { return 0 }
+	t.Cleanup(func() { pickPicture = saved })
+	top := matchgraphics.Card{Kind: "top_scorer", Player: "Al Brown", PlayerID: "2"}
+	round := matchgraphics.DefaultTemplate("top_scorer")
+	which := func(c matchgraphics.Card, tpl matchgraphics.Template, graphic string) string {
+		p, _ := choosePlayerPicture(st, c.Player, c.PlayerID, cardAction(c), hasCutoutBox(tpl))
+		pics := map[string]image.Image{}
+		playerPictures(pics, st, tpl, c, graphic)
+		if graphic != "" {
+			pictureUses.Lock()
+			p = readPictureUsesAll().Chosen[graphic]
+			pictureUses.Unlock()
+		}
+		return filepath.Base(p)
 	}
-	// A template with no room for a cut-out keeps the photo.
-	pics = map[string]image.Image{}
-	playerPictures(pics, st, matchgraphics.DefaultTemplate("top_scorer"), "Al Brown", "2")
-	if pics["photo"] == nil {
-		t.Fatal("top scorer lost its photo")
+	// Round photo: the batting photos take turns; never the cut-out while there are photos.
+	got := []string{which(top, round, "m1/a"), which(top, round, "m2/a"), which(top, round, "m3/a")}
+	mustEq(t, strings.Join(got, ","), "2.png,2-2.png,2.png")
+	mustEq(t, which(top, round, "m1/a"), "2.png") // made again: the same picture
+	// A template that stands the player: the batting cut-out.
+	mustEq(t, which(top, matchgraphics.DefaultTemplate("teamsheet"), "m4/b"), "2-3.png")
+	// A wicket: bowling. No bowling photo, so for a round photo the headshot comes first.
+	wkt := matchgraphics.Card{Kind: "wicket_taken", Player: "Al Brown", PlayerID: "2"}
+	p, cut := choosePlayerPicture(st, "Al Brown", "2", "bowling", true)
+	if filepath.Base(p) != "2.png" || !cut || !strings.Contains(p, "bowling") {
+		t.Errorf("standing, bowling: %s %v", p, cut)
 	}
-	// The cut-outs are a library kind of their own, saved under the player's ID.
-	if _, err := libraryKindFor("player_cutouts"); err != nil {
-		t.Fatal("no player_cutouts library kind")
+	p, _ = choosePlayerPicture(st, "Al Brown", "2", cardAction(wkt), false)
+	if !strings.Contains(p, "bowling") {
+		t.Errorf("round, bowling: the bowling cut-out beats the headshot: %s", p)
 	}
+	// A catch: no fielding pictures, so the headshot for a round photo, a cut-out to stand.
+	ct := matchgraphics.Card{Kind: "wicket_fielder", Player: "Al Brown", PlayerID: "2"}
+	if p, _ = choosePlayerPicture(st, "Al Brown", "2", cardAction(ct), false); !strings.Contains(p, "headshots") {
+		t.Errorf("round, fielding: %s", p)
+	}
+	if p, cut = choosePlayerPicture(st, "Al Brown", "2", cardAction(ct), true); !cut {
+		t.Errorf("standing, fielding: one of the other cut-outs: %s", p)
+	}
+	// Nobody's pictures but their own; and a headshot alone still works everywhere.
+	if p, _ := choosePlayerPicture(st, "Tom Gostling", "3", "fielding", true); p != "" {
+		t.Errorf("player 3 has none: %s", p)
+	}
+	pic(headshotsFolder(st), "3.png", false)
+	if p, _ := choosePlayerPicture(st, "Tom Gostling", "3", "fielding", true); !strings.Contains(p, "headshots") {
+		t.Errorf("headshot only: %s", p)
+	}
+	// Uploads: another picture each time, never in place of one.
+	var buf bytes.Buffer
+	pngenc.Encode(&buf, image.NewNRGBA(image.Rect(0, 0, 4, 4)))
+	f, err := LibrarySave("player_fielding", "3", buf.Bytes())
+	g, _ := LibrarySave("player_fielding", "3", buf.Bytes())
+	if err != nil || f != "3.png" || g != "3-2.png" {
+		t.Fatalf("saved %q %q %v", f, g, err)
+	}
+	if _, err := LibrarySave("player_fielding", "Nobody Atall", buf.Bytes()); err == nil {
+		t.Error("a picture with no player's ID")
+	}
+	// The old Cut-out column moves in with the batting pictures.
+	pic(playerCutoutsFolder(st), "5.png", true)
+	MoveOldCutouts()
+	if !fileExists(filepath.Join(bat, "5.png")) || fileExists(filepath.Join(playerCutoutsFolder(st), "5.png")) {
+		t.Error("old cut-out not moved")
+	}
+}
+
+func hasCutoutBox(t matchgraphics.Template) bool {
+	for _, b := range t.Boxes {
+		if b.Type == "image" && b.Image == "cutout" {
+			return true
+		}
+	}
+	return false
 }
 
 // Each fixture can have its own match sponsor (Fixtures ahead), for its graphics on any

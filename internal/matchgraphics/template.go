@@ -191,8 +191,8 @@ func PicturesFor(kind string) []Field {
 
 // Pictures a box can show. Only a player graphic has a photo or a sponsor.
 var Pictures = []Field{
-	{"photo", "Player's photo", ""},
-	{"cutout", "Player's cut-out (their photo with the background removed; where there's one, the photo isn't used)", ""}, {"sponsor", "Player's sponsor", ""},
+	{"photo", "Player's photo (their batting, bowling or fielding one to suit the graphic, else the headshot)", ""},
+	{"cutout", "Player standing (a cut-out of the right kind; where there's one, the photo isn't used)", ""}, {"sponsor", "Player's sponsor", ""},
 	{"our_badge", "Our badge", ""}, {"opp_badge", "Their badge", ""},
 	{"club_sponsor", "Our main sponsor (the youth sponsor in a junior game; on the change of innings, only when we batted first)", ""},
 	{"match_sponsor", "This match's sponsor (only for today's match, when one's set)", ""},

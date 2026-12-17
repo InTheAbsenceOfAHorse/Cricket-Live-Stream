@@ -6,6 +6,7 @@ import (
 	"image"
 	"image/color"
 	"image/png"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -360,4 +361,46 @@ func TestNewPlayersMarkedAtEachRefresh(t *testing.T) {
 	os.WriteFile(clubPlayersFile(), b, 0o644)
 	os.Chtimes(clubPlayersFile(), time.Now().Add(time.Second), time.Now().Add(time.Second))
 	mustEq(t, len(isNew()), 0)
+}
+
+// The stream's highlight cards ask for the kind of picture the moment wants (a four: a
+// batting one; a catch: a fielding one), a photo before a cut-out for the round frame,
+// and get the headshot as always when there's none of that kind.
+func TestHighlightCardAsksForTheRightPicture(t *testing.T) {
+	sandbox(t, "")
+	setState(t, M{"playcricket_api_key": "k", "home_club_id": "4772"})
+	stubClubPlayers(t)
+	if _, err := FetchClubPlayers(); err != nil {
+		t.Fatal(err)
+	}
+	write := func(dir, name string, c color.RGBA) {
+		os.MkdirAll(dir, 0o755)
+		os.WriteFile(filepath.Join(dir, name), colourPNG(t, c), 0o644)
+	}
+	red, blue := color.RGBA{255, 0, 0, 255}, color.RGBA{0, 0, 255, 255}
+	write(headshotsFolder(LoadState()), "301.png", red)
+	write(playerActionFolder("batting"), "301.png", blue)
+	s := serve(t)
+	colourOf := func(path string) color.RGBA {
+		resp, err := http.Get(s.srv.URL + path)
+		if err != nil || resp.StatusCode != 200 {
+			t.Fatalf("%s: %v %v", path, err, resp)
+		}
+		defer resp.Body.Close()
+		im, _, err := image.Decode(resp.Body)
+		if err != nil {
+			t.Fatal(err)
+		}
+		r, g, b, _ := im.At(0, 0).RGBA()
+		return color.RGBA{uint8(r >> 8), uint8(g >> 8), uint8(b >> 8), 255}
+	}
+	if c := colourOf("/headshot/THURLEY?for=batting"); c != blue {
+		t.Errorf("a four: the batting picture, got %v", c)
+	}
+	if c := colourOf("/headshot/THURLEY?for=fielding"); c != red {
+		t.Errorf("a catch with no fielding picture: the headshot, got %v", c)
+	}
+	if c := colourOf("/headshot/THURLEY"); c != red {
+		t.Errorf("the scorebar: the headshot, got %v", c)
+	}
 }

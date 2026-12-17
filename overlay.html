@@ -4212,12 +4212,13 @@ function hlRelease() {
   nextHighlightCard();
 }
 
-// The cards for one highlight: [{name, number, what, big, side ('bat'|'bowl'), home}].
+// The cards for one highlight: [{name, number, what, big, side ('bat'|'bowl'), home, pic}].
+// pic is which of the player's pictures suits it (batting, bowling, fielding: playerpics.go).
 function highlightCardsFor(it) {
   if (it.kind === 'four' || it.kind === 'six') {
     if (!it.who) return [];
     return [{ name: it.who.name, number: it.who.number, what: it.kind === 'six' ? 'Six' : 'Four',
-              big: it.kind === 'six' ? '6' : '4', side: 'bat', home: it.homeBatting }];
+              big: it.kind === 'six' ? '6' : '4', side: 'bat', home: it.homeBatting, pic: 'batting' }];
   }
   return wicketCards(it);
 }
@@ -4265,14 +4266,14 @@ function wicketCards(it) {
   if (kind === 'caught' && fielder && bowler && fielder.toLowerCase() === bowler.toLowerCase()) kind = 'cab';
   // The fielding side did it: home players only when the home side is in the field.
   var home = !it.homeBatting;
-  var card = function(name, what) { return name ? { name: name, number: '', what: what, big: '', side: 'bowl', home: home } : null; };
+  var card = function(name, what, pic) { return name ? { name: name, number: '', what: what, big: '', side: 'bowl', home: home, pic: pic } : null; };
   var cards = [];
-  if (kind === 'cab') cards = [card(bowler, 'Caught & bowled')];
-  else if (kind === 'caught') cards = [card(fielder, 'Caught by'), card(bowler, 'Bowled by')];
-  else if (kind === 'stumped') cards = [card(fielder, 'Stumped by'), card(bowler, 'Bowled by')];
-  else if (kind === 'runout') cards = [card(fielder, 'Run out by')];
-  else if (kind === 'lbw') cards = [card(bowler, 'LBW, bowled by')];
-  else if (kind === 'bowled') cards = [card(bowler, 'Bowled by')];
+  if (kind === 'cab') cards = [card(bowler, 'Caught & bowled', 'bowling')];
+  else if (kind === 'caught') cards = [card(fielder, 'Caught by', 'fielding'), card(bowler, 'Bowled by', 'bowling')];
+  else if (kind === 'stumped') cards = [card(fielder, 'Stumped by', 'fielding'), card(bowler, 'Bowled by', 'bowling')];
+  else if (kind === 'runout') cards = [card(fielder, 'Run out by', 'fielding')];
+  else if (kind === 'lbw') cards = [card(bowler, 'LBW, bowled by', 'bowling')];
+  else if (kind === 'bowled') cards = [card(bowler, 'Bowled by', 'bowling')];
   return cards.filter(Boolean);
 }
 
@@ -4328,7 +4329,7 @@ function showHighlightCard(c, done) {
     }, HIGHLIGHT_CARD_MS);
   }
   var hs = el('hl-headshot');
-  load(hs, hs, '/headshot/' + encodeURIComponent(c.name) + q + t);
+  load(hs, hs, '/headshot/' + encodeURIComponent(c.name) + q + t + (c.pic ? '&for=' + encodeURIComponent(c.pic) : ''));
   var sp = el('hl-sponsor');
   if (c.home) load(el('hl-sponsor-logo'), sp, '/player-sponsor/' + encodeURIComponent(c.name) + q + t);
   else sp.style.display = 'none';
