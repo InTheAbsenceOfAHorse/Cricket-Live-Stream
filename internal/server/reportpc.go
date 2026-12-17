@@ -33,7 +33,7 @@ func fetchPCMatch(in string) (det M, id string, msg string, code int) {
 			return nil, "", "That isn't a PlayCricket match link or match ID.", 400
 		}
 	} else if id = trim(gs(st, "pc_match_id", "")); id == "" {
-		return nil, "", "No match today yet: paste the match's PlayCricket link (or Fetch today's match on Match day).", 400
+		return nil, "", "No match today yet: paste the match's PlayCricket link (or Select Match for Streaming on Match day).", 400
 	}
 	det, err := pcGetJSON(fmt.Sprintf("https://play-cricket.com/api/v2/match_detail.json?api_token=%s&match_id=%s", key, id), 20*time.Second)
 	if err != nil {

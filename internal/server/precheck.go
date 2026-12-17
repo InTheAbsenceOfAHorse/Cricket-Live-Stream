@@ -101,7 +101,7 @@ func pcPlayCricket(st M) CheckResult {
 	key := trim(gs(st, "playcricket_api_key", ""))
 	site := trim(gsOr(st, "home_club_id", ""))
 	if key == "" {
-		return chk("warn", "No PlayCricket API key.", "Fetch today's match, season stats and result cards need one (Setup).")
+		return chk("warn", "No PlayCricket API key.", "Select Match for Streaming, season stats and result cards need one (Setup).")
 	}
 	if !isDigits(site) {
 		return chk("warn", "Key set, but no club ID.", "Enter the club's PlayCricket ID (Setup).")
@@ -485,7 +485,7 @@ func pcBadge(st M) CheckResult {
 	cid := trim(gsOr(st, "away_club_id", ""))
 	opp := gsOr(st, "away_team", "the opposition")
 	if !isDigits(cid) {
-		return chk("skip", "No opposition club ID yet.", "Fetch today's match fills it in on match morning.")
+		return chk("skip", "No opposition club ID yet.", "Select Match for Streaming fills it in on match morning.")
 	}
 	if badgeFile(logosFolder(st), cid) != "" {
 		return chk("ok", fmt.Sprintf("Badge found for %s.", opp), "")

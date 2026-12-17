@@ -140,7 +140,7 @@ func ChecklistStatus() M {
 	case away != "" && away != "Opposition CC":
 		item("match", "Today's match", "done", "vs "+away+".", "", "")
 	case trim(gs(st, "playcricket_api_key", "")) != "":
-		item("match", "Today's match", "todo", "Opposition not set yet.", "fetch_match", "Fetch today's match")
+		item("match", "Today's match", "todo", "Opposition not set yet.", "fetch_match", "Select Match for Streaming")
 	default:
 		item("match", "Today's match", "todo", "Opposition not set — type it in Match day → Match.", "", "")
 	}
