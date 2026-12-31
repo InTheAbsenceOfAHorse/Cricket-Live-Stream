@@ -11,6 +11,12 @@
 @font-face { font-family: 'CS Barlow Condensed'; src: url('/fonts/BarlowCondensed-Bold.ttf') format('truetype'); font-weight: 700; }
 @font-face { font-family: 'CS Barlow Condensed'; src: url('/fonts/BarlowCondensed-ExtraBold.ttf') format('truetype'); font-weight: 800; }
 @font-face { font-family: 'CS Barlow Condensed'; src: url('/fonts/BarlowCondensed-Black.ttf') format('truetype'); font-weight: 900; }
+/* Fonts a club can pick for the stream (applyFonts). Bebas Neue comes in one weight only: the
+   range stops the browser faking a bold, which blurs it. */
+@font-face { font-family: 'CS Bebas Neue'; src: url('/fonts/BebasNeue-Regular.ttf') format('truetype'); font-weight: 100 900; }
+@font-face { font-family: 'CS Playfair Display'; src: url('/fonts/PlayfairDisplay-Regular.ttf') format('truetype'); font-weight: 400 500; }
+@font-face { font-family: 'CS Playfair Display'; src: url('/fonts/PlayfairDisplay-Bold.ttf') format('truetype'); font-weight: 600 700; }
+@font-face { font-family: 'CS Playfair Display'; src: url('/fonts/PlayfairDisplay-Black.ttf') format('truetype'); font-weight: 800 900; }
 * { margin:0; padding:0; box-sizing:border-box; }
 html, body {
   background: transparent;
@@ -1997,6 +2003,36 @@ body.style-neon #sb-marks, body.style-scoreboard #sb-marks {
 .h2h-badges { display: flex; align-items: center; justify-content: center; gap: 26px; margin: 2px 0 10px; }
 .h2h-badges img { height: 96px; filter: drop-shadow(0 3px 5px rgba(0,0,0,0.55)); }
 .h2h-badges b { font-size: 26px; color: rgba(255,255,255,0.75); font-weight: 800; }
+
+/* ═══════════════════════════
+   THE CLUB'S OWN FONTS (applyFonts: font_overlays, font_cutscenes)
+   Cut scenes are the cards listed here: the ones that take over the picture between play.
+   Everything else is an overlay, so a new graphic over the live picture needs nothing here;
+   a new full-screen card has to be added to all four selectors. !important because each scorebar
+   style names its own fonts, some of them on ids. Lining figures: Playfair's own dip below
+   the line, so 137 looks like three sizes.
+═══════════════════════════ */
+body.font-overlays *:not(:is(#prematch-panel, #pregame-form-home, #pregame-form-away,
+    #league-table-panel, #h2h-panel, #leaders-panel, #radar-panel, #countdown-panel, #break-panel,
+    #lineup-panel, #summary-panel, #scorecard-panel, #over-summary-panel, #partnership-display,
+    #winpred-display, #over-commentary-display, #runrate-display, #sponsor-strap, #replay-transition), :is(#prematch-panel, #pregame-form-home, #pregame-form-away,
+    #league-table-panel, #h2h-panel, #leaders-panel, #radar-panel, #countdown-panel, #break-panel,
+    #lineup-panel, #summary-panel, #scorecard-panel, #over-summary-panel, #partnership-display,
+    #winpred-display, #over-commentary-display, #runrate-display, #sponsor-strap, #replay-transition) *) {
+  font-family: var(--font-overlays), 'CS Barlow Condensed', sans-serif !important;
+  font-variant-numeric: lining-nums tabular-nums !important;
+}
+body.font-cutscenes :is(#prematch-panel, #pregame-form-home, #pregame-form-away,
+    #league-table-panel, #h2h-panel, #leaders-panel, #radar-panel, #countdown-panel, #break-panel,
+    #lineup-panel, #summary-panel, #scorecard-panel, #over-summary-panel, #partnership-display,
+    #winpred-display, #over-commentary-display, #runrate-display, #sponsor-strap, #replay-transition),
+body.font-cutscenes :is(#prematch-panel, #pregame-form-home, #pregame-form-away,
+    #league-table-panel, #h2h-panel, #leaders-panel, #radar-panel, #countdown-panel, #break-panel,
+    #lineup-panel, #summary-panel, #scorecard-panel, #over-summary-panel, #partnership-display,
+    #winpred-display, #over-commentary-display, #runrate-display, #sponsor-strap, #replay-transition) * {
+  font-family: var(--font-cutscenes), Georgia, serif !important;
+  font-variant-numeric: lining-nums tabular-nums !important;
+}
 </style>
 </head>
 <body>
@@ -2629,6 +2665,66 @@ function applyScorebarColours(style, bar, highlight) {
   set('--sb-hl-card', _sbCss(_sbText(hl, card)));
 }
 
+// ── The club's own fonts ──
+// '' is each scorebar style's own. The rest are the built-in fonts by name (the @font-face
+// rules at the top) or the file name of one the club added in the panel, which the server
+// gives at /fonts/added/. Keep the names in step with control.html's STREAM_FONTS.
+const STREAM_FONTS = { 'Bebas Neue': 'CS Bebas Neue', 'Playfair Display': 'CS Playfair Display',
+  'Barlow Condensed': 'CS Barlow Condensed' };
+const FONT_RETRY_MS = 30000;
+var _fontWant = {}, _fontAdded = {};
+// The font's family name once it's ready to draw with. Rejects for one that isn't there.
+function loadStreamFont(name) {
+  var own = Object.prototype.hasOwnProperty.call(STREAM_FONTS, name) ? STREAM_FONTS[name] : '';
+  if (own) {
+    return Promise.all(['400', '700', '900'].map(function(w) { return document.fonts.load(w + ' 20px "' + own + '"'); }))
+      .then(function() { return own; });
+  }
+  if (!/^[A-Za-z0-9 _-][A-Za-z0-9 ._-]*\.(ttf|otf)$/i.test(name)) return Promise.reject(new Error('not a font: ' + name));
+  if (_fontAdded[name]) return Promise.resolve(_fontAdded[name]);
+  var family = 'Club ' + name.replace(/[^A-Za-z0-9]+/g, ' ');
+  // One file is one weight, so it's used for all of them rather than a faked bold.
+  return new FontFace(family, 'url("/fonts/added/' + encodeURIComponent(name) + '")', { weight: '100 900' }).load()
+    .then(function(f) { document.fonts.add(f); return (_fontAdded[name] = family); });
+}
+// Switched over only once the font has arrived: a missing file, or a server that's slow,
+// leaves the style's own font up rather than the browser's default. Called on every poll.
+function applyFont(slot, name) {
+  name = String(name || '').trim();
+  if (_fontWant[slot] === name) return;
+  _fontWant[slot] = name;
+  var body = document.body;
+  if (!name) {
+    body.classList.remove('font-' + slot);
+    body.style.removeProperty('--font-' + slot);
+    fitScorebar();
+    return;
+  }
+  loadStreamFont(name).then(function(family) {
+    if (_fontWant[slot] !== name) return;   // another was picked meanwhile
+    body.style.setProperty('--font-' + slot, '"' + family + '"');
+    body.classList.add('font-' + slot);
+    fitScorebar();
+  }).catch(function(e) {
+    console.warn('font not loaded:', name, e);
+    setTimeout(function() { if (_fontWant[slot] === name) delete _fontWant[slot]; }, FONT_RETRY_MS);
+  });
+}
+function applyFonts(c) {
+  applyFont('overlays', c.font_overlays);
+  applyFont('cutscenes', c.font_cutscenes);
+}
+// The cards' name boxes were sized for the styles' narrow fonts. In a wider one, a long name
+// is shrunk to fit its box (to 55% at most) before it's cut short.
+function fitCutsceneNames(panel) {
+  panel.querySelectorAll('.lineup-name, .sc-name, .wp-team').forEach(function(n) {
+    n.style.fontSize = '';
+    if (!document.body.classList.contains('font-cutscenes')) return;
+    var full = parseFloat(getComputedStyle(n).fontSize);
+    for (var z = 95; z >= 55 && n.scrollWidth > n.clientWidth; z -= 5) n.style.fontSize = (full * z / 100) + 'px';
+  });
+}
+
 function applyScorebarSize(size) {
   SCOREBAR_SIZES.forEach(function(z) {
     document.body.classList.toggle('size-' + z, size === z);
@@ -2734,6 +2830,7 @@ function nextGraphic() {
   const panel = document.getElementById(id);
   if (!panel) { nextGraphic(); return; }
   requestAnimationFrame(() => requestAnimationFrame(() => {
+    try { fitCutsceneNames(panel); } catch(e) { console.warn('name fit error:', e); }
     panel.classList.add('show');
     try { showSponsorStripFor(id); } catch(e) { console.warn('sponsor strap error:', e); }
     if (id === 'over-commentary-display') {
@@ -5822,6 +5919,7 @@ async function poll() {
   });
   applyScorebarSize(cfg.scorebar_size);
   applyScorebarColours(cfg.scorebar_style, cfg.scorebar_colour, cfg.scorebar_highlight);
+  applyFonts(cfg);
   MAX_OVERS=cfg.max_overs||50;
   const home=cfg.home_team||'Home CC';
   const away=cfg.away_team||'Opposition CC';
@@ -5975,6 +6073,9 @@ function startPreview(styleOverride, sizeOverride, barOverride, hlOverride) {
   }
   applyScorebarSize(sizeOverride);
   applyScorebarColours(styleOverride, barOverride, hlOverride);
+  // The panel sends both (empty for the style's own); without them, what's saved.
+  applyFonts({ font_overlays: _params.has('font') ? _params.get('font') : cfg.font_overlays,
+               font_cutscenes: _params.has('cutfont') ? _params.get('cutfont') : cfg.font_cutscenes });
   // The setup and settings pages pass the club's name and colours as they're being
   // edited (before anything is saved), so the preview is THEIR stream, not a stand-in.
   var homeName = (_params.get('name') || '').trim() || 'Home CC';
@@ -6058,6 +6159,14 @@ var PREVIEW_GRAPHICS = {
   partnership: function() {
     cfg.graphics_partnership = true;
     triggerPartnership(50, 'J Hatton', '41*', 'T Gostling', '9*');
+  },
+  break: function() {
+    el('break-accent').style.background = cfg.home_colour;
+    el('break-label').textContent = 'Innings break';
+    el('break-teams').textContent = cfg.home_team + ' v ' + cfg.away_team;
+    el('break-score').textContent = cfg.home_team + ' 167/6';
+    el('break-sub').textContent = cfg.away_team + ' need 168 to win';
+    queueGraphic('break-panel', 10400);
   },
   player: function() { previewPlayerCard('', 'J Hatton'); },
   openers: function() {

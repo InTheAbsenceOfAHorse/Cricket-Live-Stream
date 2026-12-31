@@ -162,6 +162,7 @@ func TestPreviewDemoGraphicsMakeNoRequests(t *testing.T) {
 		"six":         `id="flash-word">SIX<`,
 		"four":        `id="flash-word">FOUR<`,
 		"player":      `id="pc-name">J Hatton<`,
+		"break":       `id="break-label">Innings break<`,
 		"openers":     `id="pc-name-right">T Gostling<`,
 	} {
 		t.Run(g, func(t *testing.T) {
