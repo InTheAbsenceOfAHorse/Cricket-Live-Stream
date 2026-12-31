@@ -11,12 +11,15 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
 	"golang.org/x/oauth2"
+
+	"cricketstream/internal/obs"
 )
 
 func sp(s string) *string { return &s }
@@ -178,6 +181,7 @@ type fakeYouTube struct {
 	mu                     sync.Mutex
 	active, upcoming, mine []any
 	mineSet                bool
+	streams                []any // liveStreams: the channel's stream keys
 	video                  []any
 	fail                   map[[2]string]bool // (kind, part) → 403
 	calls                  []ytCall
@@ -228,6 +232,8 @@ func newFakeYouTube(t *testing.T, f *fakeYouTube) *fakeYouTube {
 		switch {
 		case kind == "videos":
 			items = f.video
+		case kind == "liveStreams":
+			items = f.streams
 		case q.Get("mine") == "true":
 			if f.mineSet {
 				items = f.mine
@@ -426,4 +432,53 @@ func TestYouTubeUpdateIsTokenGated(t *testing.T) {
 	s := newTestServer(t, testPW)
 	st, _ := s.postJSON("/youtube/update", M{"title": "x"})
 	mustEq(t, st, 401)
+}
+
+// A laptop at every match, all streaming to one channel: each laptop's title (and
+// chapters, viewers, links) goes on the broadcast bound to ITS stream key, never the first
+// live one YouTube lists. The key is OBS's own (its profile's service.json).
+func TestEachLaptopFindsItsOwnBroadcast(t *testing.T) {
+	sandbox(t, "")
+	bc := func(id, stream string) M {
+		return M{"id": id, "snippet": M{"title": id}, "contentDetails": M{"boundStreamId": stream}}
+	}
+	newFakeYouTube(t, &fakeYouTube{
+		active: []any{bc("first-xi", "s1"), bc("second-xi", "s2")},
+		streams: []any{M{"id": "s1", "cdn": M{"ingestionInfo": M{"streamName": "key-one"}}},
+			M{"id": "s2", "cdn": M{"ingestionInfo": M{"streamName": "key-two"}}},
+			M{"id": "s3", "cdn": M{"ingestionInfo": M{"streamName": "key-three"}}}}})
+	yt, msg := ytService(false)
+	if yt == nil {
+		t.Fatal(msg)
+	}
+	found := func() string {
+		ytOwn.Lock()
+		ytOwn.key = "" // a fresh look each time
+		ytOwn.Unlock()
+		b, why, err := findLiveBroadcast(yt)
+		if err != nil || why != "" {
+			return "error: " + why
+		}
+		return gs(b, "id", "")
+	}
+	// No key known: one laptop, as before.
+	mustEq(t, found(), "first-xi")
+	// OBS's key on this laptop is the 2nd XI's.
+	prof := filepath.Join(obs.ConfigDir(), "basic", "profiles", "Match")
+	os.MkdirAll(prof, 0o755)
+	os.WriteFile(filepath.Join(obs.ConfigDir(), "user.ini"), []byte("[Basic]\nProfileDir=Match\n"), 0o644)
+	os.WriteFile(filepath.Join(prof, "basic.ini"), []byte("[General]\nName=Match\n"), 0o644)
+	os.WriteFile(filepath.Join(prof, "service.json"), []byte(`{"type":"rtmp_common","settings":{"key":"key-two"}}`), 0o644)
+	mustEq(t, ytStreamKey(), "key-two")
+	mustEq(t, found(), "second-xi")
+	// A key with no broadcast on it yet: none, never another laptop's.
+	os.WriteFile(filepath.Join(prof, "service.json"), []byte(`{"settings":{"key":"key-three"}}`), 0o644)
+	if got := found(); !strings.Contains(got, "No broadcast on this laptop's stream key") {
+		t.Errorf("key-three: %q", got)
+	}
+	// A key YouTube doesn't list (another account's?): can't tell, so as before.
+	os.WriteFile(filepath.Join(prof, "service.json"), []byte(`{"settings":{"key":"key-four"}}`), 0o644)
+	mustEq(t, found(), "first-xi")
+	os.WriteFile(filepath.Join(prof, "service.json"), []byte(`{"settings":{"key":"key-one"}}`), 0o644)
+	mustEq(t, found(), "first-xi")
 }

@@ -35,7 +35,7 @@ func matchPageSandbox(t *testing.T) *testServer {
 	GenerateSocialGraphicFacts = func() M { return facts }
 	pageDBFacts = func(string) M { return db }
 	GenerateMatchReport = func(string) M { return M{"ok": true, "text": "A fine chase."} }
-	pageCard = func(M, string, string) (string, error) { return "", errors.New("no") }
+	pageCard = func() ([]byte, error) { return nil, errors.New("no") }
 	pageVideoURL = func() string { return "https://youtu.be/abc" }
 	err := withDB(func(tx *sql.Tx) error {
 		for _, r := range [][3]int{{1, 0, 6}, {1, 4, 33}, {2, 0, 4}, {2, 9, 73}, {2, 10, 80}} {

@@ -482,6 +482,37 @@ func TestPracticeChoiceReachesMatchDay(t *testing.T) {
 	ta.waitFor("stopped", phaseIs(phStopped))
 }
 
+// "Social media only" reaches match day with where the graphics go; the other ways in
+// (the scheduled start, the clubhouse screen) always stream, and none leaves the
+// question for the console.
+func TestSocialChoiceReachesMatchDay(t *testing.T) {
+	ta := newTestApp(t)
+	got := make(chan launcher.Options, 1)
+	runLauncher = func(o launcher.Options) int {
+		got <- o
+		o.OpenPanel("http://127.0.0.1:5000/control", "")
+		<-o.Interrupt
+		return 0
+	}
+	if r := ta.saveSetup(M{"role": "streaming", "name": "Test Town CC", "pc_id": "4242"}); r.status != 200 {
+		t.Fatalf("save: %d %s", r.status, r.body)
+	}
+	if r := ta.api("POST", "start", M{"remote": false, "manual": false, "practice": true, "social": true,
+		"post_instagram": true, "post_x": false}); r.status != 200 {
+		t.Fatalf("start: %d %s", r.status, r.body)
+	}
+	o := <-got
+	if o.Social == nil || !*o.Social || o.PostInstagram == nil || !*o.PostInstagram || o.PostX == nil || *o.PostX {
+		t.Errorf("social=%v instagram=%v x=%v", o.Social, o.PostInstagram, o.PostX)
+	}
+	if o.Practice { // a practice plays through OBS, and its made-up players must never be posted
+		t.Error("a practice match in social media mode")
+	}
+	ta.waitFor("the panel", phaseIs(phRunning))
+	ta.stop()
+	ta.waitFor("stopped", phaseIs(phStopped))
+}
+
 // Match day in the window: the two questions answered by the page, the launcher's own
 // questions shown in the window, the panel shown once the server is up, and stopping.
 func TestMatchDayInTheWindow(t *testing.T) {
@@ -1069,7 +1100,12 @@ func TestMoveSettingsBetweenLaptops(t *testing.T) {
 func TestInstallOBSFromTheMatchDayScreen(t *testing.T) {
 	ta := newTestApp(t)
 	saved := [3]any{obsInstalled, findWinget, runInstall}
+	savedFetch, savedCan, savedRun := fetchOBSInstaller, canFetchOBS, runInstaller
+	canFetchOBS = func() bool { return false }
+	fetchOBSInstaller = func(func(string)) (string, error) { t.Error("fetched OBS"); return "", errors.New("no") }
+	runInstaller = func(string, func(string)) error { t.Error("ran an installer"); return errors.New("no") }
 	t.Cleanup(func() {
+		fetchOBSInstaller, canFetchOBS, runInstaller = savedFetch, savedCan, savedRun
 		obsInstalled = saved[0].(func() bool)
 		findWinget = saved[1].(func() string)
 		runInstall = saved[2].(func(string, func(string)) error)
@@ -1113,8 +1149,31 @@ func TestInstallOBSFromTheMatchDayScreen(t *testing.T) {
 		t.Errorf("after a failure: %v", o)
 	}
 
-	// No winget (an old Windows, a Mac): the download link instead.
+	// No winget, but 64-bit Windows: OBS's own installer, fetched (checked) and run.
 	findWinget = func() string { return "" }
+	canFetchOBS = func() bool { return true }
+	installer := filepath.Join(t.TempDir(), "OBS-Studio-33.0.0-Windows-x64-Installer.exe")
+	fetchOBSInstaller = func(say func(string)) (string, error) {
+		os.WriteFile(installer, []byte("x"), 0o644)
+		return installer, nil
+	}
+	var ran string
+	runInstaller = func(p string, say func(string)) error { ran = p; installed = true; return nil }
+	if o := ta.status()["obs"].(M); o["can_install"] != true {
+		t.Fatalf("no winget, can fetch: %v", o)
+	}
+	ta.api("POST", "install_obs", M{})
+	ta.waitFor("installed from OBS's installer", func(st M) bool { o, _ := st["obs"].(M); return o["result"] == "installed" && o["installed"] == true })
+	if ran != installer {
+		t.Errorf("ran %q", ran)
+	}
+	if _, err := os.Stat(installer); err == nil {
+		t.Error("the 150 MB installer was kept")
+	}
+
+	// Neither (a Mac): the download link instead.
+	installed = false
+	canFetchOBS = func() bool { return false }
 	if r := ta.api("POST", "install_obs", M{}); r.status != 409 || !strings.Contains(r.body, "obsproject.com") {
 		t.Errorf("without winget: %d %s", r.status, r.body)
 	}

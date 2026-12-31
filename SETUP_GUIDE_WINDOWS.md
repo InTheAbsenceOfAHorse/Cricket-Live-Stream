@@ -315,12 +315,11 @@ control panel shows the colours saved, in its preview.
 ## Step 7 — Player photos (optional)
 
 When a new batter comes in, the overlay can show a player card with their photo and
-season stats. To add photos: control panel → **Pictures** → Player photos → **Add photos…**,
-and give each the player's name ("John Walker"). Square images around 400×400 pixels look
+season stats. To add photos: control panel → **Players**, and press **Add photo…** beside
+the player (the list is every player at the club, from PlayCricket). Square images around 400×400 pixels look
 best; JPG, PNG and WebP all work, and it works from a phone too.
 
-If you've entered the squad roster (Setup tab), the Pictures tab lists who still needs a
-photo, with an **Add photo…** button beside each name.
+The Players tab's **Without a photo** filter lists who still needs one.
 
 Because NV Play only gives surnames, names are matched loosely — "John Walker", "J Walker"
 and "Walker" all find a batter shown as "WALKER". If no photo is found the card shows the
@@ -377,8 +376,7 @@ For an age-group fixture, the control panel's **Match day → Junior match** is 
 on by itself when today's match is fetched. Every player is then shown by first name and
 the first letter of their surname (**Patrick E**), and player cards, photos, club records
 and AI commentary are off. Check the switch before going live: a junior fixture whose name
-doesn't say so has to be switched on by hand. First names come from the squad roster and
-the teams entered on PlayCricket, so fill those in; a player in neither shows as initials.
+doesn't say so has to be switched on by hand. First names come from the teams entered on PlayCricket, so fill those in; a player in neither shows as initials.
 
 ### Starting by itself
 
@@ -402,7 +400,7 @@ be on with CricketStream open.
 ### After the match
 
 11. Click **Stop Streaming** in OBS
-12. In the control panel's **After the match** tab → **Match Report & Social Posts**:
+12. In the control panel's **Social Media** tab → **Match report & social post**:
     - Click **Generate match report** for a full written report (edit it, then copy)
     - Click **Generate social post** for a ready-to-paste social media summary
     - The match figures are saved as the match goes, so this still works if the server

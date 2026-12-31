@@ -1,6 +1,7 @@
 package app
 
 import (
+	"strconv"
 	"strings"
 	"sync"
 )
@@ -10,12 +11,14 @@ import (
 
 type question struct {
 	ID      int      `json:"id"`
-	Kind    string   `json:"kind"` // "pause", "input" or "confirm"
+	Kind    string   `json:"kind"` // "pause", "input", "confirm" or "choose"
 	Text    string   `json:"text"`
 	Title   string   `json:"title,omitempty"` // a fatal problem shown with a pause
 	Lines   []string `json:"lines,omitempty"`
 	Default bool     `json:"default,omitempty"`
 	Button  string   `json:"button,omitempty"`
+	Options []string `json:"options,omitempty"` // "choose": one button each
+	Choice  int      `json:"choice,omitempty"`  // "choose": the one offered first
 
 	answer chan answer
 }
@@ -130,6 +133,19 @@ func (a *asker) Pause(msg string) {
 func (a *asker) Input(prompt string) (string, bool) {
 	ans := a.ask(&question{Kind: "input", Text: strings.TrimSuffix(strings.TrimSpace(prompt), ":")})
 	return ans.Text, !ans.Dismissed
+}
+
+// Choose is console.Chooser: one button per option, the answer's text its number.
+func (a *asker) Choose(text string, options []string, def int) (int, bool) {
+	ans := a.ask(&question{Kind: "choose", Text: text, Options: append([]string(nil), options...), Choice: def})
+	if ans.Dismissed {
+		return def, false
+	}
+	n, err := strconv.Atoi(strings.TrimSpace(ans.Text))
+	if err != nil || n < 0 || n >= len(options) {
+		return def, true // a screen that can't show the list (an older clubhouse screen) gets the first offer
+	}
+	return n, true
 }
 
 func (a *asker) Confirm(text string, def bool) (bool, bool) {

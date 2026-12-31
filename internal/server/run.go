@@ -40,19 +40,32 @@ func Start() {
 	HashClubPassword()
 	loadSessionEpoch()
 	StartWatchdog()
-	StartStreamMonitor()
-	StartDropWatch()
-	StartViewerSampler()
 	StartPrecheckLoop()
-	StartCameraSpotter()
-	StartOBSGuard()
-	StartOverlayWatch()
-	StartHandCamera()
-	StartAVWatch()
-	StartReplayWatch()
 	StartPCSBridgeSync()
-	StartSideCam()
-	StartTalkWatch()
+	if socialOnly(LoadState()) {
+		// No OBS today: nothing to watch over, reopen, cut back or reload, and nothing
+		// must open it (socialmode.go).
+		startSocialMode()
+	} else {
+		StartStreamMonitor()
+		StartDropWatch()
+		StartViewerSampler()
+		StartCameraSpotter()
+		StartOBSGuard()
+		StartOverlayWatch()
+		StartHandCamera()
+		StartAVWatch()
+		StartReplayWatch()
+		StartSideCam()
+		StartTalkWatch()
+	}
+	startLiveGraphics()
+	startInstagramRefresh() // keeps the club's Instagram token from running out
+	RefreshClubPlayers()    // new players turn up on the Players tab without a press
+	MoveOldCutouts()        // the Cut-out column is now part of the batting pictures
+	if gb(gm(SocialStatus(), "instagram"), "connected", false) {
+		prefetchCloudflared("Instagram posts need it")
+	}
 	TalkResume() // only after a crash: a clean stop leaves nothing to pick up
 	if CloudflareTunnel {
 		if ClubPassword == "" {

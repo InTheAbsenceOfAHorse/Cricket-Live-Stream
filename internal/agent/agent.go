@@ -30,11 +30,12 @@ import (
 	"sync"
 	"time"
 
+	"cricketstream/internal/ontop"
 	"cricketstream/internal/scorerfile"
 )
 
 const (
-	Version     = "2.12"
+	Version     = "2.13"
 	ServiceName = "cricketstream-scorer-agent"
 
 	DefaultHTTPPort      = 8788
@@ -57,6 +58,45 @@ type State struct {
 	requests    int
 	lastRequest time.Time
 	lastClient  string
+	named       map[string]bool // names already put in a box (namesBox)
+}
+
+// showBox is ontop.Show; tests swap it.
+var showBox = ontop.Show
+
+// maxNameBoxes: the most name boxes one run of the agent puts up. A real match needs a
+// handful; this is a ceiling for a neighbour on the wifi (see namesBox).
+const maxNameBoxes = 12
+
+// namesBox: the streaming laptop's poll can carry one name the scorer sent that the
+// stream can't pin to one player (n=, and w= for each player it could be; no w for one on
+// neither team sheet), and it goes in a box on top of Play-Cricket Scorer, where the fix
+// is. Like the score, this needs no key, so the box is built here from the names alone
+// (ontop.CleanName: letters only, 40 at most), each name once, maxNameBoxes in all:
+// the worst anyone else on the wifi can do is put up a few boxes about made-up names.
+func (s *State) namesBox(q map[string][]string) {
+	name := ""
+	if v := q["n"]; len(v) > 0 {
+		name = ontop.CleanName(v[0])
+	}
+	if name == "" {
+		return
+	}
+	could := q["w"]
+	if len(could) > 4 {
+		could = could[:4]
+	}
+	s.mu.Lock()
+	if s.named == nil {
+		s.named = map[string]bool{}
+	}
+	if s.named[strings.ToUpper(name)] || len(s.named) >= maxNameBoxes {
+		s.mu.Unlock()
+		return
+	}
+	s.named[strings.ToUpper(name)] = true
+	s.mu.Unlock()
+	showBox(ontop.NamesTitle, ontop.NamesText(name, could))
 }
 
 func NewState(folder string, port int) *State {
@@ -146,6 +186,7 @@ func (s *State) Handler() http.Handler {
 			writeJSON(w, s.Describe(), 200)
 		case "/pcs":
 			s.noteRequest(client)
+			s.namesBox(r.URL.Query())
 			s.serveScoreboard(w, r)
 		default:
 			writeJSON(w, map[string]any{"error": "not found", "paths": []string{"/ping", "/pcs"}}, 404)

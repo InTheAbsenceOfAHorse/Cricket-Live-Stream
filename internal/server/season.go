@@ -179,6 +179,82 @@ func aggregateSeasonBat(details []M, keepClubs []string) M {
 	return lookup
 }
 
+// seasonBatByID is the season's batting by PlayCricket player ID ({id: {name, inn, runs,
+// avg, hs}}), for a player whoIs has found: brothers, and one man under two spellings, are
+// told apart by the scorecards themselves. The name lookup (aggregateSeasonBat) still
+// answers for anyone without an ID; same records, same rules.
+func seasonBatByID(details []M, keepClubs []string) M {
+	type acc struct {
+		name              string
+		inn, no, runs, hs int
+		hsNo              bool
+	}
+	accs := map[string]*acc{}
+	for _, det := range details {
+		md := firstDetail(det)
+		for _, ri := range gl(md, "innings") {
+			inn, _ := ri.(map[string]any)
+			if len(keepClubs) > 0 {
+				tname := strings.ToLower(gsOr(inn, "team_batting_name", ""))
+				hit := false
+				for _, f := range keepClubs {
+					hit = hit || strings.Contains(tname, f)
+				}
+				if tname != "" && !hit {
+					continue
+				}
+			}
+			for _, rb := range gl(inn, "bat") {
+				bat, _ := rb.(map[string]any)
+				id := trim(anyStr(bat, "batsman_id", ""))
+				if id == "" {
+					continue
+				}
+				how := strings.ToLower(trim(gsOr(bat, "how_out", "")))
+				switch how {
+				case "", "did not bat", "dnb", "tdnb", "did_not_bat":
+					continue
+				}
+				runs, ok := pcParseInt(bat["runs"])
+				if !ok {
+					continue
+				}
+				a := accs[id]
+				if a == nil {
+					a = &acc{name: trim(gsOr(bat, "batsman_name", "")), hs: -1}
+					accs[id] = a
+				}
+				a.inn++
+				a.runs += runs
+				notOut := strings.Contains(how, "not out") || how == "no" || strings.Contains(how, "retired hurt") ||
+					strings.Contains(how, "retired not")
+				if notOut {
+					a.no++
+				}
+				if runs > a.hs || (runs == a.hs && notOut && !a.hsNo) {
+					a.hs, a.hsNo = runs, notOut
+				}
+			}
+		}
+	}
+	out := M{}
+	for id, a := range accs {
+		avg := "—"
+		if outs := a.inn - a.no; outs > 0 {
+			avg = pyfmt.Fixed(pyfmt.Round(float64(a.runs)/float64(outs), 2), 2)
+		}
+		hs := "—"
+		if a.hs >= 0 {
+			hs = strconv.Itoa(a.hs)
+			if a.hsNo {
+				hs += "*"
+			}
+		}
+		out[id] = M{"name": a.name, "inn": strconv.Itoa(a.inn), "runs": a.runs, "avg": avg, "hs": hs}
+	}
+	return out
+}
+
 // seasonBowlers is one club's bowling this season, one record per bowler in the order
 // first seen. PlayCricket's per-innings bowling card belongs to the FIELDING side, not the
 // innings' own team, so a club's bowling figures live on the OTHER innings of the same
@@ -528,6 +604,7 @@ func BuildSeasonStats(force bool) M {
 			}
 		}
 		lookup := aggregateSeasonBat(details, keep)
+		byID := seasonBatByID(details, keep)
 		// The pre-game "season form" panel: each team's own top scorer/wicket-taker.
 		var awayTop, awayBowl any
 		if awayFrag != "" {
@@ -558,7 +635,7 @@ func BuildSeasonStats(force bool) M {
 		if len(errs) > 0 {
 			errv = strings.Join(errs, "; ")
 		}
-		result = M{"date": today, "away_id": awayID, "away_ok": awayOK, "lookup": lookup,
+		result = M{"date": today, "away_id": awayID, "away_ok": awayOK, "lookup": lookup, "by_id": byID,
 			"leaders":         seasonLeaders(details, homeFrag),
 			"innings_history": history, "today_teams": teams,
 			"player_bat": playerBat, "team_xis": teamXIs,

@@ -55,6 +55,7 @@ works with no rebuild. Everything the app writes lives beside the binary too
 | `internal/agent`, `internal/bridge`, `internal/scorerfile` | scorer's-laptop roles; finding NV Play's output | `scorer_agent.py`, `nvplay_bridge.py` |
 | `internal/server/talk.go`, `talktls.go`, root `talk.html`, `talk_out.html`, `talk_capture.js` | commentary from a phone (the screen's Commentary tab, CLUBHOUSE_SCREEN.md) | — (Go edition only) |
 | `internal/clubhouse` | the optional clubhouse touch screen: the laptop's link (`link.go`, run by `internal/app`), the Pi's `cricketstream clubhouse` (`screen.go`, `clubhouse.html`), Wake-on-LAN, power-off — see CLUBHOUSE_SCREEN.md | — (Go edition only) |
+| `internal/clubpack`, `internal/clubsync` | the club file ("Move to another laptop"); sharing it from the master laptop through a private GitHub repo | — (Go edition only) |
 | `internal/simulate` | match simulator | `simulate_match.py` |
 | `internal/tools` | telemetry, camera encoder, refresh-cam, quality-ladder test | the four standalone tools |
 | `internal/resultcard`, `matchpage`, `socialclips`, `winpredict`, `voice`, `logobg` | post-match products and extras | same-named `.py` files |
@@ -203,7 +204,181 @@ problem + what to do + pause) or print and `console.Pause()`.
   shorten anything else themselves. A label is kept for the match in `junior_names.json`
   because the logs are keyed by it; clashes get more of the surname, never all of it.
   `overlay_live_browser_test.go` runs the real overlay in Chrome: read the scorebar's
-  boxes, not the page text (the script holds demo names).
+  boxes, not the page text (the script holds demo names). One exception, the club's
+  choice: the **highlight cards** after a replay (a four, a six, a wicket's fielders) stay on
+  in junior mode, with the server's junior labels and a sponsor only if the club added one.
+  **Never a child's picture beside their name** (ECB photo, video and live-streaming guidance;
+  it exempts scorecard data over footage): `/headshot/` answers 404 in junior mode, the
+  highlight card skips the photo, `playerPictures` chooses none (the player's sponsor still
+  goes on), and a junior match (`m.Junior`) features no team-sheet player. Consent, the
+  48-hour approvals and the on-site notice are the club's to arrange; the app can't. The corner player sponsor (`playerSponsorEvents`) stays off.
+- **Highlight cards wait for `replay_done`** (`/commands`, set by `replayFinished` in
+  `obsops.go` when every replay asked for through POST /replay has finished — counted in
+  before the answer, and an unread one dropped at the next ask). The overlay's
+  `triggerReplay(reason, flashKind, onAsked)` says whether a replay was asked for; one that
+  wasn't follows its ball instead, and every card has a time limit in case the signal never
+  comes. A wicket's cards are read from the last-wicket fields when they're due, only once
+  they differ from the frame before the wicket (they lag it, and until then hold the last one).
+- **The AI report's "how it went" comes from the balls table** (`ballflow.go`, `matchFlow`, in
+  `buildMatchSummary`): runs by stage, biggest overs with their bowler (the over's FIRST ball's
+  bowler: the last write's has rotated), sixes, maidens, wickets together, the slowest stretch.
+  Never the balls table's batter column (see "Post-match facts"). Overs missing from the table are named as missing; a stretch with a gap is never
+  called slow. PlayCricket's API has no ball by ball, so this is the only source of it.
+  Who faced each ball comes from **NV Play's match file** (`crifile.go`): `<match guid>_<time>.cri`,
+  saved by NV Play after every over, gzip around DataContract XML; every ball's batter and bowler
+  by player, every player's PlayCricket ID (`SourceSystemId`), and the match's own PlayCricket id,
+  so a file finds its match. `matchFlow` prefers it (`findCRI`: uploaded to `match-files/<id>.cri`
+  by POST `/report/matchfile`, or the fullest save in `nvplay_matches_folder`); in a junior
+  match its full names go through `juniorLabeller` first. ScoringFlags 2 wide, 4 no-ball, 8 leg byes, 16 byes, 32 boundary, 128 not a
+  ball; WicketTypeId 1 ct, 2 b, 3 run out, 4 lbw; defaults are left out of the XML. Overs are
+  numbered from the ones with balls: NV Play can leave an empty over record and its numbers then
+  run one ahead. Checked against a real match's PlayCricket scorecard, every figure. The report
+  from a PlayCricket link (`reportpc.go`, `pcMatchSummary`, POST `/report/generate` with `match`)
+  is the full scorecard plus `matchFlow`; an innings' bowling is labelled with the FIELDING
+  side. A junior match's report (an age-group side, or today's match in junior mode) names
+  everyone through `juniorLabeller`: today's match uses its own `junior_names.json` book, so the
+  report's "Patrick E" is the stream's; a past match gets a fresh book that's never saved
+  (`noSave`) so today's labels are never overwritten. The panel asks GET `/report/matchfile`
+  first and offers the file before writing; the answer's `ball_by_ball` says what was used.
+- **Match graphics come from PlayCricket's scorecard, never the live feed** (`internal/matchgraphics`,
+  `internal/server/matchgraphics.go`, the Social Media tab). `ReadMatch` decides which side is
+  ours from `home_club_id` and refuses a match the club didn't play; every player card is about one
+  of ours. A template is a background (a PNG or JPG made in any design tool) in `graphics-templates/<kind>/` plus boxes in
+  its own pixels, saved from the panel (`boxesFrom` keeps only known boxes and pictures); words
+  shrink until they fit their box, so a long name never runs off. Images reach the panel through
+  `apiFetch` as `data:` URLs: its CSP has no `blob:`. A junior match makes the result and fixture
+  only, unless the club switches on `junior_player_graphics` (`juniorPlayerGraphics`): then every
+  graphic, as PlayCricket names them, and the live wicket graphics too (with the stream's junior
+  labels). It's the club's choice, off by default; the stream's junior mode is unchanged. PlayCricket has no ball by ball, so no hat-trick card.
+- **Fixtures ahead** (`fixturesahead.go`, GET `/fixtures/upcoming`, POST `/graphics/fixture_list`):
+  every side's matches from a week ago on, from PlayCricket's season list (and next season's from
+  October), kept 30 minutes. The panel asks by `from`/`to` (`fixturesBetween`, both included): the
+  club's week is seven days, Monday to Sunday (`fxWeek` in the panel); `days`
+  (`upcomingFixtures`, from today) still works; the rest of the app only looks at today's match. A match's pre-match
+  graphics go through `/graphics/make` with its ID. The `fixture_list` kind lists up to
+  `fixturesMax` matches, one a line; PlayCricket's ", Norfolk" county suffix is dropped and the
+  opposition's side named only where it differs from ours. One row a match (`match_N`,
+  `when_N`, and a picture `opp_badge_N`: kind-only pictures live in `kindPictures`, so
+  `boxesFrom` and the editor ask `PicturesFor(kind)`). Making it, or any match's graphics,
+  first fetches missing badges from the match pages (`fetchMatchBadges`; from a cloud machine
+  PlayCricket's site answers with a browser check, said as such, never got round). Tests stub
+  `pcGetJSON` (and the sandbox the badge pages).
+- **Sponsors and the featured player** (`featured.go`): `matchSponsors` gives every match
+  graphic `club_sponsor` (the youth sponsor in a junior match) and, for today's match only
+  (`pc_match_id`), `match_sponsor` (`sponsor_id`); the change of innings keeps its rule (the
+  club's only when we batted first). The team sheet (`facts.go`: captain, keeper, then by
+  surname; `Card.Squad`) features one of our players: least featured first, at random among
+  ties, players with a photo first, counted by PlayCricket ID in `featured_players.json`
+  (git-ignored) with each match's choice, so remaking a sheet keeps its player. A player's pictures
+  (`playerpics.go`): the headshot, and any number of batting, bowling and fielding pictures
+  (`player-batting/<id>.png`, `<id>-2.jpg`…, library kinds `player_batting` etc., saved by
+  `nextActionStem`, never in place of one; git-ignored), each a photo or a cut-out by its
+  see-through edges (`isCutoutPicture`, over 4%). `cardAction` says which kind a graphic wants;
+  `choosePlayerPicture` takes the right kind in the right form (a `cutout` box: a cut-out; else
+  a photo), then the other form, the headshot (round only), the other kinds, the old
+  `player-cutouts/` (moved into batting at start by `MoveOldCutouts`, by ID); least recently used
+  within each (`picture_uses.json`, git-ignored, also each graphic's choice so a remake keeps it).
+  `/headshot/<name>?for=batting` serves the overlay's highlight cards the same way (a photo
+  first; nothing noted as used). Picture boxes take `valign: "bottom"` and `fade`. The app never cuts a photo out
+  itself: the club makes the PNG (Canva Pro, remove.bg). Their line is
+  marked with `matchgraphics.Highlight` and drawn in the box's `HighlightColour` (gold if
+  unset); `boxesFrom` keeps it. Junior matches make no team sheet (unless `junior_player_graphics`), so no child is featured.
+- **Posting to Instagram and X** (`social.go`, `socialx.go`, `socialig.go`, the Social Media
+  tab's card; routes `/socials/accounts`, `/socials/graphics`, `/socials/post` — not `/social/`,
+  whose prefixes the older routes own). Nothing posts without a press on the panel's summary of
+  exactly what goes; `social_posts.json` (git-ignored) makes a second post of one match's graphics
+  need `again`. The keys are config.ini `[Social]` (`persistConfigValue`, line in place), never
+  the state, never the browser, and in clubpack's `configSecrets`. X: the club's own developer
+  app, OAuth 1.0a (`oauthHeader`, checked against X's documented example), multipart
+  `/2/media/upload` then `/2/tweets`; pay per use, and a link costs ~13x, so never add one.
+  Instagram: "Instagram API with Instagram Login" (graph.instagram.com), a 60-day token renewed
+  weekly (`igRefreshIfDue`); it only FETCHES pictures from a public `image_url`, JPEG only, so
+  `servePictures` serves just that post's JPEGs at a random path on loopback and
+  `startPostTunnel` opens a cloudflared quick tunnel to that server alone for the post — never
+  the panel. cloudflared is never assumed installed: `internal/cloudflared` finds it (tools/,
+  beside the app, PATH, the installers' folders) or fetches it from Cloudflare's GitHub release
+  through `internal/fetchtool`, which uses nothing that doesn't match its published SHA-256
+  (GitHub's digest, else the release notes' line) and nothing that has none. It's fetched when
+  Instagram's connected (at start, on saving the keys, by the pre-match check's `pcTunnel`) and
+  before a remote quick tunnel. Tests stub `ensureCloudflared` (the sandbox does). Every Instagram error goes through `igClean` (the token is in the form). Tests stub
+  `xAPI`, `igAPI` and `startPostTunnel`; never point a test at the real APIs (it posts publicly).
+  Not yet run against the real Instagram or X.
+- **Live graphics** (`livegraphics.go`, `MakeLiveGraphics` on every /live poll after the loggers;
+  the matchgraphics kinds with `when: "live"`): a wicket we take (bowler's figures from the
+  frame; on the over's last ball the feed has already rotated the bowler, so the last one's are
+  finished from the score, as in `LogLiveFigures`), a wicket we lose (the batter who left the
+  pair, as last seen), the change of innings (all out, the last ball of the overs, or innings 2
+  appearing). Ours is `liveOurs` (the club name's first word as a WHOLE word): the original's
+  `isOurTeam` finds "old" in "Garboldisham". The file is the record (made once, even across a
+  restart), and `social_posts.json` now records the files, so each graphic posts once while
+  another from the same match is a new post. Made and posted one at a time on
+  `liveGfxQueue`. Auto-posting is `live_graphics_post_instagram`/`_x`, off by default. Junior
+  mode: the innings card only, unless `junior_player_graphics`.
+- **A laptop at every match** (a club streaming several matches at once, one laptop and
+  one copy of the app each; nothing is shared between them but the YouTube channel and the
+  social accounts). `todaysmatch.go`: `PickTodaysMatch` is the one rule for which of today's
+  matches (home OR away) a laptop follows, used by the panel's fetch and the launcher:
+  `follow_match` ("<today>:<id>", settled), else `follow_team` (the side it followed last),
+  else the old rules (social: away; streaming: home, `ground_filter`), else the first. Of
+  several, the launcher asks (`console.Choose`, the window's and the clubhouse screen's
+  `choose` question) unless `Options.Unattended` (the scheduled start); the panel answers
+  `choices` and takes `?choose=`. `ytmine.go`: every YouTube broadcast lookup goes through
+  `ytOnlyOurs` (part `contentDetails`, `boundStreamId` = the `liveStreams` entry whose
+  `cdn.ingestionInfo.streamName` is this laptop's key: OBS's `service.json`, else
+  `youtube_stream_key`); key unknown = all (one laptop), key known = never another
+  laptop's, even when that leaves none. A new broadcast lookup must use it, or a laptop
+  titles another match's video. `fixture_sponsors` (match ID -> sponsor) beats `sponsor_id`
+  in `matchSponsors`, and becomes `sponsor_id` when that match is fetched for the day.
+- **Sharing the club's set-up between laptops** (`internal/clubsync`, Settings' "Share the
+  club's set-up", the window's `/setup/sync` behind the page's key). config.ini stays ONE file
+  (about 40 readers, and its bytes are checked against the Python original's): the split into
+  club / secrets / this laptop is done where things are shared, by `clubpack`'s lists:
+  `configSecrets`, `configMachine` (now with `[Stream] youtube_stream_key` and all of `[Sync]`),
+  `stateMachine`, and `stateMatch` (today's match: never shared, but a move to a new laptop
+  carries it). The master's Publish is `clubpack.ExportShared` (no secrets, no `stateMatch`) as
+  a GitHub release `club-<UTC time>` with the asset `club-setup.zip` (the newest ten kept); the
+  others `Check` the releases when the window opens (`syncAtOpen`, in the background) and before
+  match day's launcher (`startDay` runs `syncNow` first, so never during a match) and install
+  with `clubpack.ImportShared`: the master's set-up exactly, picture and template files it no
+  longer has MOVED to the import's backup folder (never deleted; folders outside the app's are
+  never touched). The installed club file is kept in `club-setup/` (three) for `RollBack`, which
+  then counts the newest release as seen until the next publish. The token is config.ini only,
+  never the state, the browser or a log; the download's redirect to GitHub's file store drops it
+  (`dl.CheckRedirect`). Tests point `API`/`Uploads` at a fake GitHub; never at the real one.
+  The club file now carries `graphics-templates/` (backgrounds, boxes, fonts) and every player
+  picture kind. Not yet run against the real GitHub.
+- **Social media mode** (`socialmode.go`, launcher `Options.Social`, the window's "Are we
+  streaming today?"): no OBS or YouTube, live graphics still made and posted. The state's
+  `social_only` is TODAY'S DATE, never a bool (`socialOnly`), so it ends by itself. With no
+  overlay, nothing polls `/live`, and everything follows from `/live`: so the server polls
+  itself (`socialPoll`: the same request through `Handler{}`, from loopback, marked by a
+  context value that nothing on the network can set, which `live()` doesn't count as the
+  overlay). It stands back while a real overlay has polled in the last 10s: one consumer of
+  `/live` only. `Start` skips every OBS loop (guard, overlay watch, replay watch, A/V, drop,
+  stream monitor, side cam, talk) so nothing opens or touches OBS; the checklist is
+  `socialChecklist` and its OBS actions refuse; the fixture fetches prefer our AWAY match.
+  No practice in this mode (it plays through OBS), and a practice's graphics are never posted.
+- **Which team is ours is the players' say** (`ourside.go`). `isOurTeam` (every caller) is
+  `teamIsOurs`: a team name `LearnOurSide` has settled from a /live frame's batters and bowler
+  against today's two XIs (`lineupsOut`, our side by `home_club_id`: `ours`), or the club's
+  player list (two signs needed: opposition surnames overlap); else the words a name shares with
+  `home_team` vs `away_team`; else the club name's first word as a WHOLE word. The frame carries
+  `ourBatting` and the overlay's `homeIsBatting` believes it (`_ourTeams`) before its own
+  first-word guess. Live wicket graphics wait (`pendingWicket`, `wicketWait` 45s) for the
+  last-wicket fields to change and name the batter (`aboutBatter`), for the mode of dismissal. A
+  wicket we take is ONE kind, `wicket_taken`, about who took it (`dismissalOf`, `wicketTakenCard`):
+  the bowler (bowled, lbw, caught by anyone but the keeper, c&b, hit wicket), the keeper (caught
+  by them, stumped), the fielder (run out); `credit` says which, and `cardAction` makes the
+  keeper's and fielder's a fielding picture. The keeper is a † in the feed or today's team
+  sheet's `wicket_keeper` (`ourKeeper`, never fetched on the poll). There's no `wicket_fielder`
+  any more.
+- **Every result picture is the club's template** (`resultgfx.go`): the match page's result
+  graphic (`pageCard`) and the YouTube thumbnail (`buildThumbnail`, kind `youtube_thumbnail`,
+  1280×720) render `resultFields(GenerateSocialGraphicFacts())` on the club's templates, never
+  `resultcard` (its photo-backdrop card and thumbnail are no longer drawn). The match page uses
+  the report the club wrote (`saveReport`/`savedReport`, `match-files/report-<id>.txt`, kept by
+  POST `/report/generate`) and writes one only when there's none. The panel's tab is "Social
+  Media" (`data-tab="after"`, kept for saved tab orders), in before/during/after/set-up order.
 - **The graphics delay holds whole frames, in order** (`applyLiveFrame`, `_heldFrames`).
   Everything that follows from a `/live` frame is drawn in `applyLiveFrame`; `poll()` only
   fetches and queues. Draw nothing from a frame in `poll()` itself, or it shows early with
@@ -417,10 +592,68 @@ problem + what to do + pause) or print and `console.Pause()`.
   outright (so do `/break/start` and `/break/end`, the break show). Any *new* endpoint the
   overlay calls needs the same carve-out, or it silently
   401/403s the moment `club_password` is set, with nothing but a console warning to show for it.
+- **A player's photo and sponsor are filed under their PlayCricket ID** (`clubplayers.go`): the
+  club's list (`sites/<club>/players`, `member_id` = the scorecards' `player_id`/`batsman_id`) is
+  kept in `club_players.json` (git-ignored: real names, children's too) for `home_club_id` only.
+  `whoIs(name, num)` is the one way from a scorebar name to a player: roster shirt number, then
+  today's XIs (`todaysPlayers`, never fetches on the request: it starts one in the background),
+  then the club's list (a bare surname only while today's teams aren't known; `pickPlayer` never
+  guesses between two). `/headshot`, `/player-sponsor` and `/player/stats` (`by_id`, from
+  `seasonBatByID`) ask it first and fall back to the old name rules, so name-named files still
+  work; the match graphics use the scorecard's IDs (`Card.PlayerID`). An upload named after a
+  player who can only be one club member is saved as `<id>.<ext>`; `/players/link` renames the
+  old ones. One man can still have two IDs (see `careerMerge`): the ID on today's team sheet
+  is the one used, and his name-named files still find him.
+- **The sponsors along the top** (`topsponsors.go`, overlay's `updateTopSponsors`): a full-width bar that
+  stays up while `#top-sponsor-item` slides in and fades, one at a time in `TOP_SPONSOR_ORDER`: main (youth in junior mode, never main in its place), streaming
+  (`stream_sponsor_*`), match, one of our XI's. In a junior match `/player-sponsors/today`
+  gives players by `juniorLabeller`, and logos are always addressed by hash: never a full name or
+  ID. `dressTopSponsors` copies the scorebar's look, so a new style needs only its
+  `STYLE_COLOURS` line. Whatever else sits at the top comes down under `body.top-sponsors-on`;
+  `topSponsorsClear` hides the bar for a panel that reaches the top, and the sponsor it cut
+  short comes again. Names: a player's sponsor's in the state's `player_sponsor_names` (by ID),
+  a logo's in `sponsor_names`; anything that sets `sponsor_id` from a fixture must set
+  `sponsor_name` with `FixtureSponsorName`, or last week's name is said beside this week's logo.
+  Not counted in the airtime (`SponsorShowMaxSec` is for the strap).
+- **The Players tab** (`playersheet.go`, GET `/players`): the club list with each player's
+  photo/sponsor (`pictureByID`, else a name only they can have) and who shares their surname
+  (`clash`), with the fix in words: a Scorecard Name of their own in Play-Cricket Scorer, full
+  name or initial and surname, which `whoIs` matches to the team sheets. There's deliberately no
+  Scorecard Name box: a second copy in the app only drifted from the scorer's. The list is
+  fetched by "Update from PlayCricket", and by itself at every server start and "Fetch
+  today's match" (`RefreshClubPlayers`, in the background); each fetch
+  marks anyone not on the club's last list in `club_players.json`'s `added` (id -> date),
+  shown as New for `newPlayerDays` (7) from the day they first appeared, however often it's
+  fetched, and named in the log. The first list marks nobody. During a match
+  `CheckScorerNames` (`scorernames.go`, every /live frame) checks each feed name against today's
+  two XIs (`whoCouldItBe`): one that could be two players, or nobody, is said once and listed in
+  `/health`'s `scorer_names` (the Health bar's Names item) and the tab, and put in a box on
+  top of every window where the scorer is (`tellScorer`, `internal/ontop`: a topmost
+  MessageBoxW, never MB_SETFOREGROUND, so a key meant for the next ball can't close it). In
+  agent mode the next `/pcs` poll carries the names (`n`, `w`) and the AGENT builds the box:
+  the agent has no key, so it shows only names (`ontop.CleanName`: letters, no digits or
+  dots), each once, 12 at most — never send it text. The dismissal's fielder is checked too
+  (`notAFielder` skips unsure and substitutes). Go live (`checklistAction`) first answers
+  `confirm: "names"` with `goLiveNamesQuestion` (shared surnames in today's XIs, today's
+  issues); the panel and the clubhouse screen ask and resend `names_checked`. It's a question,
+  never a block. Tests stub `showOnTop` (the sandbox does) and the agent's `showBox`. Off in
+  junior mode.
+- **Two of one surname on the day get display names** (`shortnames.go`): "NICHOLLS MA" /
+  "NICHOLLS MI", from today's XIs (`sameSurnameTags`), put on the /live frame as `short_names`
+  (feed name -> tag) only when there are any, so a frame without them is the bytes it always
+  was. Never rename the frame's own names for this: the ball log, scorecard, report and match
+  graphics keep them. The overlay's `fmtSurname`/`fmtInitial` look them up (`shortName`), and the
+  scorebar draws them in two spans (`setBarName`) so Block's `sb-tight` cuts the surname, never
+  the "MA". Off in junior mode (its labels are unique already). The line-up card shows full
+  names (`lineupName`). NV Play's scoreboard fields have no PlayCricket player ID (only
+  shirt numbers), so two brothers in one XI are told apart only by a full Scorecard Name set
+  in Play-Cricket Scorer.
 - **Two players sharing a surname silently suppress season-stat matching, by design.** PCS Pro
   only reports a bare surname, so if it's ambiguous (e.g. brothers), the surname-only stats
   lookup is deliberately withheld rather than risk crediting the wrong player. The fix is data,
-  not code: add `shirt_number = Full Name` to the **Squad Roster** card in the control panel.
+  not code: a Scorecard Name of their own in Play-Cricket Scorer (full name or initial and
+  surname), matched to today's team sheets. The Squad Roster card is gone; a `roster` (shirt
+  number = full name) still in a club's state is read as before, as a fallback.
   `/player/stats?name=SURNAME&debug=1` shows exactly why a name did or didn't resolve.
 - **The camera source must be added to EVERY OBS scene that uses it, including Replay** — not
   just Main. A source that isn't present in a scene isn't just hidden when that scene is live,

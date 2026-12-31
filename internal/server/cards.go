@@ -29,9 +29,11 @@ func clubFragment(cfg M) string {
 	return base[0]
 }
 
-func isOurTeam(name string, cfg M) bool {
-	return strings.Contains(strings.ToLower(name), clubFragment(cfg))
-}
+// isOurTeam: is this team name (the scorer's spelling) ours? teamIsOurs (ourside.go)
+// decides from today's PlayCricket team sheets and club names. The Python original
+// looked for the club name's first word anywhere in it, so "Garb-old-isham" was Old
+// Buckenham.
+func isOurTeam(name string, cfg M) bool { return teamIsOurs(name, cfg) }
 
 // pyTitle is Python's str.title().
 func pyTitle(s string) string {

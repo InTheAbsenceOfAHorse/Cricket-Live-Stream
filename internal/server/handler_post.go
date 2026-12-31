@@ -138,6 +138,47 @@ func (c *ctx) sponsorUpload() {
 	c.json(M{"ok": true, "sponsor_id": result, "plain_background": plain})
 }
 
+// matchFileUpload is POST /report/matchfile: an NV Play match file (.cri), as the raw file,
+// kept for its PlayCricket match so the report can read its ball by ball.
+func (c *ctx) matchFileUpload() {
+	if !c.originOK() {
+		c.json(M{"ok": false, "error": "Cross-origin request rejected"}, 403)
+		return
+	}
+	if !c.checkToken() {
+		return
+	}
+	n := c.r.ContentLength
+	if n <= 0 || n > 20<<20 {
+		c.json(M{"ok": false, "error": "A match file must be under 20 MB."}, 413)
+		return
+	}
+	data := make([]byte, n)
+	done := c.bodyDeadline(uploadReadTimeout)
+	_, err := io.ReadFull(c.r.Body, data)
+	done()
+	if err != nil {
+		c.json(M{"ok": false, "error": "Upload interrupted: " + err.Error()}, 400)
+		return
+	}
+	m, err := SaveCRI(data)
+	if err != nil {
+		c.json(M{"ok": false, "error": capitalise(err.Error()) + "."}, 400)
+		return
+	}
+	var inns []string
+	for i := 1; i <= len(m.Teams); i++ {
+		last := 0
+		for _, b := range m.Balls {
+			if b.innings == i {
+				last = b.cumRuns
+			}
+		}
+		inns = append(inns, fmt.Sprintf("%s %d", m.Teams[i], last))
+	}
+	c.json(M{"ok": true, "match": m.PCMatchID, "balls": len(m.Balls), "innings": inns})
+}
+
 // libraryUpload is POST /library/upload?kind=&name=: a picture for the Pictures tab, as
 // the raw image (like /sponsor/upload: logged in before megabytes are read).
 func (c *ctx) libraryUpload() {
@@ -296,8 +337,17 @@ func (c *ctx) doPOST() {
 		c.json(M{"ok": true, "started": startSeasonBadges(), "status": seasonBadgesStatus()})
 		return
 	}
+	if path == "/graphics/upload" {
+		// A Canva background or a font for the match graphics: bigger than a JSON body.
+		c.graphicsUpload()
+		return
+	}
 	if path == "/library/upload" {
 		c.libraryUpload()
+		return
+	}
+	if path == "/report/matchfile" {
+		c.matchFileUpload()
 		return
 	}
 	body, ok := c.readBody()
@@ -323,6 +373,65 @@ func (c *ctx) doPOST() {
 	}
 
 	switch {
+	case path == "/socials/accounts":
+		out, err := SaveSocialSettings(jsonObject(body))
+		if err != nil {
+			c.json(M{"ok": false, "error": err.Error(), "accounts": out})
+			return
+		}
+		c.json(M{"ok": true, "accounts": out})
+
+	case path == "/socials/post":
+		// Posts to the club's public account, one at a time: a double click waits for the
+		// first, then finds it in social_posts.json and asks before posting again.
+		socialPostMu.Lock()
+		out, err := PostSocial(jsonObject(body))
+		socialPostMu.Unlock()
+		if err != nil {
+			c.json(M{"ok": false, "error": err.Error()})
+			return
+		}
+		c.json(out)
+
+	case path == "/graphics/save":
+		out, status := graphicsSave(jsonObject(body))
+		c.json(out, status)
+
+	case path == "/graphics/reset":
+		if err := graphicsStore().Reset(str(jsonObject(body), "kind", "")); err != nil {
+			c.json(M{"ok": false, "error": err.Error()}, 400)
+			return
+		}
+		c.json(M{"ok": true})
+
+	case path == "/graphics/preview":
+		png, out, status := graphicsPreview(jsonObject(body))
+		if png == nil {
+			c.json(out, status)
+			return
+		}
+		c.sendBody(png, "image/png", true)
+
+	case path == "/graphics/make":
+		// PlayCricket and a few renders: seconds, not a background job.
+		if !c.rateLimit(path) {
+			return
+		}
+		out, status := makeMatchGraphics(jsonObject(body))
+		c.json(out, status)
+
+	case path == "/fixtures/sponsor":
+		// A match's own sponsor, chosen in Fixtures ahead (featured.go).
+		b := jsonObject(body)
+		c.json(setFixtureSponsorNamed(trim(gs(b, "match", "")), trim(gs(b, "sponsor", "")), b["name"]))
+
+	case path == "/graphics/fixture_list":
+		if !c.rateLimit(path) {
+			return
+		}
+		out, status := makeFixtureList(jsonObject(body))
+		c.json(out, status)
+
 	case path == "/settings/save":
 		c.settingsSave(body)
 
@@ -348,10 +457,29 @@ func (c *ctx) doPOST() {
 		if c.q("type") == "social" {
 			rtype = "social"
 		}
+		// No key is said at once: the cooldown is for the AI's credit, and a press that never
+		// reached the AI shouldn't make the next one wait two minutes.
+		if anthropicKey(LoadState()) == "" {
+			c.json(M{"ok": false, "error": "No Anthropic API key set"})
+			return
+		}
 		if !c.rateLimit(path, path+":"+rtype) {
 			return
 		}
-		c.json(GenerateMatchReport(rtype))
+		// A PlayCricket match (link or ID): the report from its scorecard (reportpc.go).
+		if match := trim(str(jsonObject(body), "match", "")); match != "" {
+			out := GeneratePCReport(rtype, match)
+			if rtype == "report" && gb(out, "ok", false) {
+				saveReport(pcMatchIDFrom(match), gs(out, "text", "")) // the match page uses it
+			}
+			c.json(out)
+			return
+		}
+		out := GenerateMatchReport(rtype)
+		if rtype == "report" && gb(out, "ok", false) {
+			saveReport(CurrentMatchID(), gs(out, "text", ""))
+		}
+		c.json(out)
 
 	case path == "/rehearsal":
 		d := jsonObject(body)
@@ -404,6 +532,32 @@ func (c *ctx) doPOST() {
 		}
 		c.json(M{"ok": true})
 
+	case path == "/players/fetch":
+		// The club's players and their PlayCricket IDs, for photos and player sponsors.
+		n, err := FetchClubPlayers()
+		if err != nil {
+			c.json(M{"ok": false, "error": capitalise(err.Error())}, 200)
+			return
+		}
+		c.json(M{"ok": true, "players": n})
+
+	case path == "/players/sponsor":
+		// The name of a player's sponsor, said beside its logo on the bar along the top.
+		b := jsonObject(body)
+		c.json(setPlayerSponsorName(gs(b, "id", ""), gs(b, "name", "")))
+
+	case path == "/players/link":
+		// Photos (or sponsors) saved under a player's name, renamed to the player's ID.
+		n, left, err := LinkPlayerPictures(str(jsonObject(body), "kind", ""))
+		if err != nil {
+			c.json(M{"ok": false, "error": capitalise(err.Error())}, 400)
+			return
+		}
+		if left == nil {
+			left = []string{}
+		}
+		c.json(M{"ok": true, "linked": n, "left": left})
+
 	case path == "/library/rename":
 		d := jsonObject(body)
 		file, err := LibraryRename(str(d, "kind", ""), str(d, "file", ""), str(d, "name", ""))
@@ -425,18 +579,29 @@ func (c *ctx) doPOST() {
 		c.json(out, status)
 
 	case path == "/checklist/action":
-		status, out := ChecklistAction(str(jsonObject(body), "action", ""))
+		obj := jsonObject(body)
+		status, out := checklistAction(str(obj, "action", ""), gb(obj, "names_checked", false))
 		c.json(out, status)
 
 	case path == "/sponsor/airtime":
-		// The overlay's show/hide beacon. Only the event is taken from the request: the
-		// time comes from this clock and the sponsor's name from state.
-		event, _ := jsonObject(body)["event"].(string)
+		// The overlay's show/hide beacon. Only the event and which slots the strap held
+		// ("main", "match", "other:2"...) are taken from the request: the time comes from
+		// this clock and the sponsors' names from state (sponsorsForSlots).
+		d := jsonObject(body)
+		event, _ := d["event"].(string)
 		if event != "show" && event != "hide" {
 			c.json(M{"ok": false, "error": "event must be show or hide"}, 400)
 			return
 		}
-		SponsorAirtimeEvent(event, now())
+		var slots []string
+		if list, ok := d["slots"].([]any); ok {
+			for _, v := range list {
+				if s, ok := v.(string); ok && len(slots) < 8 {
+					slots = append(slots, s)
+				}
+			}
+		}
+		SponsorAirtimeEventFor(event, now(), slots)
 		c.json(M{"ok": true})
 
 	case path == "/state":
@@ -518,8 +683,13 @@ func (c *ctx) doPOST() {
 		// hold_ms: the overlay's four/six animation is still on, so the clip is saved now and
 		// the cut waits for the animation to finish.
 		hold := time.Duration(min(max(gi(data, "hold_ms", 0), 0), maxReplayHoldMs)) * time.Millisecond
-		// In the background — don't block the overlay
-		safeGo("replay", func() { obsTriggerReplayHeld(state, reason, hold) })
+		// In the background — don't block the overlay. Counted in before the answer, so a
+		// "replay_done" the overlay reads after this answer is never an older replay's.
+		replayAsked()
+		safeGo("replay", func() {
+			defer replayFinished()
+			obsTriggerReplayHeld(state, reason, hold)
+		})
 		c.json(M{"ok": true, "reason": reason})
 		say("  ▶  Replay queued — reason: %s", reason)
 

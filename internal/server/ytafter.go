@@ -1,7 +1,7 @@
 package server
 
-// After the stream, on YouTube: the match video gets a thumbnail (both badges, the
-// teams and the result — resultcard.Thumbnail), and the match's replays go up as a
+// After the stream, on YouTube: the match video gets a thumbnail (the club's own
+// "YouTube thumbnail" template with the teams and the result — resultgfx.go), and the match's replays go up as a
 // separate highlights video with its own chapters, linked to the full match. Both run
 // from afterStreamYouTube (the stream stopped and stayed off), and from the panel's
 // YouTube card.
@@ -20,8 +20,6 @@ import (
 	"strings"
 	"sync"
 	"time"
-
-	"cricketstream/internal/resultcard"
 )
 
 var ytUpload = "https://www.googleapis.com/upload/youtube/v3/"
@@ -108,37 +106,6 @@ func ytThumbHint(err error) string {
 		return "YouTube only allows custom thumbnails on a verified channel — verify it once at youtube.com/verify, then press Set the thumbnail now"
 	}
 	return "YouTube: " + s
-}
-
-// thumbnailFacts is what the thumbnail shows: the result card's facts when there are
-// some (the result once it's known), else just today's two teams.
-func thumbnailFacts(kicker string) resultcard.Facts {
-	cfg := LoadState()
-	var f resultcard.Facts
-	if facts := GenerateSocialGraphicFacts(); gb(facts, "ok", false) {
-		f = factsToCard(facts)
-	} else {
-		f.Sides = []resultcard.Side{
-			{Club: gsOr(cfg, "home_team", "Home"), ClubID: trim(gsOr(cfg, "home_club_id", "")), Ours: true},
-			{Club: gsOr(cfg, "away_team", "Opposition"), ClubID: trim(gsOr(cfg, "away_club_id", ""))},
-		}
-	}
-	f.Kicker = kicker
-	if f.Competition == "" {
-		f.Competition = strings.Split(gs(cfg, "competition_name", ""), " — ")[0]
-	}
-	if f.Date == "" {
-		f.Date = time.Now().Format("2 Jan 2006")
-	}
-	return f
-}
-
-// buildThumbnail renders the thumbnail beside the app (one per day and kind).
-func buildThumbnail(kicker, name string) (string, error) {
-	cfg := LoadState()
-	out := filepath.Join(appDir, fmt.Sprintf("youtube_%s_%s.jpg", name, time.Now().Format("2006-01-02")))
-	return resultcard.SaveThumbnail(thumbnailFacts(kicker), resultcard.Look{ClubColour: gs(cfg, "home_colour", "#1a3a5c"),
-		LogosDir: logosFolder(cfg), ClubName: gsOr(cfg, "home_team", "Home CC")}, out)
 }
 
 // SetMatchThumbnail gives this match's video its thumbnail.

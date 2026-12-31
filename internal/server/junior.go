@@ -52,6 +52,7 @@ type juniorBook struct {
 	Match  string            `json:"match"`
 	Labels map[string]string `json:"labels"` // identity key -> label
 	loaded bool
+	noSave bool // a past match's labels, made again for its report: never written over today's
 }
 
 var (
@@ -75,6 +76,9 @@ func juniorBookFor(match string) *juniorBook {
 }
 
 func (b *juniorBook) save() {
+	if b.noSave {
+		return
+	}
 	if data, err := json.Marshal(b); err == nil {
 		writeFileAtomic(juniorNamesFile(), data) // best-effort: only a restart needs it
 	}
@@ -447,4 +451,28 @@ func uniqueStrings(list []string) []string {
 		}
 	}
 	return out
+}
+
+// juniorLabeller turns a junior match's full names into the labels the stream showed
+// ("Patrick E"), for a report: the match's own book when it's today's (the same labels,
+// kept), else a fresh one made by the same rules and never saved. known is every full name
+// in the match, so clashes get the same extra letters the stream would have given them.
+func juniorLabeller(matchID string, known []string) func(string) string {
+	juniorMu.Lock()
+	var book *juniorBook
+	if matchID != "" && matchID == CurrentMatchID() {
+		book = juniorBookFor(matchID)
+	} else {
+		book = &juniorBook{Match: matchID, Labels: map[string]string{}, loaded: true, noSave: true}
+	}
+	juniorMu.Unlock()
+	known = uniqueStrings(known)
+	return func(name string) string {
+		if blankName(name) {
+			return name
+		}
+		juniorMu.Lock()
+		defer juniorMu.Unlock()
+		return book.label(name, "", known)
+	}
 }

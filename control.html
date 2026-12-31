@@ -41,6 +41,98 @@
   .half-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
   /* The Pictures tab: the club's badges, player photos, sponsor logos and match photos. */
   .pic-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:8px;margin:10px 0}
+  /* The Players tab. */
+  .pl-bar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .pl-bar input,.pl-bar select{flex:1;min-width:160px;background:var(--surface-2);border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:var(--text);padding:8px;font-size:13px;box-sizing:border-box}
+  .pl-list{border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .pl-row{display:grid;grid-template-columns:minmax(180px,1fr) 150px repeat(3,minmax(150px,1.1fr)) 150px;gap:12px;align-items:center;padding:8px 10px;border-top:1px solid var(--line)}
+  .pl-name .pl-warn{display:block;font-size:11px;color:#ffb347;margin-top:2px}
+  .pl-new{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:9px;background:var(--accent-strong);color:#fff;font-size:10px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;vertical-align:2px}
+  .pl-feed{border:1px solid rgba(255,179,71,0.5);background:rgba(255,179,71,0.08);border-radius:8px;padding:8px 10px;margin:8px 0;font-size:12px}
+  .pl-row:first-child{border-top:0}
+  .pl-row.clash{background:rgba(255,170,0,0.07)}
+  .pl-head{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;background:var(--surface-2)}
+  .pl-name b{display:block;font-size:14px}
+  .pl-name span{font-size:11px;color:var(--muted)}
+  .pl-pic{display:flex;align-items:center;gap:8px}
+  .pl-pic .pl-thumb{width:48px;height:48px;border-radius:6px;background:var(--surface-2);border:1px dashed rgba(255,255,255,0.15);flex:0 0 auto;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--muted)}
+  .pl-pic.sp img.pl-thumb{object-fit:contain;background:#fff}
+  .pl-pic .pl-acts{display:flex;flex-direction:column;gap:3px}
+  .pl-pic .pl-spname{font:inherit;font-size:11px;padding:3px 6px;width:110px;min-width:0;border-radius:5px;background:var(--surface-2);color:var(--text);border:1px solid var(--line)}
+  .pl-pic button{font:inherit;font-size:11px;padding:3px 8px;border-radius:5px;cursor:pointer;background:var(--surface-2);color:var(--text);border:1px solid var(--line)}
+  .pl-many{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+  .pl-many .pl-one{position:relative}
+  .pl-many .pl-one img{width:44px;height:44px;border-radius:6px;object-fit:cover;background:var(--surface-2);display:block}
+  .pl-many .pl-one.cut img{object-fit:contain;background:repeating-conic-gradient(#3a4556 0 25%,#2a3444 0 50%) 0 0/10px 10px}
+  .pl-many .pl-one button{position:absolute;top:-6px;right:-6px;width:18px;height:18px;padding:0;border-radius:50%;font-size:11px;line-height:16px;background:var(--surface-2);color:var(--text);border:1px solid var(--line);cursor:pointer}
+  .pl-many .pl-one button.sure{background:var(--bad);color:#fff;width:auto;padding:0 5px;border-radius:9px}
+  .pl-many .pl-add{font:inherit;font-size:11px;padding:3px 8px;border-radius:5px;cursor:pointer;background:var(--surface-2);color:var(--text);border:1px solid var(--line)}
+  @media (max-width:1100px){.pl-row{grid-template-columns:1fr 1fr 1fr}.pl-head{display:none}}
+  /* The Social Media tab's section headings: words, not cards. */
+  .card.sm-head{background:none;border:0;box-shadow:none;padding:14px 2px 0;margin-bottom:-6px}
+  .card.sm-head h2{font-size:15px;color:var(--accent);border:0;padding:0;margin:0 0 2px}
+  .card.sm-head h2::before{display:none}
+  /* Posting to Instagram and X. */
+  .sp-pics { display:flex; flex-wrap:wrap; gap:8px; }
+  .sp-pic { position:relative; width:110px; cursor:pointer; border:2px solid transparent; border-radius:6px; overflow:hidden; background:var(--surface-2); }
+  .sp-pic img { display:block; width:100%; height:auto; }
+  .sp-pic.on { border-color:var(--accent); }
+  .sp-pic .sp-n { position:absolute; top:4px; left:4px; min-width:20px; height:20px; border-radius:10px; background:rgba(0,0,0,0.7); color:#fff; font-size:12px; text-align:center; line-height:20px; display:none; }
+  .sp-pic.on .sp-n { display:block; }
+  .sp-pic .sp-t { font-size:10px; color:var(--muted); padding:2px 4px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .sp-two { display:grid; grid-template-columns:1fr 1fr; gap:14px; }
+  @media (max-width:700px) { .sp-two { grid-template-columns:1fr; } }
+  .sp-two textarea { width:100%; min-height:120px; background:var(--surface-2); border:1px solid rgba(255,255,255,0.1); border-radius:6px; color:var(--text); padding:10px; font-size:13px; line-height:1.5; resize:vertical; box-sizing:border-box; }
+  .sp-two input { width:100%; box-sizing:border-box; }
+  .sp-confirm { margin-top:10px; padding:10px 12px; border:1px solid var(--line); border-radius:8px; background:var(--surface-2); }
+  /* Match graphics from PlayCricket: what was made, the templates, and the layout editor. */
+  @font-face{font-family:'MG Barlow Condensed';src:url('/fonts/BarlowCondensed-Medium.ttf');font-weight:500}
+  @font-face{font-family:'MG Barlow Condensed';src:url('/fonts/BarlowCondensed-SemiBold.ttf');font-weight:600}
+  @font-face{font-family:'MG Barlow Condensed';src:url('/fonts/BarlowCondensed-Bold.ttf');font-weight:700}
+  @font-face{font-family:'MG Barlow Condensed';src:url('/fonts/BarlowCondensed-ExtraBold.ttf');font-weight:800}
+  @font-face{font-family:'MG Barlow Condensed';src:url('/fonts/BarlowCondensed-Black.ttf');font-weight:900}
+  .fx-list{margin-top:10px;max-height:420px;overflow-y:auto;border:1px solid var(--line);border-radius:8px}
+  .fx-list:empty{display:none}
+  .fx-day{padding:6px 10px;background:var(--surface-2);font-size:12px;font-weight:700;color:var(--muted);display:flex;align-items:center;gap:8px;position:sticky;top:0}
+  .fx-row{display:flex;align-items:center;gap:10px;padding:7px 10px;border-top:1px solid var(--line);font-size:13px}
+  .fx-row .fx-what{flex:1;min-width:0}
+  .fx-row .fx-what span{display:block;font-size:11px;color:var(--muted)}
+  .fx-row .btn, .fx-bar .btn{flex:0 0 auto;width:auto;padding:6px 12px;font-size:12px;min-height:0}
+  .fx-bar{display:flex;gap:8px;align-items:center}
+  .fx-bar{flex-wrap:wrap}
+  .fx-date{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+  .fx-date input{width:auto;padding:5px 8px}
+  .fx-row .fx-sponsor{flex:0 0 auto;width:auto;max-width:180px;padding:5px 8px;font-size:12px}
+  .mg-results{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-top:10px}
+  .mg-result{background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:6px;font-size:11px;color:var(--muted)}
+  .mg-result img{width:100%;border-radius:4px;display:block;margin-bottom:6px}
+  .mg-result a{display:block;margin-top:4px;color:var(--accent)}
+  .mg-kind{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}
+  .mg-kind b{flex:1 1 180px;font-size:13px}
+  .mg-kind .st{font-size:11px;color:var(--muted);flex:1 1 160px}
+  .mg-kind .btn{width:auto;flex:0 0 auto;padding:6px 10px;font-size:12px;margin:0}
+  .mg-editor{margin-top:14px;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2)}
+  .mg-ed-head{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+  .mg-ed-head b{flex:1 1 100%;font-size:14px}
+  .mg-ed-head .btn{width:auto;flex:0 0 auto;padding:6px 10px;font-size:12px}
+  .mg-ed-body{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-start}
+  .mg-stage{position:relative;overflow:hidden;flex:none;background:#14263c;user-select:none;touch-action:none;
+    box-shadow:0 2px 12px rgba(0,0,0,.4)}
+  .mg-stage>img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+  .mg-box{position:absolute;outline:1px dashed rgba(255,255,255,.55);cursor:move;overflow:hidden;display:flex;
+    align-items:center;font-family:'MG Barlow Condensed',Arial,sans-serif;line-height:1.12;white-space:pre}
+  .mg-box.sel{outline:2px solid #f0b000;z-index:5}
+  .mg-box.img{background:repeating-linear-gradient(45deg,rgba(255,255,255,.18) 0 8px,rgba(255,255,255,.08) 8px 16px);
+    justify-content:center;font:600 11px Arial,sans-serif;color:#fff;text-shadow:0 1px 2px #000}
+  .mg-box.img.round{border-radius:50%}
+  .mg-box .grip{position:absolute;right:0;bottom:0;width:14px;height:14px;background:#f0b000;cursor:nwse-resize}
+  .mg-box > span{display:block;width:100%}
+  .mg-props{flex:1 1 230px;min-width:220px;font-size:12px}
+  .mg-props label{display:block;margin:8px 0 3px;color:var(--muted);font-size:11px}
+  .mg-props input[type=text],.mg-props input[type=number],.mg-props select,.mg-props textarea{width:100%;box-sizing:border-box}
+  .mg-props .row{display:flex;gap:6px}
+  .mg-props .row>*{flex:1}
+  .mg-preview{max-width:100%;width:420px;margin-top:12px;border-radius:6px;display:none}
   .pic{background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:6px;font-size:11px;
     display:flex;flex-direction:column;gap:4px;min-width:0}
   .pic.mark{border-color:var(--accent)}
@@ -61,7 +153,7 @@
   .pic .verdict.warn{color:#f0b429;cursor:pointer;text-decoration:underline dotted}
   .pic .tag{color:var(--accent);text-align:center;font-weight:600}
   .pic .acts{display:flex;gap:4px;justify-content:center;flex-wrap:wrap}
-  .pic .acts button,.pic-row button,.pic-quick button,.pic-squad button{font:inherit;font-size:11px;padding:3px 8px;border-radius:5px;cursor:pointer;
+  .pic .acts button,.pic-row button,.pic-quick button{font:inherit;font-size:11px;padding:3px 8px;border-radius:5px;cursor:pointer;
     background:var(--surface-3);color:var(--text);border:1px solid var(--line)}
   .pic .acts button.sure{border-color:#ff6b6b;color:#ff6b6b}
   .pic input,.pic-row input{width:100%;font:inherit;font-size:12px;padding:4px 6px;box-sizing:border-box;
@@ -72,10 +164,6 @@
   .pic-row img{width:44px;height:44px;object-fit:cover;border-radius:4px;flex:0 0 auto}
   .pic-quick{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
   .pic-quick > div{background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:8px;font-size:12px}
-  .pic-squad{max-height:220px;overflow:auto;border:1px solid var(--line);border-radius:6px;margin-top:6px}
-  .pic-squad div{display:flex;justify-content:space-between;align-items:center;padding:4px 8px;font-size:12px;
-    border-bottom:1px solid var(--line)}
-  .pic-squad .pic-has{color:#3ccf8e}
   .pic-msg{font-size:12px;min-height:16px;margin-top:4px}
   .pic-add{text-align:center;cursor:pointer;margin-top:6px}
   .side-grid{display:grid;grid-template-columns:1fr 2fr;gap:14px}
@@ -489,8 +577,9 @@
 <!-- ── Tabs, by the moment you need them (2026-10 refresh) ── -->
 <nav id="tabbar" role="tablist">
   <button type="button" role="tab" data-tab="match" onclick="showTab('match')">Match day</button>
-  <button type="button" role="tab" data-tab="graphics" onclick="showTab('graphics')">Graphics<span class="long"> &amp; sponsor</span></button>
-  <button type="button" role="tab" data-tab="after" onclick="showTab('after')">After<span class="long"> the match</span></button>
+  <button type="button" role="tab" data-tab="graphics" onclick="showTab('graphics')">Graphics<span class="long"> &amp; sponsors</span></button>
+  <button type="button" role="tab" data-tab="after" onclick="showTab('after')">Social<span class="long"> Media</span></button>
+  <button type="button" role="tab" data-tab="players" onclick="showTab('players')">Players</button>
   <button type="button" role="tab" data-tab="pictures" onclick="showTab('pictures')">Pictures</button>
   <button type="button" role="tab" data-tab="setup" onclick="showTab('setup')">Setup</button>
 </nav>
@@ -501,12 +590,17 @@
     <h2>Today's match</h2>
     <button class="btn" onclick="fetchTodaysMatch()"
             style="background:var(--accent-strong);white-space:nowrap;height:38px;">
-      &#128203; Fetch today's match
+      &#128203; Select Match for Streaming
     </button>
   <div id="pc-api-result" style="font-size:12px;color:var(--muted);padding:8px 10px;
        background:var(--surface-2);border-radius:5px;border:1px solid var(--line);min-height:36px;">
     Enter your API key and click Fetch — opposition name, umpires and competition
     will be filled in automatically.
+  </div>
+  <div id="pc-api-pick" class="field" style="display:none;margin-top:10px;">
+    <label>This laptop is for</label>
+    <select id="pc-api-choose" onchange="fetchTodaysMatch(this.value)"></select>
+    <div class="hint" id="pc-api-pick-note" style="margin-top:4px;">We have more than one match today. Each laptop follows (and streams) the one picked here, and remembers it for the day.</div>
   </div>
   <div id="pc-api-details" style="display:none;margin-top:10px;">
     <div class="pcs-grid" id="pc-api-grid"></div>
@@ -533,7 +627,7 @@
     <div class="toggle-row" style="margin-top:8px;padding:10px 14px;border:1px solid var(--border);border-radius:6px;">
       <div>
         <div class="toggle-label">Junior match</div>
-        <div class="toggle-desc">For a match with children in it. Every player is shown by first name and the first letter of their surname (Patrick E) on the stream, the scorecard, the match page and the report. No player cards, headshots, club records or season leaders; no AI or spoken commentary and no AI camera check; the highlights video waits for you to upload it. Replays stay on. Switched on by itself when today's fixture is an age-group side; check it before you go live. First names come from the squad roster and the teams on PlayCricket: a player in neither shows as initials.</div>
+        <div class="toggle-desc">For a match with children in it. Every player is shown by first name and the first letter of their surname (Patrick E) on the stream, the scorecard, the match page and the report. No player cards, headshots, club records or season leaders; no AI or spoken commentary and no AI camera check; the highlights video waits for you to upload it. Replays stay on. Switched on by itself when today's fixture is an age-group side; check it before you go live. First names come from the teams on PlayCricket: a player not on them shows as initials.</div>
       </div>
       <label class="toggle">
         <input type="checkbox" id="junior_mode">
@@ -669,6 +763,11 @@
       <input type="number" id="replay_duration" min="5" max="60" style="width:90px">
       <p class="hint">How long to stay on the Replay scene before returning</p>
     </div>
+    <div class="field">
+      <label>Replay clips to keep</label>
+      <input type="number" id="max_clips" min="10" max="500" style="width:90px">
+      <p class="hint">The oldest is deleted once there are this many. They make the highlights video, the social clips and the break show. <span id="clip-count-display"></span></p>
+    </div>
     <button class="btn btn-test" onclick="testReplay()">&#9654; Test replay now</button>
   </div>
   <div class="card">
@@ -760,6 +859,7 @@
     <span class="hl-item"><span class="hl-dot" id="hl-photos"></span>Photos: <b id="hl-photos-t">—</b></span>
     <span class="hl-item"><span class="hl-dot" id="hl-badges"></span>Badges: <b id="hl-badges-t">—</b></span>
     <span class="hl-item"><span class="hl-dot" id="hl-ai"></span>AI: <b id="hl-ai-t">—</b></span>
+    <span class="hl-item" id="hl-names-item" style="display:none;"><span class="hl-dot" id="hl-names"></span>Names: <b id="hl-names-t">—</b></span>
     <span class="hl-item" id="hl-thermal-item" style="display:none;"><span class="hl-dot" id="hl-thermal"></span>CPU: <b id="hl-thermal-t">—</b></span>
     <span class="hl-item" id="hl-bitrate-item" style="display:none;"><span class="hl-dot" id="hl-bitrate"></span>Bitrate: <b id="hl-bitrate-t">—</b></span>
     <span class="hl-item" id="hl-sound-item" style="display:none;"><span class="hl-dot" id="hl-sound"></span>Sound: <b id="hl-sound-t">—</b></span>
@@ -867,10 +967,12 @@
            <div class="toggle-desc">Once the match has a result and the stream has ended, the match's replays go up as a separate video, captioned, with a chapter for each and a link to the full match — same privacy as the match video. Needs FFmpeg and at least three replays; uploading takes a while on a slow line.</div></div>
       <label class="toggle"><input type="checkbox" id="youtube_highlights"><span class="track"></span></label>
     </div>
-    <div style="margin-top:8px">
-      <button class="btn btn-test" onclick="youtubeHighlights()">Upload the highlights now</button>
+    <div class="btn-row" style="margin-top:8px">
+      <button class="btn btn-test" onclick="youtubeHighlights()" style="flex:1;">Upload the highlights now</button>
+      <button class="btn btn-test" onclick="compileHighlights()" style="flex:1;">Save a copy on this laptop</button>
     </div>
     <div id="youtube-highlights-msg" style="margin-top:8px;font-size:12px;min-height:16px;"></div>
+    <div id="highlights-status" style="font-size:12px;min-height:16px;"></div>
     <div style="margin-top:10px;padding:10px;background:var(--surface-2);border-radius:5px;font-size:11px;color:var(--muted);line-height:1.6;">
       <strong style="color:var(--accent);">One-time setup:</strong><br>
       1. Go to <a href="https://console.cloud.google.com" target="_blank" style="color:var(--accent);">console.cloud.google.com</a><br>
@@ -993,6 +1095,21 @@
       <label class="toggle"><input type="checkbox" id="graphics_player_card"><span class="track"></span></label>
     </div>
     <div class="toggle-row">
+      <div><div class="toggle-label">Player sponsors</div>
+           <div class="toggle-desc">A home player's own sponsor's logo in the corner when they come in to bat, come on to bowl, or take part in a wicket in the field (a catch, a run out, a stumping). Add the logos in the Pictures tab, named after each player. Off in junior match mode.</div></div>
+      <label class="toggle"><input type="checkbox" id="graphics_player_sponsor"><span class="track"></span></label>
+    </div>
+    <div class="toggle-row">
+      <div><div class="toggle-label">Sponsors along the top</div>
+           <div class="toggle-desc">A full-width bar in the scorebar's colours at the top of the stream, one sponsor at a time: the main sponsor (the junior sponsor in junior match mode), the streaming sponsor, the match sponsor, then one of our players' sponsors from today's team on PlayCricket. Each slides in from the right to the left-hand end, stays 10 seconds and fades; the bar itself stays up. Any not set are left out. Players' sponsors and their names are on the Players tab.</div></div>
+      <label class="toggle"><input type="checkbox" id="graphics_top_sponsors"><span class="track"></span></label>
+    </div>
+    <div class="toggle-row">
+      <div><div class="toggle-label">Highlight cards after a replay</div>
+           <div class="toggle-desc">Once a four's, six's or wicket's replay ends, the player's card and their sponsor for 3 seconds, saying what they did: the batter with a 4 or a 6; for a catch the catcher ("Caught by") and then the bowler ("Bowled by"). Shown in junior games too. Without replays, straight after the ball.</div></div>
+      <label class="toggle"><input type="checkbox" id="graphics_highlight_cards"><span class="track"></span></label>
+    </div>
+    <div class="toggle-row">
       <div><div class="toggle-label">Player milestones</div>
            <div class="toggle-desc">Gold graphic at 50 and 100 runs</div></div>
       <label class="toggle"><input type="checkbox" id="graphics_milestones"><span class="track"></span></label>
@@ -1023,7 +1140,7 @@
     </div>
     <div class="toggle-row">
       <div><div class="toggle-label">League table context</div>
-           <div class="toggle-desc">Where today's result leaves the home club in the table — once pre-match, once per innings. Needs competition_id (set automatically by "Fetch today's match")</div></div>
+           <div class="toggle-desc">Where today's result leaves the home club in the table — once pre-match, once per innings. Needs competition_id (set automatically by "Select Match for Streaming")</div></div>
       <label class="toggle"><input type="checkbox" id="graphics_league_table"><span class="track"></span></label>
     </div>
     <div class="toggle-row">
@@ -1033,7 +1150,7 @@
     </div>
     <div class="toggle-row">
       <div><div class="toggle-label">Rain radar</div>
-           <div class="toggle-desc">In a rain delay (and before play or at a break when rain's forecast), the last hour of rain around the ground as a loop, with when it should stop. While play's on, a strap half an hour before rain is due. Free services, no key; needs the ground's location (set by "Fetch today's match").</div></div>
+           <div class="toggle-desc">In a rain delay (and before play or at a break when rain's forecast), the last hour of rain around the ground as a loop, with when it should stop. While play's on, a strap half an hour before rain is due. Free services, no key; needs the ground's location (set by "Select Match for Streaming").</div></div>
       <label class="toggle"><input type="checkbox" id="graphics_rain_radar"><span class="track"></span></label>
     </div>
     <div class="toggle-row">
@@ -1053,14 +1170,30 @@
     </div>
   </div>
   <div class="card">
-    <h2>Weekend sponsor</h2>
+    <h2>Sponsored By</h2>
+    <p class="hint">The "Sponsored by" strap along the over summary, partnership and AI commentary panels at the end of each over (not the run rate chart) shows up to three sponsors side by side: the club's main sponsor, this match's sponsor, and one of the club's other sponsors in turn for an adult game, or the youth sponsor for a youth game (junior match mode). Any left blank is left out; all blank = no strap. Image IDs are logos in the Pictures tab (sponsors/3.png is 3).</p>
     <div class="field">
-      <label>Weekend sponsor name</label>
-      <input type="text" id="sponsor_name" placeholder="e.g. Acme Builders — leave blank to disable">
-      <p class="hint">Shown after the over summary/partnership/AI commentary sequence at the end of each over (not with the run rate chart). Blank = off.</p>
+      <label>Main club sponsor name</label>
+      <input type="text" id="club_sponsor_name" placeholder="e.g. Tamar Motors — on every strap">
     </div>
     <div class="field" style="margin-top:8px;">
-      <label>Weekend sponsor image ID</label>
+      <label>Main club sponsor image ID</label>
+      <input type="text" id="club_sponsor_id" placeholder="e.g. 1 — matches sponsors/1.png">
+    </div>
+    <div class="field" style="margin-top:8px;">
+      <label>Streaming sponsor name</label>
+      <input type="text" id="stream_sponsor_name" placeholder="e.g. Moor Broadband — on the bar along the top">
+    </div>
+    <div class="field" style="margin-top:8px;">
+      <label>Streaming sponsor image ID</label>
+      <input type="text" id="stream_sponsor_id" placeholder="e.g. 2 — matches sponsors/2.png">
+    </div>
+    <div class="field" style="margin-top:8px;">
+      <label>Match sponsor name</label>
+      <input type="text" id="sponsor_name" placeholder="e.g. Acme Builders — this match's sponsor">
+    </div>
+    <div class="field" style="margin-top:8px;">
+      <label>Match sponsor image ID</label>
       <input type="text" id="sponsor_id" placeholder="e.g. 3 — matches sponsors/3.png"
              oninput="showSponsorPreview()">
       <div style="display:flex;align-items:center;gap:10px;margin-top:8px;">
@@ -1094,12 +1227,26 @@
                 color:var(--accent);font-size:11px;cursor:pointer;padding:0;">Cancel — keep it as it is</button>
       </div>
       <div id="sponsor-bg-msg" style="font-size:11px;color:var(--text-2);margin-top:5px;"></div>
-      <p class="hint">Upload a logo from this device (PNG, JPEG, WebP or GIF, up to 8 MB) and it's saved on the streaming laptop and used straight away. Or type the ID of an image already in the sponsors/ folder (sponsors/3.png, ...). Optional — the name still shows on its own without one.</p>
+      <p class="hint">Upload a logo from this device (PNG, JPEG, WebP or GIF, up to 8 MB) and it's saved on the streaming laptop and used as the match sponsor's straight away. Or type the ID of an image already in the sponsors/ folder (sponsors/3.png, ...). Optional — the name still shows on its own without one.</p>
+    </div>
+    <div class="field" style="margin-top:8px;">
+      <label>Other club sponsors (adult games)</label>
+      <textarea id="club_sponsors_other" rows="4" placeholder="One a line: name | image ID&#10;Smith &amp; Sons | 4&#10;The Plough Inn | 5"></textarea>
+      <p class="hint">One sponsor a line, the name then <code>|</code> and its image ID (the ID is optional). One of them joins the strap each over, taking turns.</p>
+    </div>
+    <div class="field" style="margin-top:8px;">
+      <label>Youth sponsor name</label>
+      <input type="text" id="youth_sponsor_name" placeholder="e.g. Devon Dairies — youth games only">
+    </div>
+    <div class="field" style="margin-top:8px;">
+      <label>Youth sponsor image ID</label>
+      <input type="text" id="youth_sponsor_id" placeholder="e.g. 6 — matches sponsors/6.png">
+      <p class="hint">Takes the other club sponsors' place on the strap in a youth game (junior match mode, which today's fixture switches on for an age-group side).</p>
     </div>
     <div class="field" style="margin-top:8px;">
       <label>Sponsor airtime today</label>
       <div id="sponsor-airtime" style="font-size:12px;color:var(--text-2);">—</div>
-      <p class="hint">How long the sponsor's strap has been on screen while the stream was live, to pass on to the sponsor. Time on screen before going live isn't counted. If YouTube is connected (Setup), it also estimates viewer-minutes from YouTube's live viewer count. Past days: <code>/sponsor/airtime?date=YYYY-MM-DD</code></p>
+      <p class="hint">How long each sponsor has been on the strap while the stream was live, to pass on to them (the bar along the top isn't counted; each sponsor on a strap is counted for the whole time it's up). Time on screen before going live isn't counted. If YouTube is connected (Setup), it also estimates viewer-minutes from YouTube's live viewer count. Past days: <code>/sponsor/airtime?date=YYYY-MM-DD</code></p>
     </div>
   </div>
   <div class="card">
@@ -1217,67 +1364,145 @@
 
 <section class="tab-panel" id="tab-after" role="tabpanel">
 <div class="grid">
+  <div class="card full sm-head"><h2>Before the game</h2><p class="hint" style="margin:0;">Graphics to announce the match.</p></div>
+  <div class="card full" id="fx-card">
+    <h2>&#128203; Fixtures ahead</h2>
+    <p class="section-note">Every side's coming matches, from PlayCricket. Pick the week (Monday to Sunday; the arrows step a week, or change the dates), then tick some for a <b>fixture list</b> graphic, or press <b>Match graphics</b> on one for its fixture and, once the captain has picked the team on PlayCricket, its team sheet.</p>
+    <div class="fx-bar">
+      <button class="btn" onclick="fxWeek(-1)" title="The week before">&#8249;</button>
+      <button class="btn" onclick="fxWeek(0)">This week</button>
+      <button class="btn" onclick="fxWeek(1)" title="The week after">&#8250;</button>
+      <label class="fx-date">From <input type="date" id="fx-from" onchange="fxLoad(false)"></label>
+      <label class="fx-date">to <input type="date" id="fx-to" onchange="fxLoad(false)"></label>
+      <button class="btn" onclick="fxLoad(true)">&#8635; Refresh</button>
+    </div>
+    <div id="fx-list" class="fx-list"></div>
+    <div class="btn-row" style="margin-top:8px;">
+      <button class="btn btn-test" id="fx-make" onclick="fxMakeList()" style="flex:1;" disabled>&#128203; Make fixture list graphic</button>
+    </div>
+    <div id="fx-status" class="hint" style="margin-top:8px;"></div>
+    <div id="fx-results" class="mg-results"></div>
+  </div>
+  <div class="card full" id="mg-before-card">
+    <h2>&#128197; Pre-match graphics</h2>
+    <p class="section-note">The fixture and our team sheet, from the match's PlayCricket page, on your own templates. Make them once the team's picked on PlayCricket.</p>
+    <div class="field">
+      <label>Match</label>
+      <input type="text" id="mg-match-before" placeholder="Paste the match's PlayCricket link (or its ID) &mdash; blank for today's match">
+    </div>
+    <div class="btn-row" style="margin-top:8px;">
+      <button class="btn btn-test" onclick="makeGraphics('before')" style="flex:1;">&#128197; Make pre-match graphics</button>
+    </div>
+    <div id="mg-status-before" class="hint" style="margin-top:8px;"></div>
+    <div id="mg-results-before" class="mg-results"></div>
+  </div>
+  <div class="card full sm-head"><h2>During the game</h2><p class="hint" style="margin:0;">Made and posted while you stream.</p></div>
+  <div class="card full" id="live-gfx-card">
+    <h2>&#9889; Live graphics</h2>
+    <p class="section-note">During the match the app makes a graphic on your templates for every wicket (ours and theirs: when we take one, whoever took it — the bowler, the keeper for a catch behind or a stumping, the fielder for a run out — and when we lose one, the batter, with how it fell) and at the change of innings, from the scorer's feed. They're kept with the rest, in Post to Instagram and X under "… live", and can go out by themselves:</p>
+    <div class="toggle-row">
+      <div><div class="toggle-label">Post the live graphics to Instagram automatically</div>
+           <div class="toggle-desc">During the match the app makes a graphic for every wicket (ours and theirs) and the change of innings, on your templates (below). With this on, each one goes straight to the club's Instagram as it's made, with a line saying what happened. Nobody checks it first.</div></div>
+      <label class="toggle"><input type="checkbox" id="live_graphics_post_instagram" onchange="saveState()"><span class="track"></span></label>
+    </div>
+    <div class="toggle-row">
+      <div><div class="toggle-label">Post the live graphics to X automatically</div>
+           <div class="toggle-desc">The same, to the club's X account.</div></div>
+      <label class="toggle"><input type="checkbox" id="live_graphics_post_x" onchange="saveState()"><span class="track"></span></label>
+    </div>
+  </div>
+  <div class="card full sm-head"><h2>After the game</h2><p class="hint" style="margin:0;">In order: the graphics, the words, then posting them; the clips, the match page and the match data.</p></div>
+  <div class="card full" id="mg-card">
+    <h2>&#127942; Result graphics</h2>
+    <p class="section-note">The result, our top scorer, our best bowling, any fielder with two or more dismissals and our milestones (fifties, hundreds, five-fors), read from the match's PlayCricket scorecard and laid out on your own templates. Needs the PlayCricket API key and the club's PlayCricket ID (Setup). Works for any match, home or away, once the scorer has finished on PlayCricket. Saved on this laptop in <code>socials/match-graphics</code>.</p>
+    <div class="field">
+      <label>Match</label>
+      <input type="text" id="mg-match" placeholder="Paste the match's PlayCricket link (or its ID) &mdash; blank for today's match">
+    </div>
+    <div class="btn-row" style="margin-top:8px;">
+      <button class="btn btn-test" onclick="makeGraphics('after')" style="flex:1;">&#127942; Make result graphics</button>
+    </div>
+    <div id="mg-status" class="hint" style="margin-top:8px;"></div>
+    <div id="mg-results" class="mg-results"></div>
+
+  </div>
   <div class="card full">
-    <h2>&#128221; Match Report &amp; Social Posts</h2>
+    <h2>&#128221; Match report &amp; social post</h2>
     <p class="section-note">Generate an AI-written match report or a short social media post from the match so far. Needs an Anthropic API key (Setup → Accounts &amp; keys). Best run at the end of the match.</p>
+    <div class="field" style="margin-top:4px;">
+      <label>From a PlayCricket match <span style="color:var(--muted);font-weight:400;">(optional)</span></label>
+      <input type="text" id="report-match" placeholder="Paste any of the club's matches' PlayCricket link (or its ID) &mdash; blank for the match being streamed">
+      <p class="hint">With a link, the report is written from PlayCricket's full scorecard (full names, every figure, the toss, the points and the partnerships). Blank: the match being streamed, from the scorer's live figures.</p>
+    </div>
+    <div class="field">
+      <label>NV Play's match file <span style="color:var(--muted);font-weight:400;">(optional, the best ball by ball)</span></label>
+      <div class="pic-row">
+        <label class="btn btn-test" style="width:auto;flex:0 0 auto;margin:0;padding-left:18px;padding-right:18px;">Add a match file (.cri)&hellip;<input type="file" accept=".cri" hidden onchange="uploadMatchFile(this)"></label>
+        <span id="matchfile-status" class="hint" style="margin:0;"></span>
+      </div>
+      <p class="hint">NV Play saves the match on the scorer's computer after every over, as a .cri file; the newest is the whole match. With it, the report knows every ball: how each innings went, who scored the big overs and how many balls each fifty and hundred took. The app matches the file to its PlayCricket match by itself. If this is the scorer's computer, name NV Play's folder instead and it's found every time:</p>
+      <input type="text" id="nvplay_matches_folder" placeholder="NV Play's match folder, e.g. C:\Users\Scorer\Documents\Cricket Matches" onchange="saveState()">
+    </div>
     <div class="btn-row" style="margin-top:4px;">
       <button class="btn btn-test" onclick="generateReport('report')" style="flex:1;">&#128240; Generate match report</button>
       <button class="btn btn-test" onclick="generateReport('social')" style="flex:1;">&#128241; Generate social post</button>
     </div>
+    <div id="report-ask" style="display:none;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--surface-2);">
+      <div style="font-size:13px;margin-bottom:8px;">Add NV Play's match file for a fuller report?</div>
+      <p class="hint" style="margin:0 0 8px;">The app has no match file for this match: without it the report can't say who scored the runs in the big overs or how quickly the fifties came. On the scorer's computer it's the newest .cri file NV Play saved for this match.</p>
+      <div class="pic-row">
+        <label class="btn btn-test" style="width:auto;flex:0 0 auto;margin:0;height:34px;box-sizing:border-box;display:inline-flex;align-items:center;padding:0 18px;">Add file&hellip;<input type="file" accept=".cri" hidden onchange="reportAskAdd(this)"></label>
+        <button type="button" class="btn btn-test" style="width:auto;flex:0 0 auto;margin:0;height:34px;box-sizing:border-box;display:inline-flex;align-items:center;padding:0 18px;" onclick="reportAskWithout()">Write it without</button>
+      </div>
+    </div>
     <textarea id="report-output" placeholder="Generated text will appear here — edit freely before copying." style="width:100%;margin-top:12px;min-height:140px;background:var(--surface-2);border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:var(--text);padding:10px;font-size:13px;line-height:1.5;resize:vertical;box-sizing:border-box;"></textarea>
     <div style="display:flex;gap:8px;margin-top:8px;align-items:center;">
-      <button class="btn btn-test" onclick="copyReport()" style="flex:0 0 auto;">&#128203; Copy</button>
+      <button class="btn btn-test" onclick="copyReport()" style="flex:0 0 auto;width:auto;padding-left:18px;padding-right:18px;">&#128203; Copy</button>
       <span id="report-status" style="font-size:12px;color:var(--muted);"></span>
     </div>
     <div id="social-photos" style="margin-top:12px;"></div>
 
-    <!-- Instagram result graphic -->
-    <div style="margin-top:18px;padding-top:16px;border-top:1px solid rgba(255,255,255,0.08);">
-      <h2 style="font-size:15px;margin:0 0 4px;">&#128247; Instagram Result Graphic</h2>
-      <p class="section-note">Builds a ready-to-post 1080&times;1350 image using a photo from your socials folder as the backdrop, with the result and key match facts laid over it. Needs an Anthropic API key.</p>
-      <div class="field" style="margin-top:8px;">
-        <label>Match <span style="color:var(--muted);font-weight:400;">(pick a past result, or use the streamed match)</span></label>
-        <div class="split-grid">
-          <select id="ig-match" onchange="onMatchPick()" style="flex:1;background:var(--surface-2);border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:var(--text);padding:8px;font-size:13px;box-sizing:border-box;">
-            <option value="">Streamed match (live data)</option>
-          </select>
-          <button class="btn btn-test" onclick="loadRecentMatches()" style="white-space:nowrap;">&#8635; Load results</button>
+  </div>
+  <div class="card full" id="sp-card">
+    <h2>&#128228; Post to Instagram and X</h2>
+    <p class="section-note">Posts the graphics, on your templates, to the club's own accounts, with the match report as the Instagram caption and the social post on X (write them in Match report &amp; social post, above). Connect the accounts once, under Set-up. Nothing goes until you've checked it and pressed Post.</p>
+    <div id="sp-accounts" class="hint" style="margin:0 0 8px;"></div>
+    <div class="field">
+      <label>Graphics</label>
+      <div class="split-grid">
+        <select id="sp-folder" onchange="spShowFolder()" style="flex:1;background:var(--surface-2);border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:var(--text);padding:8px;font-size:13px;box-sizing:border-box;"></select>
+        <button class="btn btn-test" onclick="spLoad()" style="white-space:nowrap;">&#8635; Refresh</button>
+      </div>
+      <p class="hint">Tick the pictures to post, in the order they should appear. X takes up to 4, Instagram up to 10.</p>
+      <div id="sp-pics" class="sp-pics"></div>
+    </div>
+    <div class="sp-two">
+      <div class="field">
+        <label>Instagram caption <span id="sp-ig-count" style="color:var(--muted);font-weight:400;"></span></label>
+        <textarea id="sp-ig-text" oninput="spCount()" placeholder="The match report goes here"></textarea>
+        <div class="btn-row" style="margin-top:6px;">
+          <button class="btn btn-test" onclick="spUseText('ig')" style="flex:1;">Use the match report</button>
+          <button class="btn btn-test" id="sp-ig-go" onclick="spAsk('instagram')" style="flex:1;">Post to Instagram&hellip;</button>
         </div>
       </div>
-      <div class="field" style="margin-top:8px;">
-        <label>Backdrop photo <span style="color:var(--muted);font-weight:400;">(optional — newest photo used if blank)</span></label>
-        <select id="ig-photo" style="width:100%;background:var(--surface-2);border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:var(--text);padding:8px;font-size:13px;box-sizing:border-box;">
-          <option value="">Newest photo in socials folder</option>
-        </select>
-      </div>
-      <button class="btn btn-test" onclick="generateIgGraphic()" style="width:100%;margin-top:10px;">&#127919; Generate Instagram graphic</button>
-      <div id="ig-youth-note" style="display:none;margin-top:8px;padding:8px 10px;background:#2a2410;border:1px solid #5c4a18;border-radius:6px;font-size:11px;color:#d2c08a;line-height:1.5;">
-        &#9888;&#65039; Youth match selected. Backdrop photos are drawn from <b>socials/youth</b> (use club/ground stock images, not photos of children), and player names use the discreet first-name + initial form. Check your club's safeguarding/consent policy before posting.
-      </div>
-      <span id="ig-status" style="font-size:12px;color:var(--muted);display:block;margin-top:8px;"></span>
-      <div id="ig-preview-wrap" style="display:none;margin-top:12px;">
-        <img id="ig-preview" style="width:100%;border-radius:8px;border:1px solid rgba(255,255,255,0.1);" alt="Instagram graphic preview">
-        <div class="btn-row" style="margin-top:8px;">
-          <a id="ig-download" class="btn btn-test" download="result-card.png" style="flex:1;text-align:center;text-decoration:none;">&#11015;&#65039; Download image</a>
-          <button class="btn btn-test" onclick="copyIgCaption()" style="flex:1;">&#128203; Copy caption</button>
+      <div class="field">
+        <label>X post <span id="sp-x-count" style="color:var(--muted);font-weight:400;"></span></label>
+        <textarea id="sp-x-text" oninput="spCount()" placeholder="The social post goes here (280 characters)"></textarea>
+        <div class="btn-row" style="margin-top:6px;">
+          <button class="btn btn-test" onclick="spUseText('x')" style="flex:1;">Use the social post</button>
+          <button class="btn btn-test" id="sp-x-go" onclick="spAsk('x')" style="flex:1;">Post to X&hellip;</button>
         </div>
-        <textarea id="ig-caption" placeholder="Caption will appear here." style="width:100%;margin-top:8px;min-height:70px;background:var(--surface-2);border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:var(--text);padding:10px;font-size:13px;line-height:1.5;resize:vertical;box-sizing:border-box;"></textarea>
       </div>
     </div>
-  </div>
-  <div class="card">
-      <h2>Match page</h2>
-      <p class="section-note">
-        One web page for the whole match &mdash; result, result card, match report, scorecard,
-        runs-by-over chart, a link to the stream and your sponsors &mdash; as a single file you
-        can put on the club website or send straight to the club WhatsApp. With YouTube signed
-        in, every wicket and milestone links to that moment in the video. Built automatically
-        a minute after the stream ends; build it here any time.
-      </p>
-      <button class="btn btn-test" onclick="buildMatchPage()" style="width:100%;">&#128196; Build match page</button>
-      <div id="match-page-status" style="margin-top:8px;font-size:12px;color:var(--muted);"></div>
-      <a id="match-page-open" class="btn btn-test" href="/match/page/latest" target="_blank" rel="noopener"
-         style="display:none;width:100%;margin-top:6px;text-align:center;">Open the match page</a>
+    <div id="sp-confirm" class="sp-confirm" style="display:none;">
+      <div id="sp-confirm-text" style="font-size:13px;margin-bottom:8px;"></div>
+      <div class="pic-row">
+        <button type="button" class="btn btn-test" id="sp-yes" style="width:auto;flex:0 0 auto;margin:0;padding:0 18px;height:34px;" onclick="spPost()">Post</button>
+        <button type="button" class="btn btn-test" style="width:auto;flex:0 0 auto;margin:0;padding:0 18px;height:34px;" onclick="spCancel()">Cancel</button>
+      </div>
+    </div>
+    <div id="sp-status" class="hint" style="margin-top:8px;"></div>
+
   </div>
   <div class="card">
       <h2>Social clips</h2>
@@ -1296,28 +1521,19 @@
       <div id="social-clips-list" style="margin-top:8px;"></div>
   </div>
   <div class="card">
-      <h2>Post-match Highlights</h2>
+      <h2>Match page</h2>
       <p class="section-note">
-        Stitches all saved replay clips into a single highlights reel.
-        Requires FFmpeg — <a href="https://ffmpeg.org/download.html" target="_blank" style="color:var(--accent);">download here</a> and add to PATH.
+        One web page for the whole match &mdash; result, result card, match report, scorecard,
+        runs-by-over chart, a link to the stream and your sponsors &mdash; as a single file you
+        can put on the club website or send straight to the club WhatsApp. With YouTube signed
+        in, every wicket and milestone links to that moment in the video. Built automatically
+        a minute after the stream ends; build it here any time.
       </p>
-      <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;padding:8px 10px;
-                  background:var(--surface-2);border-radius:5px;font-size:12px;">
-        <span style="color:var(--accent);">&#127916;</span>
-        <span id="clip-count-display" style="color:var(--text);">— clips saved</span>
-        <span style="color:var(--muted);margin-left:auto;font-size:10px;overflow:hidden;
-                     text-overflow:ellipsis;max-width:180px;" id="clip-folder-display"></span>
-      </div>
-      <div class="field">
-        <label>Max clips to keep (rolling buffer)</label>
-        <input type="number" id="max_clips" min="10" max="500" style="width:90px">
-        <p class="hint">Oldest deleted automatically once limit reached. Default: 100.</p>
-      </div>
-      <button class="btn btn-test" onclick="compileHighlights()" style="margin-top:4px;">
-        &#127916; Compile highlights reel
-      </button>
-      <div id="highlights-status" style="margin-top:8px;font-size:12px;color:var(--muted);"></div>
-    </div>
+      <button class="btn btn-test" onclick="buildMatchPage()" style="width:100%;">&#128196; Build match page</button>
+      <div id="match-page-status" style="margin-top:8px;font-size:12px;color:var(--muted);"></div>
+      <a id="match-page-open" class="btn btn-test" href="/match/page/latest" target="_blank" rel="noopener"
+         style="display:none;width:100%;margin-top:6px;text-align:center;">Open the match page</a>
+  </div>
   <div class="card">
       <h2>&#128202; Match data</h2>
       <p class="section-note">Every ball is logged to a local database (<code>match_data.db</code>) as you stream — your own season-long dataset. The current over is rewritten live so scorer edits are captured; "Reconcile" then pulls the final scorecard from PlayCricket as the authoritative record.</p>
@@ -1329,10 +1545,116 @@
       </div>
       <div id="data-msg" style="margin-top:8px;font-size:12px;min-height:16px;"></div>
     </div>
+  <div class="card full sm-head"><h2>Set-up</h2><p class="hint" style="margin:0;">Once, then only when something changes.</p></div>
+  <div class="card full" id="junior-gfx-card">
+    <h2>&#129490; Junior matches</h2>
+    <div class="toggle-row">
+      <div><div class="toggle-label">Junior matches get every graphic</div>
+           <div class="toggle-desc">Off: a junior match gets only the team graphics (the fixture, the result, the change of innings), none about one child. On: the team sheet (with its featured player), top scorer, best bowling, milestones and the live wicket graphics too, with the names as PlayCricket shows them (live ones as the stream shows them in junior match mode). Never with a picture of the child: the ECB's guidance is that a child's image isn't paired with their name, so there's no photo, cut-out or featured player on these, and the highlight cards after a replay show no photo in a junior match either. Consent, notice and approvals are the club's to arrange. The stream itself doesn't change.</div></div>
+      <label class="toggle"><input type="checkbox" id="junior_player_graphics" onchange="saveState()"><span class="track"></span></label>
+    </div>
+  </div>
+  <div class="card full" id="mg-templates-card">
+    <div>
+      <h2 style="margin-bottom:6px;">&#127912; Templates</h2>
+      <p class="hint" style="margin-bottom:6px;">One design for each graphic, before the game, during it and after it (the YouTube thumbnail too). Make a background for each graphic in whatever you design with, at the size you post (1080&times;1350 for an Instagram or Facebook post), leaving space for the words and pictures, and save it as a <b>PNG</b> or JPG. Upload it here, then <b>Edit layout</b> to place the words and pictures on it. A graphic with no background of its own uses the built-in look. To use a font your design uses, add its .ttf here (most design tools' fonts are free from fonts.google.com).</p>
+      <div id="mg-kinds"></div>
+      <div class="btn-row" style="margin-top:8px;align-items:center;">
+        <label class="btn btn-test" style="margin:0;cursor:pointer;width:auto;flex:0 0 auto;">Add a font (.ttf or .otf)&hellip;<input type="file" accept=".ttf,.otf" hidden onchange="addGraphicsFont(this)"></label>
+        <span id="mg-fonts" class="hint" style="margin:0;"></span>
+      </div>
+      <div id="mg-editor" class="mg-editor" style="display:none;">
+        <div class="mg-ed-head">
+          <b id="mg-ed-title"></b>
+          <button type="button" class="btn btn-test" onclick="mgAddBox('text')">+ Words</button>
+          <button type="button" class="btn btn-test" onclick="mgAddBox('image')">+ Picture</button>
+          <button type="button" class="btn btn-test" onclick="mgPreview()">Preview</button>
+          <button type="button" class="btn" style="background:var(--accent-strong);" onclick="mgSave()">Save</button>
+          <button type="button" class="btn btn-test" onclick="mgClose()">Close</button>
+          <span id="mg-bgcol" style="display:none;align-items:center;gap:6px;font-size:12px;color:var(--muted);">
+            Background colour <input type="color" id="mg-bgcol-in" oninput="mgSetColour(this.value)">
+            <button type="button" class="btn btn-test" onclick="mgSetColour('')">Club colour</button>
+          </span>
+          <span id="mg-ed-msg" class="hint" style="flex:1 1 100%;margin:0;"></span>
+        </div>
+        <div class="mg-ed-body">
+          <div id="mg-stage" class="mg-stage"></div>
+          <div id="mg-props" class="mg-props"></div>
+        </div>
+        <img id="mg-preview" class="mg-preview" alt="Preview with made-up data">
+      </div>
+    </div>
+  </div>
+  <div class="card full" id="sp-accounts-card">
+    <h2>&#128273; Connect the club's accounts</h2>
+      <div class="sp-two" style="margin-top:10px;">
+        <div>
+          <b style="font-size:13px;">Instagram</b>
+          <p class="hint">The club's account must be a <b>professional</b> one (business or creator: free, in Instagram's settings). At developers.facebook.com make an app, add the Instagram product (&ldquo;API setup with Instagram login&rdquo;), add the club's account and press <b>Generate token</b>. Paste that token here: the app renews it every week so it never runs out. Instagram fetches the pictures from the internet, so the app uses Cloudflare's free <b>cloudflared</b> program, opened for the minute a post takes and showing only that post's pictures. Nothing to install: the app fetches it from Cloudflare's own release (checked against Cloudflare's published checksum) once the account's connected.</p>
+          <input type="password" id="sp-instagram_token" placeholder="Instagram token" autocomplete="off">
+          <div class="btn-row" style="margin-top:6px;">
+            <button class="btn btn-test" onclick="spSaveKeys('instagram')" style="flex:1;">Save and check</button>
+            <button class="btn btn-test" onclick="spForget('instagram')" style="flex:0 0 auto;width:auto;padding:0 14px;">Disconnect</button>
+          </div>
+        </div>
+        <div>
+          <b style="font-size:13px;">X</b>
+          <p class="hint">At developer.x.com, signed in as the club, make an app, set its permissions to <b>Read and write</b>, then generate its <b>API key and secret</b> and the <b>access token and secret</b>. X charges per post from credit you buy there (about a penny a post with pictures); the app never puts a link in a post, which costs more.</p>
+          <input type="password" id="sp-x_api_key" placeholder="API key" autocomplete="off">
+          <input type="password" id="sp-x_api_secret" placeholder="API key secret" autocomplete="off" style="margin-top:6px;">
+          <input type="password" id="sp-x_access_token" placeholder="Access token" autocomplete="off" style="margin-top:6px;">
+          <input type="password" id="sp-x_access_secret" placeholder="Access token secret" autocomplete="off" style="margin-top:6px;">
+          <div class="btn-row" style="margin-top:6px;">
+            <button class="btn btn-test" onclick="spSaveKeys('x')" style="flex:1;">Save and check</button>
+            <button class="btn btn-test" onclick="spForget('x')" style="flex:0 0 auto;width:auto;padding:0 14px;">Disconnect</button>
+          </div>
+        </div>
+      </div>
+      <p class="hint">The keys are kept in config.ini on this laptop and never shown again.</p>
+  </div>
+</div>
+</section>
+
+<section class="tab-panel" id="tab-players" role="tabpanel">
+<div class="grid">
+  <div class="card full">
+    <h2>Our players</h2>
+    <p class="hint" style="margin-bottom:10px;">Everyone at the club on PlayCricket, with their pictures and their sponsor. The <b>headshot</b> is the
+      stream's round photo. <b>Batting</b>, <b>bowling</b> and <b>fielding</b> pictures go on the graphics about each (a top scorer
+      gets a batting one, a wicket a bowling one, a catch a fielding one), as many of each as you like, added one at a time: the app
+      uses the one used least recently, so they take turns. Any of them can be a <b>cut-out</b>, the photo with the background removed
+      (a background remover does it in one click: remove.bg is free, and most design tools have one), saved as a PNG: the graphics stand the
+      player on it. Short of the right kind, the app uses their other pictures, then the headshot.
+      The scorer's feed names each player by their <b>Scorecard Name</b> in Play-Cricket Scorer, usually
+      the surname, so players who share a surname (brothers, a father and son) are flagged here: if two
+      of them play in the same match, the stream can't tell them apart. The fix is in Play-Cricket
+      Scorer (Tools &rarr; Edit Database &rarr; Player): give each their own Scorecard Name, as their
+      full name or initial and surname (<i>MAX NICHOLLS</i> or <i>M NICHOLLS</i>), and the app matches
+      it to the team on PlayCricket. During a match, any name the app can't pin to one player shows here
+      and on the Health bar.</p>
+    <div id="pl-feed" class="pl-feed" style="display:none;"></div>
+    <div class="pl-bar">
+      <button type="button" class="btn btn-test" id="pl-fetch" onclick="plFetch()" style="width:auto;margin:0;padding:0 14px;height:34px;">Update from PlayCricket</button>
+      <input type="search" id="pl-find" placeholder="Find a player" oninput="plDraw()">
+      <select id="pl-show" onchange="plDraw()">
+        <option value="">Everyone</option>
+        <option value="new">New players</option>
+        <option value="clash">Sharing a surname</option>
+        <option value="nophoto">Without a photo</option>
+        <option value="noaction">Without batting, bowling or fielding pictures</option>
+        <option value="nosponsor">Without a sponsor</option>
+      </select>
+    </div>
+    <div id="pl-summary" class="hint" style="margin:6px 0;"></div>
+    <div id="pl-msg" class="hint" style="margin:0 0 6px;"></div>
+    <div id="pl-list" class="pl-list"></div>
+  </div>
 </div>
 </section>
 
 <section class="tab-panel" id="tab-pictures" role="tabpanel">
+<p class="hint" style="margin:0 0 10px;">Players' photos and sponsors are on the
+  <a href="#" onclick="showTab('players');return false;">Players</a> tab.</p>
 <div class="grid">
   <div class="card">
     <h2>Club badges</h2>
@@ -1352,36 +1674,13 @@
     <div class="pic-msg" id="pics-badges-msg"></div>
   </div>
   <div class="card">
-    <h2>Player photos</h2>
-    <p class="hint">Shown on the player card when a batter comes in. Name each photo after the
-      player ("John Walker"), or by shirt number if the squad roster (Setup tab) has them.</p>
-    <div id="pics-headshots-squad"></div>
-    <div class="pic-grid" id="pics-headshots-grid"></div>
-    <div id="pics-headshots-pending"></div>
-    <label class="btn btn-test pic-add">Add photos…<input type="file" accept="image/png,image/jpeg,image/webp" multiple hidden onchange="stagePictures('headshots', this)"></label>
-    <div class="pic-msg" id="pics-headshots-msg"></div>
-  </div>
-  <div class="card">
     <h2>Sponsor logos</h2>
-    <p class="hint">Every sponsor's logo, kept from week to week. <b>Use this weekend</b> puts one on the
-      sponsor strap (the name and transparent-background tools are in Graphics &amp; sponsor).</p>
+    <p class="hint">Every sponsor's logo, kept from week to week. <b>Use as match sponsor</b> puts one on the
+      strap as this match's sponsor; the club's other sponsors use these by their names' IDs (the names,
+      the other sponsors and the transparent-background tools are in Graphics &amp; sponsors).</p>
     <div class="pic-grid" id="pics-sponsors-grid"></div>
     <label class="btn btn-test pic-add">Add a sponsor logo…<input type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden onchange="addSponsorPicture(this)"></label>
     <div class="pic-msg" id="pics-sponsors-msg"></div>
-  </div>
-  <div class="card">
-    <h2>Match photos</h2>
-    <p class="hint">Photos for the result card and social posts (After the match) to use as a backdrop.
-      A team's own photos are used for that team's matches when it has some.</p>
-    <div class="pic-row"><label style="margin:0;white-space:nowrap">Team</label>
-      <select id="pics-photo-team" onchange="loadPictures('photos')">
-        <option value="">Every team</option><option value="1st">1st XI</option><option value="2nd">2nd XI</option>
-        <option value="3rd">3rd XI</option><option value="youth">Youth sides (stock photos — no players' faces)</option>
-      </select></div>
-    <div class="pic-grid" id="pics-photos-grid"></div>
-    <div id="pics-photos-pending"></div>
-    <label class="btn btn-test pic-add">Add photos…<input type="file" accept="image/png,image/jpeg,image/webp" multiple hidden onchange="stagePictures('photos', this)"></label>
-    <div class="pic-msg" id="pics-photos-msg"></div>
   </div>
 </div>
 </section>
@@ -1408,6 +1707,7 @@ function cleanName(file) {
   return file.replace(/\.[^.]+$/, '').replace(/[_]+/g, ' ').replace(/\s+/g, ' ').trim();
 }
 async function loadPictures(kind) {
+  if (kind === 'sponsors') FX_SPONSORS = null; // Fixtures ahead's sponsor lists ask again
   try {
     var r = await apiFetch('/library?kind=' + encodeURIComponent(kp(kind)));
     if (!r.ok) return;
@@ -1423,7 +1723,7 @@ async function refreshBadgeStatus() {
     checkBadges(st.home_club_id || '', st.away_club_id || '', st.home_abbrev || 'Home', st.away_abbrev || 'Away');
   } catch (e) {}
 }
-function loadAllPictures() { ['badges', 'headshots', 'sponsors', 'photos'].forEach(loadPictures); }
+function loadAllPictures() { ['badges', 'sponsors'].forEach(loadPictures); }  // players' photos and sponsors: the Players tab
 
 async function uploadPicture(kind, file, name) {
   var r = await apiFetch('/library/upload?kind=' + encodeURIComponent(kp(kind)) + '&name=' + encodeURIComponent(name || ''),
@@ -1442,17 +1742,17 @@ function renderPictures(kind) {
     var box = document.createElement('div');
     box.className = 'pic' + ((it.who || (kind === 'sponsors' && it.name === d.current)) ? ' mark' : '');
     var img = document.createElement('img'); img.src = picURL(kind, it); img.alt = it.name; img.loading = 'lazy';
-    var nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = it.name;
+    var nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = it.player || it.name;
     box.appendChild(img);
     if (kind === 'badges') addBadgeLook(box, it);
     box.appendChild(nm);
     var tag = it.who === 'home' ? 'Our badge' : it.who === 'away' ? "Today's opposition" :
-      (kind === 'sponsors' && it.name === d.current) ? 'This weekend' : '';
+      (kind === 'sponsors' && it.name === d.current) ? 'Match sponsor' : '';
     if (tag) { var tg = document.createElement('div'); tg.className = 'tag'; tg.textContent = tag; box.appendChild(tg); }
     var acts = document.createElement('div'); acts.className = 'acts';
     function act(label, fn) { var b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = function () { fn(b); }; acts.appendChild(b); return b; }
-    if (kind === 'sponsors' && it.name !== d.current) act('Use this weekend', function () { useSponsor(it.name); });
-    if (kind !== 'sponsors') act('Rename', function () { startRename(kind, it, box, nm); });
+    if (kind === 'sponsors' && it.name !== d.current) act('Use as match sponsor', function () { useSponsor(it.name); });
+    if (kind !== 'sponsors' && !it.player) act('Rename', function () { startRename(kind, it, box, nm); });
     act('Remove', function (b) {
       if (!b.classList.contains('sure')) {   // a second press to remove, without a pop-up
         b.classList.add('sure'); b.textContent = 'Sure?';
@@ -1469,7 +1769,6 @@ function renderPictures(kind) {
     grid.appendChild(none);
   }
   if (kind === 'badges') renderBadgeQuick(d);
-  if (kind === 'headshots') renderSquad(d);
 }
 
 function startRename(kind, it, box, nm) {
@@ -1617,41 +1916,6 @@ function addBadgeByID(input) {
   document.getElementById('pics-badge-id').value = '';
 }
 
-// Player photos: the squad roster's players, ticked when the scorebar would find a photo.
-function renderSquad(d) {
-  var box = document.getElementById('pics-headshots-squad');
-  box.textContent = '';
-  var squad = d.squad || [];
-  if (!squad.length) return;
-  var missing = squad.filter(function (p) { return !p.has; }).length;
-  var h = document.createElement('div'); h.className = 'hint';
-  h.textContent = 'Squad roster: ' + (missing ? missing + ' of ' + squad.length + ' without a photo.' : 'every player has a photo.');
-  box.appendChild(h);
-  var list = document.createElement('div'); list.className = 'pic-squad';
-  squad.forEach(function (p) {
-    var row = document.createElement('div');
-    var n = document.createElement('span'); n.textContent = (p.num ? p.num + ' · ' : '') + p.name;
-    row.appendChild(n);
-    if (p.has) { var ok = document.createElement('span'); ok.className = 'pic-has'; ok.textContent = '✓ photo'; row.appendChild(ok); }
-    else {
-      var lab = document.createElement('label');
-      var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Add photo…';
-      var f = document.createElement('input'); f.type = 'file'; f.accept = 'image/png,image/jpeg,image/webp'; f.hidden = true;
-      b.onclick = function () { f.click(); };
-      f.onchange = async function () {
-        var file = f.files && f.files[0]; f.value = '';
-        if (!file) return;
-        try { await uploadPicture('headshots', file, p.name); picMsg('headshots', 'Photo saved for ' + p.name + '.'); }
-        catch (e) { picMsg('headshots', e.message, true); }
-        loadPictures('headshots');
-      };
-      lab.appendChild(b); lab.appendChild(f); row.appendChild(lab);
-    }
-    list.appendChild(row);
-  });
-  box.appendChild(list);
-}
-
 // Photos chosen in bulk: a name for each (from its file name), then Save all.
 function stagePictures(kind, input) {
   var files = Array.prototype.slice.call(input.files || []);
@@ -1663,7 +1927,7 @@ function stagePictures(kind, input) {
     var row = document.createElement('div'); row.className = 'pic-row';
     var img = document.createElement('img'); img.src = URL.createObjectURL(file); img.alt = '';
     var name = document.createElement('input'); name.value = cleanName(file.name);
-    name.placeholder = kind === 'headshots' ? 'Player\'s name, e.g. John Walker' : 'Name';
+    name.placeholder = 'Name';
     row.appendChild(img); row.appendChild(name); box.appendChild(row);
     return {file: file, name: name};
   });
@@ -1685,6 +1949,439 @@ function stagePictures(kind, input) {
   bar.appendChild(save); bar.appendChild(cancel); box.appendChild(bar);
 }
 
+// ── Match graphics from PlayCricket (matchgraphics.go) ──
+// Images come through apiFetch (they need the login) and are shown as data: URLs: the
+// panel's Content-Security-Policy allows img-src 'self' data:, not blob:.
+var MG = null;          // GET /graphics/templates
+var MGED = null;        // the layout being edited: {kind, t, sel, scale}
+function mgMsg(id, text, bad) {
+  var e = document.getElementById(id);
+  if (e) { e.textContent = text || ''; e.style.color = bad ? '#ff6b6b' : 'var(--muted)'; }
+}
+async function mgBlobURL(url, opts) {
+  var r = await apiFetch(url, opts);
+  if (!r.ok) return '';
+  var blob = await r.blob();
+  return await new Promise(function (resolve) {
+    var fr = new FileReader();
+    fr.onload = function () { resolve(fr.result); };
+    fr.onerror = function () { resolve(''); };
+    fr.readAsDataURL(blob);
+  });
+}
+async function loadGraphicsTemplates() {
+  try {
+    var r = await apiFetch('/graphics/templates');
+    if (!r.ok) return;
+    MG = await r.json();
+  } catch (e) { mgMsg('mg-status', 'Could not reach the server.', true); return; }
+  var box = document.getElementById('mg-kinds');
+  box.textContent = '';
+  MG.kinds.forEach(function (k) {
+    var row = document.createElement('div'); row.className = 'mg-kind';
+    var b = document.createElement('b'); b.textContent = k.label; row.appendChild(b);
+    var st = document.createElement('span'); st.className = 'st';
+    st.textContent = k.error ? k.error : k.has_background ? 'Your design' : (k.template.default ? 'Built-in look' : 'Built-in background, your layout');
+    row.appendChild(st);
+    var up = document.createElement('label'); up.className = 'btn btn-test'; up.textContent = k.has_background ? 'Replace background…' : 'Upload background…';
+    var f = document.createElement('input'); f.type = 'file'; f.accept = 'image/png,image/jpeg'; f.hidden = true;
+    f.onchange = function () { uploadGraphicsBackground(k.key, f); };
+    up.appendChild(f); row.appendChild(up);
+    var e = document.createElement('button'); e.type = 'button'; e.className = 'btn btn-test'; e.textContent = 'Edit layout';
+    e.onclick = function () { mgOpen(k.key); }; row.appendChild(e);
+    if (!k.template.default) {
+      var rs = document.createElement('button'); rs.type = 'button'; rs.className = 'btn btn-test'; rs.textContent = 'Back to built-in';
+      rs.onclick = function () {
+        if (!rs.classList.contains('sure')) { rs.classList.add('sure'); rs.textContent = 'Sure? Removes your design'; return; }
+        resetGraphicsTemplate(k.key);
+      };
+      row.appendChild(rs);
+    }
+    box.appendChild(row);
+  });
+  var added = (MG.fonts || []).filter(function (f) { return f.indexOf('Barlow Condensed') !== 0; });
+  mgMsg('mg-fonts', added.length ? 'Your fonts: ' + added.join(', ') : 'Built-in font: Barlow Condensed.');
+}
+async function uploadGraphicsBackground(kind, input) {
+  var file = input.files && input.files[0]; input.value = '';
+  if (!file) return;
+  mgMsg('mg-status', 'Uploading the design…');
+  var r = await apiFetch('/graphics/upload?kind=' + encodeURIComponent(kind) + '&what=background',
+    {method: 'POST', headers: {'Content-Type': 'application/octet-stream'}, body: file});
+  var d = {}; try { d = await r.json(); } catch (e) {}
+  if (!r.ok || !d.ok) { mgMsg('mg-status', d.error || ('Upload failed (' + r.status + ')'), true); return; }
+  mgMsg('mg-status', 'Design saved (' + d.template.width + '×' + d.template.height + '). Now place the words on it.');
+  await loadGraphicsTemplates();
+  mgOpen(kind);
+}
+async function addGraphicsFont(input) {
+  var file = input.files && input.files[0]; input.value = '';
+  if (!file) return;
+  var r = await apiFetch('/graphics/upload?what=font&name=' + encodeURIComponent(file.name),
+    {method: 'POST', headers: {'Content-Type': 'application/octet-stream'}, body: file});
+  var d = {}; try { d = await r.json(); } catch (e) {}
+  mgMsg('mg-status', d.ok ? 'Font added: ' + d.font + '. Pick it for a box in Edit layout.' : (d.error || 'Could not add the font.'), !d.ok);
+  loadGraphicsTemplates();
+}
+async function resetGraphicsTemplate(kind) {
+  var r = await apiFetch('/graphics/reset', {method: 'POST', body: JSON.stringify({kind: kind})});
+  mgMsg('mg-status', r.ok ? 'Back to the built-in look.' : 'Could not reset it.', !r.ok);
+  if (MGED && MGED.kind === kind) mgClose();
+  loadGraphicsTemplates();
+}
+
+// ── Fixtures ahead (fixturesahead.go): pick fixtures for a list graphic, or one match ──
+var FX = null, FX_SPONSORS = null;
+// The sponsor logos (Pictures, Sponsors), for each fixture's own match sponsor.
+async function fxSponsorNames() {
+  if (FX_SPONSORS) return FX_SPONSORS;
+  try {
+    var r = await apiFetch('/library?kind=sponsors');
+    var d = r.ok ? await r.json() : {};
+    FX_SPONSORS = (d.items || []).map(function (it) { return it.name; });
+  } catch (e) { FX_SPONSORS = []; }
+  return FX_SPONSORS;
+}
+// The club's week is seven days, Monday to Sunday (the next Monday starts the next one): the
+// arrows step a week at a time, and the dates can be changed by hand for anything else. The list goes back a week at most.
+function fxIso(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function fxWeek(step) {
+  var from = document.getElementById('fx-from'), to = document.getElementById('fx-to');
+  var now = new Date(), d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (step && from.value) d = new Date(from.value + 'T00:00:00');
+  d.setDate(d.getDate() - (d.getDay() + 6) % 7 + 7 * step); // that week's Monday
+  var e = new Date(d); e.setDate(e.getDate() + 6); // the Sunday
+  var earliest = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7);
+  from.min = to.min = fxIso(earliest);
+  if (d < earliest) d = earliest;
+  from.value = fxIso(d); to.value = fxIso(e);
+  fxLoad(false);
+}
+async function fxLoad(force) {
+  var from = document.getElementById('fx-from'), to = document.getElementById('fx-to');
+  if (!from.value || !to.value) { fxWeek(0); return; }
+  if (to.value < from.value) to.value = from.value;
+  var list = document.getElementById('fx-list');
+  mgMsg('fx-status', 'Asking PlayCricket for the fixtures…');
+  var r = await apiFetch('/fixtures/upcoming?from=' + encodeURIComponent(from.value) + '&to=' + encodeURIComponent(to.value) + (force ? '&force=1' : ''));
+  var d = {}; try { d = await r.json(); } catch (e) {}
+  list.textContent = '';
+  if (!r.ok || !d.ok) { FX = null; mgMsg('fx-status', d.error || ('Failed (' + r.status + ')'), true); fxCount(); return; }
+  FX = d.fixtures || [];
+  var sponsorNames = await fxSponsorNames();
+  var lastDay = '';
+  FX.forEach(function (f) {
+    if (f.iso !== lastDay) {
+      lastDay = f.iso;
+      var h = document.createElement('label'); h.className = 'fx-day';
+      var all = document.createElement('input'); all.type = 'checkbox'; all.dataset.day = f.iso;
+      all.title = 'Tick every match this day';
+      all.onchange = function () {
+        list.querySelectorAll('input[data-id][data-iso="' + this.dataset.day + '"]').forEach(function (c) { c.checked = all.checked; });
+        fxCount();
+      };
+      h.appendChild(all); h.appendChild(document.createTextNode(f.day));
+      list.appendChild(h);
+    }
+    var row = document.createElement('label'); row.className = 'fx-row';
+    var cb = document.createElement('input'); cb.type = 'checkbox'; cb.dataset.id = f.id; cb.dataset.iso = f.iso; cb.onchange = fxCount;
+    var what = document.createElement('div'); what.className = 'fx-what';
+    what.textContent = f.team + ' v ' + f.opp + ' (' + f.venue + ')';
+    var sub = document.createElement('span');
+    sub.textContent = [f.time_label, f.competition, f.ground].filter(Boolean).join(' · ');
+    what.appendChild(sub);
+    var b = document.createElement('button'); b.type = 'button'; b.className = 'btn'; b.textContent = 'Match graphics';
+    b.title = 'The fixture, and the team sheet once it\'s picked on PlayCricket';
+    b.onclick = function (e) {
+      e.preventDefault();
+      document.getElementById('mg-match-before').value = f.id;
+      document.getElementById('mg-before-card').scrollIntoView({behavior: 'smooth', block: 'start'});
+      makeGraphics('before');
+    };
+    // The match's own sponsor: on its graphics, and on the stream when it's today's match.
+    var sp = document.createElement('select'); sp.className = 'fx-sponsor'; sp.title = 'This match\'s sponsor';
+    [['', 'No match sponsor']].concat(sponsorNames.map(function (n) { return [n, 'Sponsor: ' + n]; })).forEach(function (o) {
+      var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; sp.appendChild(op);
+    });
+    if (f.sponsor && sponsorNames.indexOf(f.sponsor) < 0) {
+      var gone = document.createElement('option'); gone.value = f.sponsor; gone.textContent = 'Sponsor: ' + f.sponsor + ' (logo missing)'; sp.appendChild(gone);
+    }
+    sp.value = f.sponsor || '';
+    sp.onclick = function (e) { e.stopPropagation(); };
+    // Its name, said beside the logo on the stream. It belongs to the logo, so it shows on
+    // every fixture that has the same one.
+    var spn = document.createElement('input'); spn.type = 'text'; spn.className = 'fx-sponsor fx-spname'; spn.maxLength = 100;
+    spn.placeholder = 'Sponsor\'s name'; spn.title = 'The sponsor\'s name, shown beside the logo on the stream';
+    spn.value = f.sponsor_name || ''; spn.dataset.sponsor = f.sponsor || ''; spn.style.display = f.sponsor ? '' : 'none';
+    spn.onclick = function (e) { e.preventDefault(); e.stopPropagation(); spn.focus(); };
+    var save = async function (body) {
+      var r = await apiFetch('/fixtures/sponsor', {method: 'POST', body: JSON.stringify(Object.assign({match: f.id, sponsor: sp.value}, body))});
+      var dd = {}; try { dd = await r.json(); } catch (e) {}
+      if (!r.ok || !dd.ok) { sp.value = f.sponsor || ''; spn.value = f.sponsor_name || ''; mgMsg('fx-status', dd.error || 'Could not save that.', true); return; }
+      f.sponsor = sp.value; f.sponsor_name = dd.name || '';
+      spn.dataset.sponsor = f.sponsor; spn.style.display = f.sponsor ? '' : 'none';
+      list.querySelectorAll('.fx-spname').forEach(function (i) { if (i.dataset.sponsor === f.sponsor) i.value = f.sponsor_name; });
+      mgMsg('fx-status', f.sponsor ? 'Sponsor ' + (f.sponsor_name || f.sponsor) + ' for ' + f.team + ' v ' + f.opp + '.' : 'No match sponsor for ' + f.team + ' v ' + f.opp + '.');
+    };
+    sp.onchange = function () { save({}); };
+    spn.onchange = function () { save({name: spn.value}); };
+    row.appendChild(cb); row.appendChild(what); row.appendChild(sp); row.appendChild(spn); row.appendChild(b);
+    list.appendChild(row);
+  });
+  mgMsg('fx-status', FX.length ? FX.length + ' match' + (FX.length === 1 ? '' : 'es') + (d.later ? ' (' + d.later + ' more after that)' : '') + '.'
+    : 'No matches on PlayCricket in that week' + (d.later ? ' (' + d.later + ' later on: use the arrow or the dates)' : '') + '.');
+  fxCount();
+}
+function fxTicked() {
+  return Array.prototype.map.call(document.querySelectorAll('#fx-list input[data-id]:checked'), function (c) { return c.dataset.id; });
+}
+function fxCount() {
+  var n = fxTicked().length, b = document.getElementById('fx-make');
+  b.disabled = n === 0;
+  b.textContent = '\u{1F4CB} Make fixture list graphic' + (n ? ' (' + n + ')' : '');
+}
+async function fxMakeList() {
+  var res = document.getElementById('fx-results');
+  res.textContent = '';
+  mgMsg('fx-status', 'Making the fixture list…');
+  var r = await apiFetch('/graphics/fixture_list', {method: 'POST', body: JSON.stringify({ids: fxTicked()})});
+  var d = {}; try { d = await r.json(); } catch (e) {}
+  if (!r.ok || !d.ok) { mgMsg('fx-status', d.error || ('Failed (' + r.status + ')'), true); return; }
+  mgMsg('fx-status', 'Saved in ' + d.path + '.');
+  for (var i = 0; i < d.files.length; i++) {
+    var f = d.files[i];
+    var url = await mgBlobURL('/graphics/file?folder=' + encodeURIComponent(d.folder) + '&file=' + encodeURIComponent(f.file));
+    var tile = document.createElement('div'); tile.className = 'mg-result';
+    var img = document.createElement('img'); img.src = url; img.alt = f.title; tile.appendChild(img);
+    var t = document.createElement('div'); t.textContent = f.title + (f.template === 'built-in' ? ' (built-in look)' : ''); tile.appendChild(t);
+    var a = document.createElement('a'); a.href = url; a.download = d.folder + ' - ' + f.file; a.textContent = 'Download';
+    tile.appendChild(a);
+    res.appendChild(tile);
+  }
+  await spLoad(d.folder);
+}
+
+async function makeGraphics(when) {
+  // Pre-match graphics have their own card (Before the game), with their own box and results.
+  var sfx = when === 'before' ? '-before' : '';
+  var status = 'mg-status' + sfx;
+  var match = (document.getElementById('mg-match' + sfx).value || '').trim();
+  var res = document.getElementById('mg-results' + sfx);
+  res.textContent = '';
+  mgMsg(status, 'Asking PlayCricket for the scorecard…');
+  var r = await apiFetch('/graphics/make', {method: 'POST', body: JSON.stringify({match: match, when: when})});
+  var d = {}; try { d = await r.json(); } catch (e) {}
+  if (!r.ok || !d.ok) { mgMsg(status, d.error || ('Failed (' + r.status + ')'), true); return; }
+  var head = d.match.our_team + ' v ' + d.match.opp_team + ', ' + d.match.date + ': ' + d.files.length + ' graphic' + (d.files.length === 1 ? '' : 's') +
+    ', saved in ' + d.path + '.';
+  mgMsg(status, head + ((d.warnings || []).length ? ' ' + d.warnings.join(' ') : ''));
+  for (var i = 0; i < d.files.length; i++) {
+    var f = d.files[i];
+    var url = await mgBlobURL('/graphics/file?folder=' + encodeURIComponent(d.folder) + '&file=' + encodeURIComponent(f.file));
+    var tile = document.createElement('div'); tile.className = 'mg-result';
+    var img = document.createElement('img'); img.src = url; img.alt = f.title; tile.appendChild(img);
+    var t = document.createElement('div'); t.textContent = f.title + (f.template === 'built-in' ? ' (built-in look)' : ''); tile.appendChild(t);
+    var a = document.createElement('a'); a.href = url; a.download = d.folder + ' - ' + f.file; a.textContent = 'Download';
+    tile.appendChild(a);
+    res.appendChild(tile);
+  }
+  await spLoad(d.folder);
+}
+
+// ── The layout editor: the background with each box on it, dragged into place ──
+// The pictures a box on the open template can show: the shared ones, and any of its own
+// (the fixture list's opposition badges, one a line).
+function mgPictures() { var k = MGED && mgKind(MGED.kind); return (k && k.pictures) || (MG && MG.pictures) || []; }
+function mgKind(key) { return (MG && MG.kinds || []).filter(function (k) { return k.key === key; })[0]; }
+function mgSample(kind) {
+  var out = {};
+  (mgKind(kind).fields || []).forEach(function (f) { out[f.key] = f.example; });
+  return out;
+}
+function mgFill(text, data) {
+  return String(text || '').replace(/\{([a-z0-9_]+)\}/g, function (m, k) { return data[k] !== undefined ? data[k] : ''; });
+}
+async function mgOpen(kind) {
+  var k = mgKind(kind);
+  if (!k) return;
+  MGED = {kind: kind, t: JSON.parse(JSON.stringify(k.template)), sel: -1, bg: ''};
+  MGED.t.boxes = MGED.t.boxes || [];
+  document.getElementById('mg-editor').style.display = '';
+  document.getElementById('mg-ed-title').textContent = k.label + (k.has_background ? '' : ' — built-in background (upload a background to use yours)');
+  document.getElementById('mg-preview').style.display = 'none';
+  mgMsg('mg-ed-msg', 'Drag a box to move it, its corner to size it. Words shrink to fit their box.');
+  if (k.has_background) MGED.bg = await mgBlobURL('/graphics/background?kind=' + encodeURIComponent(kind) + '&t=' + Date.now());
+  // The plain background's colour: only for a graphic with no design of its own.
+  document.getElementById('mg-bgcol').style.display = k.has_background ? 'none' : 'inline-flex';
+  document.getElementById('mg-bgcol-in').value = MGED.t.colour || MG.colour || '#1a3a5c';
+  mgDraw();
+  document.getElementById('mg-editor').scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+function mgClose() { MGED = null; document.getElementById('mg-editor').style.display = 'none'; }
+var MG_FONT_WEIGHT = {'Medium': 500, 'SemiBold': 600, 'Bold': 700, 'ExtraBold': 800, 'Black': 900};
+function mgDraw() {
+  var t = MGED.t, stage = document.getElementById('mg-stage');
+  var width = Math.min(440, (stage.parentElement.clientWidth || 440) - 4);
+  MGED.scale = width / t.width;
+  stage.style.width = width + 'px';
+  stage.style.height = Math.round(t.height * MGED.scale) + 'px';
+  stage.style.background = MGED.bg ? '#000' : 'linear-gradient(180deg, ' + (MGED.t.colour || MG.colour || '#1a3a5c') + ', #070d16)';
+  stage.textContent = '';
+  if (MGED.bg) { var im = document.createElement('img'); im.src = MGED.bg; im.alt = ''; stage.appendChild(im); }
+  var sample = mgSample(MGED.kind);
+  t.boxes.forEach(function (b, i) {
+    var el2 = document.createElement('div');
+    el2.className = 'mg-box' + (b.type === 'image' ? ' img' + (b.round ? ' round' : '') : '') + (i === MGED.sel ? ' sel' : '');
+    el2.style.left = (b.x * MGED.scale) + 'px'; el2.style.top = (b.y * MGED.scale) + 'px';
+    el2.style.width = (b.w * MGED.scale) + 'px'; el2.style.height = (b.h * MGED.scale) + 'px';
+    if (b.type === 'image') {
+      var pic = mgPictures().filter(function (p) { return p.key === b.image; })[0];
+      el2.textContent = pic ? pic.label : b.image;
+    } else {
+      var sp = document.createElement('span');
+      var words = mgFill(b.text, sample);
+      sp.textContent = b.upper ? words.toUpperCase() : words;
+      var font = b.font || 'Barlow Condensed Bold';
+      var w = font.indexOf('Barlow Condensed') === 0 ? (MG_FONT_WEIGHT[font.split(' ').pop()] || 700) : 700;
+      sp.style.fontWeight = w;
+      sp.style.fontSize = Math.max(6, (b.size || b.h * 0.8) * MGED.scale) + 'px';
+      sp.style.color = b.colour || '#fff';
+      sp.style.textAlign = b.align === 'centre' ? 'center' : (b.align || 'left');
+      if (b.valign === 'top') el2.style.alignItems = 'flex-start';
+      el2.appendChild(sp);
+    }
+    var grip = document.createElement('div'); grip.className = 'grip'; el2.appendChild(grip);
+    el2.addEventListener('pointerdown', function (ev) { mgDrag(ev, i, ev.target === grip); });
+    stage.appendChild(el2);
+  });
+  mgProps();
+}
+function mgDrag(ev, i, resize) {
+  ev.preventDefault();
+  MGED.sel = i;
+  var b = MGED.t.boxes[i], s = MGED.scale;
+  var x0 = ev.clientX, y0 = ev.clientY, bx = b.x, by = b.y, bw = b.w, bh = b.h;
+  var target = ev.currentTarget;
+  target.setPointerCapture(ev.pointerId);
+  function move(e) {
+    var dx = (e.clientX - x0) / s, dy = (e.clientY - y0) / s;
+    if (resize) { b.w = Math.max(10, Math.round(bw + dx)); b.h = Math.max(10, Math.round(bh + dy)); }
+    else { b.x = Math.round(bx + dx); b.y = Math.round(by + dy); }
+    target.style.left = (b.x * s) + 'px'; target.style.top = (b.y * s) + 'px';
+    target.style.width = (b.w * s) + 'px'; target.style.height = (b.h * s) + 'px';
+  }
+  function up() {
+    target.removeEventListener('pointermove', move);
+    target.removeEventListener('pointerup', up);
+    mgDraw();
+  }
+  target.addEventListener('pointermove', move);
+  target.addEventListener('pointerup', up);
+  document.querySelectorAll('#mg-stage .mg-box').forEach(function (e, j) { e.classList.toggle('sel', j === i); });
+  mgProps();
+}
+function mgSetColour(v) {
+  MGED.t.colour = v;
+  document.getElementById('mg-bgcol-in').value = v || MG.colour || '#1a3a5c';
+  mgDraw();
+}
+function mgAddBox(type) {
+  var t = MGED.t;
+  var b = type === 'image'
+    ? {type: 'image', image: 'photo', x: t.width * 0.35, y: t.height * 0.35, w: t.width * 0.3, h: t.width * 0.3, fit: 'cover', round: true}
+    : {type: 'text', text: '{name}', x: t.width * 0.1, y: t.height * 0.4, w: t.width * 0.8, h: t.height * 0.08,
+       size: Math.round(t.height * 0.06), font: 'Barlow Condensed Bold', colour: '#ffffff', align: 'left', upper: false};
+  t.boxes.push(b);
+  MGED.sel = t.boxes.length - 1;
+  mgDraw();
+}
+function mgProps() {
+  var box = document.getElementById('mg-props');
+  box.textContent = '';
+  var b = MGED.t.boxes[MGED.sel];
+  if (!b) {
+    var p = document.createElement('div'); p.className = 'hint';
+    p.textContent = 'Pick a box on the design to change it, or add words or a picture. Each box of words has its own font, size and colour; words use {fields}: the match\'s values go in their place.';
+    box.appendChild(p); return;
+  }
+  function field(label, input) {
+    var l = document.createElement('label'); l.textContent = label; box.appendChild(l); box.appendChild(input); return input;
+  }
+  function select(opts, value, onchange) {
+    var s = document.createElement('select');
+    opts.forEach(function (o) { var op = document.createElement('option'); op.value = o[0]; op.textContent = o[1]; s.appendChild(op); });
+    s.value = value; s.onchange = function () { onchange(s.value); mgDraw(); }; return s;
+  }
+  function number(v, on) {
+    var n = document.createElement('input'); n.type = 'number'; n.value = Math.round(v);
+    n.onchange = function () { on(parseFloat(n.value) || 0); mgDraw(); }; return n;
+  }
+  if (b.type === 'image') {
+    field('Picture', select(mgPictures().map(function (p) { return [p.key, p.label]; }), b.image, function (v) { b.image = v; }));
+    field('Fit', select([['contain', 'Show all of it (logos, badges)'], ['cover', 'Fill the box (photos)']], b.fit || 'contain', function (v) { b.fit = v; }));
+    field('Up and down', select([['', 'Middle of the box'], ['bottom', 'Standing on the bottom (a cut-out)']], b.valign === 'bottom' ? 'bottom' : '', function (v) { if (v) b.valign = v; else delete b.valign; mgDraw(); }));
+    var fl = document.createElement('label'); var fc = document.createElement('input'); fc.type = 'checkbox'; fc.checked = !!b.fade;
+    fc.onchange = function () { if (fc.checked) b.fade = true; else delete b.fade; mgDraw(); };
+    fl.appendChild(fc); fl.appendChild(document.createTextNode(' Fade out at the bottom')); box.appendChild(fl);
+    var rl = document.createElement('label'); var rc = document.createElement('input'); rc.type = 'checkbox'; rc.checked = !!b.round;
+    rc.onchange = function () { b.round = rc.checked; mgDraw(); };
+    rl.appendChild(rc); rl.appendChild(document.createTextNode(' In a circle')); box.appendChild(rl);
+  } else {
+    var ta = document.createElement('textarea'); ta.rows = 2; ta.value = b.text || '';
+    ta.oninput = function () { b.text = ta.value; };
+    ta.onchange = function () { mgDraw(); };
+    field('Words', ta);
+    var ins = select([['', 'Insert a field…']].concat((mgKind(MGED.kind).fields || []).map(function (f) {
+      return [f.key, f.label + (f.example ? ' — ' + f.example.split('\n')[0] : '')]; })), '', function (v) {
+        if (v) b.text = (b.text || '') + '{' + v + '}'; });
+    box.appendChild(ins);
+    field('Font', select((MG.fonts || []).map(function (f) { return [f, f]; }), b.font || 'Barlow Condensed Bold', function (v) { b.font = v; }));
+    var row = document.createElement('div'); row.className = 'row';
+    var sz = number(b.size || 40, function (v) { b.size = v; });
+    var col = document.createElement('input'); col.type = 'color'; col.value = /^#[0-9a-f]{6}$/i.test(b.colour || '') ? b.colour : '#ffffff';
+    col.oninput = function () { b.colour = col.value; mgDraw(); };
+    var c1 = document.createElement('div'); var l1 = document.createElement('label'); l1.textContent = 'Biggest size (px)'; c1.appendChild(l1); c1.appendChild(sz);
+    var c2 = document.createElement('div'); var l2 = document.createElement('label'); l2.textContent = 'Colour'; c2.appendChild(l2); c2.appendChild(col);
+    row.appendChild(c1); row.appendChild(c2); box.appendChild(row);
+    field('Line up', select([['left', 'Left'], ['centre', 'Centre'], ['right', 'Right']], b.align || 'left', function (v) { b.align = v; }));
+    field('Up and down', select([['', 'Middle of the box'], ['top', 'Top of the box']], b.valign || '', function (v) { if (v) b.valign = v; else delete b.valign; mgDraw(); }));
+    if (/\{players\}|\{player_\d+\}/.test(b.text || '')) {
+      // The team sheet's featured player is picked out in this colour.
+      var hc = document.createElement('input'); hc.type = 'color';
+      hc.value = /^#[0-9a-f]{6}$/i.test(b.highlight || '') ? b.highlight : '#e3b23c';
+      hc.oninput = function () { b.highlight = hc.value; };
+      field('Featured player\'s colour', hc);
+    }
+    var ul = document.createElement('label'); var uc = document.createElement('input'); uc.type = 'checkbox'; uc.checked = !!b.upper;
+    uc.onchange = function () { b.upper = uc.checked; mgDraw(); };
+    ul.appendChild(uc); ul.appendChild(document.createTextNode(' CAPITALS')); box.appendChild(ul);
+  }
+  var pos = document.createElement('div'); pos.className = 'row';
+  [['x', 'Left'], ['y', 'Top'], ['w', 'Width'], ['h', 'Height']].forEach(function (k) {
+    var c = document.createElement('div'); var l = document.createElement('label'); l.textContent = k[1];
+    c.appendChild(l); c.appendChild(number(b[k[0]], function (v) { b[k[0]] = v; })); pos.appendChild(c);
+  });
+  box.appendChild(pos);
+  var del = document.createElement('button'); del.type = 'button'; del.className = 'btn btn-test'; del.style.marginTop = '10px';
+  del.textContent = 'Remove this box';
+  del.onclick = function () { MGED.t.boxes.splice(MGED.sel, 1); MGED.sel = -1; mgDraw(); };
+  box.appendChild(del);
+}
+async function mgPreview() {
+  mgMsg('mg-ed-msg', 'Drawing it…');
+  var url = await mgBlobURL('/graphics/preview', {method: 'POST', body: JSON.stringify({kind: MGED.kind, boxes: MGED.t.boxes, colour: MGED.t.colour || ''})});
+  var img = document.getElementById('mg-preview');
+  if (!url) { mgMsg('mg-ed-msg', 'Could not draw the preview.', true); return; }
+  img.src = url; img.style.display = '';
+  mgMsg('mg-ed-msg', 'The preview uses made-up names and grey squares for pictures. Save to keep the layout.');
+}
+async function mgSave() {
+  var r = await apiFetch('/graphics/save', {method: 'POST', body: JSON.stringify({kind: MGED.kind, boxes: MGED.t.boxes, colour: MGED.t.colour || ''})});
+  var d = {}; try { d = await r.json(); } catch (e) {}
+  mgMsg('mg-ed-msg', d.ok ? 'Saved. The next graphics made use this layout.' : (d.error || 'Could not save it.'), !d.ok);
+  if (d.ok) { var k = MGED.kind; await loadGraphicsTemplates(); var kk = mgKind(k); if (kk && MGED) MGED.t.default = false; }
+}
+
 async function addSponsorPicture(input) {
   var file = input.files && input.files[0];
   input.value = '';
@@ -1692,7 +2389,7 @@ async function addSponsorPicture(input) {
   picMsg('sponsors', 'Uploading…');
   try {
     var d = await uploadPicture('sponsors', file, '');
-    picMsg('sponsors', 'Saved — it\'s this weekend\'s logo now.');
+    picMsg('sponsors', 'Saved — it\'s the match sponsor\'s logo now.');
     var f = document.getElementById('sponsor_id');
     if (f) { f.value = cleanName(d.file); if (typeof showSponsorPreview === 'function') showSponsorPreview(); }
   } catch (e) { picMsg('sponsors', e.message, true); }
@@ -1700,7 +2397,7 @@ async function addSponsorPicture(input) {
 }
 async function useSponsor(id) {
   var r = await apiFetch('/state', {method: 'POST', body: JSON.stringify({sponsor_id: id})});
-  picMsg('sponsors', r.ok ? 'Logo ' + id + ' is on the sponsor strap this weekend.' : 'Could not change it.', !r.ok);
+  picMsg('sponsors', r.ok ? 'Logo ' + id + ' is the match sponsor\'s logo now.' : 'Could not change it.', !r.ok);
   var f = document.getElementById('sponsor_id');
   if (f && r.ok) { f.value = id; if (typeof showSponsorPreview === 'function') showSponsorPreview(); }
   loadPictures('sponsors');
@@ -1919,16 +2616,8 @@ async function useSponsor(id) {
     <div class="field" style="margin-top:10px;">
       <label>Socials folder <span style="color:var(--muted);font-weight:400;">(optional — leave blank to use socials/ in the CricketStream folder)</span></label>
       <input type="text" id="socials_folder" placeholder="e.g. /Users/yourname/Documents/CricketStream/socials">
-      <p class="hint">Match photos for social posts (JPG/PNG). The match report tool lists these so you can attach one.</p>
+      <p class="hint">Where the graphics you make on the Social Media tab are saved (in <code>match-graphics</code> inside it).</p>
     </div>
-  </div>
-  <div class="card">
-    <h2>Squad roster</h2>
-    <label>Squad Roster — tells brothers apart</label>
-    <p class="hint" style="margin-bottom:8px;">One player per line as <b>number = Full Name</b> (e.g. <code>21 = Peter Smith</code>). The shirt number is unique per player, so this resolves same-surname brothers to the right stats and photo even when the scorebar shows only the surname. Add photos in the <b>Pictures</b> tab, which lists who in the squad still needs one. Enter it once per season.</p>
-    <textarea id="roster-text" rows="8" placeholder="21 = Peter Smith&#10;7 = James Smith&#10;14 = Michael Smith&#10;9 = Karl Jones&#10;23 = Jamie Jones" style="width:100%;background:var(--surface-2);border:1px solid rgba(255,255,255,0.1);border-radius:6px;color:var(--text);padding:10px;font-size:13px;font-family:monospace;box-sizing:border-box;resize:vertical;"></textarea>
-    <button class="btn btn-test" onclick="saveRoster()" style="margin-top:8px;width:100%;">Save roster</button>
-    <span id="roster-status" style="margin-left:10px;font-size:12px;"></span>
   </div>
 </div>
 </section>
@@ -1954,6 +2643,15 @@ function showTab(name) {
   if (name === 'pictures') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { loadAllPictures(); }, {once: true});
     else loadAllPictures();
+  }
+  if (name === 'players') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { plLoad(); }, {once: true});
+    else plLoad();
+  }
+  if (name === 'after') {
+    // The fixtures list asks PlayCricket once per visit to the page (Refresh asks again).
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { loadGraphicsTemplates(); spLoad(); if (!FX) fxLoad(false); }, {once: true});
+    else { loadGraphicsTemplates(); spLoad(); if (!FX) fxLoad(false); }
   }
 }
 (function () {
@@ -2987,13 +3685,13 @@ const FIELDS = ['social_handle','home_team','away_team','home_abbrev','away_abbr
   'pcs_output_folder','pcs_bridge_url','pcs_bridge_token','pcs_source','agent_host','match_url','match_notes','replay_folder',
   'obs_host','obs_password','obs_main_scene','obs_replay_scene','camera_rtsp_url','obs_camera_name',
   'camera2_rtsp_url','obs_camera2_name','obs_bowler_scene',
-  'youtube_title_template','youtube_description','youtube_privacy','youtube_category','anthropic_api_key','playcricket_api_key','ground_filter','umpire1_name','umpire2_name','competition_name','pc_match_id','replay_motto','logos_folder','headshots_folder','socials_folder','sponsor_name','sponsor_id','scorebar_style','scorebar_size'];
+  'youtube_title_template','youtube_description','youtube_privacy','youtube_category','anthropic_api_key','playcricket_api_key','ground_filter','umpire1_name','umpire2_name','competition_name','pc_match_id','replay_motto','logos_folder','headshots_folder','socials_folder','nvplay_matches_folder','sponsor_name','sponsor_id','club_sponsor_name','club_sponsor_id','club_sponsors_other','youth_sponsor_name','youth_sponsor_id','stream_sponsor_name','stream_sponsor_id','scorebar_style','scorebar_size'];
 const NUM_FIELDS = ['camera_spotter_minutes','max_overs','poll_interval','obs_port','replay_duration','max_clips',
   'camera_over_hold','camera_walkout_hold'];
 const DECIMAL_FIELDS = ['graphics_delay_seconds'];   // numbers that may have a decimal point
 const BOOL_FIELDS = ['demo_mode','junior_mode','graphics_fow','graphics_partnership',
   'graphics_lineup','graphics_boundary_flash','graphics_milestones',
-  'graphics_innings_summary','graphics_commentary_over','graphics_over_summary','graphics_partnership_display','graphics_runrate_trend','graphics_league_table','graphics_win_predictor','graphics_player_card','graphics_voice_commentary','graphics_camera_auto_cut','graphics_delay','graphics_h2h','graphics_club_milestones','break_reel','youtube_chapters','youtube_thumbnail','youtube_highlights','graphics_season_leaders','graphics_rain_radar','camera_spotter','replay_enabled','replay_on_fifty','use_widget','stream_auto_downshift','backup_recording','stream_av_watch','camera_walkout','replay_side_on'];
+  'graphics_innings_summary','graphics_commentary_over','graphics_over_summary','graphics_partnership_display','graphics_runrate_trend','graphics_league_table','graphics_win_predictor','graphics_player_card','graphics_player_sponsor','graphics_top_sponsors','graphics_highlight_cards','graphics_voice_commentary','graphics_camera_auto_cut','graphics_delay','graphics_h2h','graphics_club_milestones','break_reel','youtube_chapters','youtube_thumbnail','youtube_highlights','graphics_season_leaders','graphics_rain_radar','camera_spotter','replay_enabled','replay_on_fifty','use_widget','stream_auto_downshift','backup_recording','stream_av_watch','camera_walkout','replay_side_on','live_graphics_post_instagram','live_graphics_post_x','junior_player_graphics'];
 
 function badgeError(side) {
   document.getElementById('badge-'+side+'-img').style.display = 'none';
@@ -3030,38 +3728,6 @@ function checkBadges(homeId, awayId, homeAbbrev, awayAbbrev) {
   }
   check('home', homeId, homeAbbrev);
   check('away', awayId, awayAbbrev);
-}
-
-function parseRosterText(t) {
-  var r = {};
-  (t||'').split('\n').forEach(function(line){
-    var m = line.match(/^\s*(\d+)\s*[=,:\-\s]\s*(.+?)\s*$/);
-    if (m) r[m[1]] = m[2].trim();
-  });
-  return r;
-}
-function rosterToText(r) {
-  return Object.keys(r||{}).sort(function(a,b){return (+a)-(+b);})
-    .map(function(k){ return k + ' = ' + r[k]; }).join('\n');
-}
-async function loadRoster() {
-  try {
-    var s = await (await apiFetch('/state')).json();
-    var ta = document.getElementById('roster-text');
-    if (ta) ta.value = rosterToText(s.roster || {});
-  } catch(e){}
-}
-async function saveRoster() {
-  var ta = document.getElementById('roster-text');
-  var st = document.getElementById('roster-status');
-  if (!ta) return;
-  var roster = parseRosterText(ta.value);
-  try {
-    await apiFetch('/state', {method:'POST', headers:{'Content-Type':'application/json'},
-                           body: JSON.stringify({roster: roster})});
-    var n = Object.keys(roster).length;
-    if (st){ st.textContent = '✓ Saved ' + n + ' players'; st.style.color = '#34c759'; }
-  } catch(e){ if (st){ st.textContent = 'Error: ' + e.message; st.style.color = 'var(--bad)'; } }
 }
 
 async function loadLogoOptions() {  try {
@@ -3899,17 +4565,362 @@ async function compileHighlights() {
   } catch(e) { st.textContent = 'Could not reach server'; st.style.color='var(--bad)'; }
 }
 
-async function generateReport(type) {
+// Before writing a report, ask for NV Play's match file if the app has none for the match.
+let _reportPending = null;
+async function reportAskAdd(input) {
+  const type = _reportPending;
+  if (await uploadMatchFile(input) && type) { document.getElementById('report-ask').style.display = 'none'; generateReport(type, true); }
+}
+function reportAskWithout() {
+  const type = _reportPending;
+  document.getElementById('report-ask').style.display = 'none';
+  if (type) generateReport(type, true);
+}
+// ── The Players tab (playersheet.go): every club player's photo, sponsor and Scorecard Name.
+var PL = {sheet: null};
+function plMsg(t, bad) { var el = document.getElementById('pl-msg'); el.textContent = t || ''; el.style.color = bad ? 'var(--bad)' : 'var(--muted)'; }
+async function plLoad() {
+  try { PL.sheet = await (await apiFetch('/players')).json(); } catch (e) { plMsg('Could not reach the server.', true); return; }
+  plDraw();
+}
+async function plFetch() {
+  var b = document.getElementById('pl-fetch'); b.disabled = true; b.textContent = 'Asking PlayCricket…';
+  try {
+    var j = await (await apiFetch('/players/fetch', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{}'})).json();
+    if (!j.ok) throw new Error(j.error || 'PlayCricket did not answer');
+    plMsg(j.players + ' players from PlayCricket.');
+  } catch (e) { plMsg(e.message, true); }
+  b.disabled = false; b.textContent = 'Update from PlayCricket';
+  plLoad();
+}
+function plThumb(kind, pic) {
+  if (!pic) { var d = document.createElement('div'); d.className = 'pl-thumb'; d.textContent = 'none'; return d; }
+  var img = document.createElement('img'); img.className = 'pl-thumb'; img.loading = 'lazy'; img.alt = '';
+  img.src = '/library/file?kind=' + kind + '&file=' + encodeURIComponent(pic.file) + '&t=' + (pic.mtime || 0);
+  return img;
+}
+// A player's batting, bowling or fielding pictures: as many as the club has, added one at a
+// time, each removable. A cut-out (see-through edges) shows on a chequerboard.
+function plManyCell(p, action) {
+  var kind = 'player_' + action, pics = p[action] || [];
+  var what = action.charAt(0).toUpperCase() + action.slice(1);
+  var cell = document.createElement('div'); cell.className = 'pl-many';
+  pics.forEach(function (pic) {
+    var one = document.createElement('div'); one.className = 'pl-one' + (pic.cutout ? ' cut' : '');
+    var img = document.createElement('img'); img.loading = 'lazy'; img.alt = '';
+    img.title = what + (pic.cutout ? ' cut-out' : ' photo');
+    img.src = '/library/file?kind=' + kind + '&file=' + encodeURIComponent(pic.file) + '&t=' + (pic.mtime || 0);
+    var rm = document.createElement('button'); rm.type = 'button'; rm.textContent = '×'; rm.title = 'Remove this one';
+    rm.onclick = async function () {
+      if (!rm.dataset.sure) { rm.dataset.sure = '1'; rm.textContent = 'Remove?'; rm.className = 'sure'; setTimeout(function () { rm.dataset.sure = ''; rm.textContent = '×'; rm.className = ''; }, 4000); return; }
+      try {
+        var j = await (await apiFetch('/library/delete', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({kind: kind, file: pic.file})})).json();
+        if (!j.ok) throw new Error(j.error || 'Could not remove it');
+        plMsg(what + ' picture removed for ' + p.name + '.');
+      } catch (e) { plMsg(e.message, true); }
+      plLoad();
+    };
+    one.appendChild(img); one.appendChild(rm); cell.appendChild(one);
+  });
+  var f = document.createElement('input'); f.type = 'file'; f.accept = 'image/png,image/jpeg,image/webp'; f.hidden = true;
+  var add = document.createElement('button'); add.type = 'button'; add.className = 'pl-add';
+  add.textContent = pics.length ? '+ Another' : '+ Add';
+  add.title = 'Add a ' + action + ' photo or cut-out (a PNG with the background removed)';
+  add.onclick = function () { f.click(); };
+  f.onchange = async function () {
+    var file = f.files && f.files[0]; f.value = '';
+    if (!file) return;
+    try {
+      await uploadPicture(kind, file, p.id);
+      plMsg(what + ' picture added for ' + p.name + '.');
+    } catch (e) { plMsg(e.message, true); }
+    plLoad();
+  };
+  cell.appendChild(add); cell.appendChild(f);
+  return cell;
+}
+function plPicCell(p, kind, label) {
+  var pic = kind === 'headshots' ? p.photo : p.sponsor;
+  var what = kind === 'headshots' ? 'Photo' : 'Sponsor';
+  var cell = document.createElement('div'); cell.className = 'pl-pic' + (kind === 'player_sponsors' ? ' sp' : '');
+  cell.appendChild(plThumb(kind, pic));
+  var acts = document.createElement('div'); acts.className = 'pl-acts';
+  var f = document.createElement('input'); f.type = 'file'; f.accept = 'image/png,image/jpeg,image/webp'; f.hidden = true;
+  var add = document.createElement('button'); add.type = 'button'; add.textContent = pic ? 'Change…' : 'Add ' + label + '…';
+  add.onclick = function () { f.click(); };
+  f.onchange = async function () {
+    var file = f.files && f.files[0]; f.value = '';
+    if (!file) return;
+    try {
+      await uploadPicture(kind, file, p.id);
+      plMsg(what + ' saved for ' + p.name + '.');
+    } catch (e) { plMsg(e.message, true); }
+    plLoad();
+  };
+  acts.appendChild(add); acts.appendChild(f);
+  if (pic) {
+    var rm = document.createElement('button'); rm.type = 'button'; rm.textContent = 'Remove';
+    rm.onclick = async function () {
+      if (!rm.dataset.sure) { rm.dataset.sure = '1'; rm.textContent = 'Sure? Remove'; setTimeout(function () { rm.dataset.sure = ''; rm.textContent = 'Remove'; }, 4000); return; }
+      try {
+        var j = await (await apiFetch('/library/delete', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({kind: kind, file: pic.file})})).json();
+        if (!j.ok) throw new Error(j.error || 'Could not remove it');
+        plMsg(what + ' removed for ' + p.name + '.');
+      } catch (e) { plMsg(e.message, true); }
+      plLoad();
+    };
+    acts.appendChild(rm);
+  }
+  if (kind === 'player_sponsors') {
+    // Said beside the logo on the bar along the top: "Sam Penberthy Sponsored By ...".
+    var nm = document.createElement('input'); nm.type = 'text'; nm.className = 'pl-spname'; nm.maxLength = 100;
+    nm.placeholder = 'Sponsor\'s name'; nm.value = p.sponsor_name || '';
+    nm.title = 'The name of ' + p.name + '\'s sponsor, shown on the stream';
+    nm.onchange = async function () {
+      try {
+        var j = await (await apiFetch('/players/sponsor', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id: p.id, name: nm.value})})).json();
+        if (!j.ok) throw new Error(j.error || 'Could not save it');
+        p.sponsor_name = nm.value.trim();
+        plMsg(p.sponsor_name ? 'Sponsor\'s name saved for ' + p.name + '.' : 'Sponsor\'s name removed for ' + p.name + '.');
+      } catch (e) { nm.value = p.sponsor_name || ''; plMsg(e.message, true); }
+    };
+    acts.appendChild(nm);
+  }
+  cell.appendChild(acts);
+  return cell;
+}
+function plDraw() {
+  var d = PL.sheet || {}, list = document.getElementById('pl-list'), sum = document.getElementById('pl-summary');
+  list.textContent = '';
+  var players = d.players || [];
+  if (!players.length) {
+    sum.textContent = d.can_fetch ? 'No players yet: press Update from PlayCricket.' :
+      'Add the PlayCricket API key and the club\'s PlayCricket ID in Setup, then press Update from PlayCricket.';
+    return;
+  }
+  var photos = players.filter(function (p) { return p.photo; }).length, sps = players.filter(function (p) { return p.sponsor; }).length;
+  sum.textContent = players.length + ' players' + (d.fetched ? ' (from PlayCricket ' + d.fetched + ')' : '') + ' · ' + photos + ' with a photo · ' +
+    sps + ' with a sponsor · ' + (d.clashes ? d.clashes + ' sharing a surname' : 'no surnames shared') +
+    (d.new ? ' · ' + d.new + ' new' : '');
+  var feed = document.getElementById('pl-feed'), issues = d.scorer_names || [];
+  feed.style.display = issues.length ? '' : 'none';
+  feed.textContent = issues.length ? '⚠ In today\'s match: ' + issues.map(function (i) { return i.text; }).join('; ') +
+    '. Ask the scorer to give each their own Scorecard Name, as on PlayCricket.' : '';
+  var t = (document.getElementById('pl-find').value || '').trim().toLowerCase(), show = document.getElementById('pl-show').value;
+  var head = document.createElement('div'); head.className = 'pl-row pl-head';
+  ['Player', 'Headshot', 'Batting', 'Bowling', 'Fielding', 'Sponsor'].forEach(function (h) { var c = document.createElement('div'); c.textContent = h; head.appendChild(c); });
+  list.appendChild(head);
+  var n = 0;
+  players.forEach(function (p) {
+    if (t && p.name.toLowerCase().indexOf(t) < 0) return;
+    if (show === 'clash' && !p.clash.length) return;
+    if (show === 'new' && !p.new) return;
+    if (show === 'nophoto' && p.photo) return;
+    if (show === 'noaction' && ((p.batting || []).length || (p.bowling || []).length || (p.fielding || []).length)) return;
+    if (show === 'nosponsor' && p.sponsor) return;
+    n++;
+    var row = document.createElement('div'); row.className = 'pl-row' + (p.clash.length ? ' clash' : '');
+    var nm = document.createElement('div'); nm.className = 'pl-name';
+    var b = document.createElement('b'); b.textContent = p.name; nm.appendChild(b);
+    if (p.new) {
+      var nb = document.createElement('span'); nb.className = 'pl-new'; nb.textContent = 'New';
+      nb.title = 'New on PlayCricket since ' + p.new; b.appendChild(nb);
+    }
+    var id = document.createElement('span'); id.textContent = 'PlayCricket ' + p.id; nm.appendChild(id);
+    if (p.clash.length) {
+      var w = document.createElement('span'); w.className = 'pl-warn';
+      w.textContent = '⚠ Shares a surname with ' + p.clash.join(', ') + ': may clash on the scorebar';
+      nm.appendChild(w);
+    }
+    row.appendChild(nm);
+    row.appendChild(plPicCell(p, 'headshots', 'photo'));
+    row.appendChild(plManyCell(p, 'batting'));
+    row.appendChild(plManyCell(p, 'bowling'));
+    row.appendChild(plManyCell(p, 'fielding'));
+    row.appendChild(plPicCell(p, 'player_sponsors', 'sponsor'));
+    list.appendChild(row);
+  });
+  if (!n) { var none = document.createElement('div'); none.className = 'pl-row'; none.textContent = 'Nobody matches.'; list.appendChild(none); }
+}
+
+// ── Posting to Instagram and X (social.go). Nothing is sent until Post is pressed on a
+// summary of exactly what goes, and a match already posted asks again.
+var SP = {folders: [], picks: [], accounts: {}, pending: null, texts: {}};
+function spMsg(text, bad) {
+  var el = document.getElementById('sp-status');
+  el.textContent = text || ''; el.style.color = bad ? 'var(--bad)' : 'var(--muted)';
+}
+function spAccountsLine() {
+  var a = SP.accounts || {}, bits = [];
+  var ig = a.instagram || {}, x = a.x || {};
+  bits.push('Instagram: ' + (ig.connected ? '@' + (ig.username || '?') + (ig.expires ? ' (token good to ' + ig.expires + ', renewed weekly)' : '') : 'not connected'));
+  bits.push('X: ' + (x.connected ? '@' + (x.username || '?') : 'not connected'));
+  if (ig.connected && !a.tunnel) bits.push('⚠ Cloudflare\'s tunnel program isn\'t here yet (Instagram collects the pictures through it): it\'s being fetched. If it doesn\'t arrive, Setup → Run pre-match check says why');
+  document.getElementById('sp-accounts').textContent = bits.join(' · ');
+}
+async function spLoad(pick) {
+  try { SP.accounts = await (await apiFetch('/socials/accounts')).json(); } catch (e) { SP.accounts = {}; }
+  spAccountsLine();
+  var d = {}; try { d = await (await apiFetch('/socials/graphics')).json(); } catch (e) {}
+  SP.folders = d.folders || [];
+  var sel = document.getElementById('sp-folder'), keep = sel.value;
+  sel.textContent = '';
+  if (!SP.folders.length) {
+    var o = document.createElement('option'); o.value = ''; o.textContent = 'No match graphics yet: make them above'; sel.appendChild(o);
+  }
+  SP.folders.forEach(function (f) {
+    var o = document.createElement('option'); o.value = f.folder; o.textContent = f.folder + ' (' + f.files.length + ')'; sel.appendChild(o);
+  });
+  if (pick) keep = pick;
+  if (keep && SP.folders.some(function (f) { return f.folder === keep; })) sel.value = keep;
+  spShowFolder();
+  if (pick) {
+    var f = SP.folders.filter(function (x) { return x.folder === pick; })[0];
+    (f ? f.files : []).forEach(function (n) { spToggle(n); });
+  }
+  spCount();
+}
+async function spShowFolder() {
+  var folder = document.getElementById('sp-folder').value, box = document.getElementById('sp-pics');
+  box.textContent = ''; SP.picks = [];
+  var f = SP.folders.filter(function (x) { return x.folder === folder; })[0];
+  if (!f) return;
+  for (var i = 0; i < f.files.length; i++) {
+    var name = f.files[i];
+    var tile = document.createElement('div'); tile.className = 'sp-pic'; tile.dataset.file = name;
+    var n = document.createElement('span'); n.className = 'sp-n'; tile.appendChild(n);
+    var img = document.createElement('img'); img.alt = name; tile.appendChild(img);
+    var t = document.createElement('div'); t.className = 'sp-t'; t.textContent = name; tile.appendChild(t);
+    tile.onclick = (function (nm) { return function () { spToggle(nm); }; })(name);
+    box.appendChild(tile);
+    mgBlobURL('/graphics/file?folder=' + encodeURIComponent(folder) + '&file=' + encodeURIComponent(name)).then((function (im) {
+      return function (url) { if (url) im.src = url; };
+    })(img));
+  }
+}
+function spToggle(name) {
+  var i = SP.picks.indexOf(name);
+  if (i >= 0) SP.picks.splice(i, 1); else SP.picks.push(name);
+  document.querySelectorAll('#sp-pics .sp-pic').forEach(function (el) {
+    var k = SP.picks.indexOf(el.dataset.file);
+    el.classList.toggle('on', k >= 0);
+    el.querySelector('.sp-n').textContent = k >= 0 ? String(k + 1) : '';
+  });
+  spCancel();
+}
+// How X counts a post: most characters 1, emoji and the like 2 (xWeight in social.go).
+function spXWeight(s) {
+  var n = 0;
+  for (var ch of s) {
+    var c = ch.codePointAt(0);
+    n += (c <= 0x10FF || (c >= 0x2000 && c <= 0x200D) || (c >= 0x2010 && c <= 0x201F) || (c >= 0x2032 && c <= 0x2037)) ? 1 : 2;
+  }
+  return n;
+}
+function spCount() {
+  var ig = document.getElementById('sp-ig-text').value, x = document.getElementById('sp-x-text').value;
+  var igN = Array.from(ig).length, xN = spXWeight(x);
+  var a = document.getElementById('sp-ig-count'), b = document.getElementById('sp-x-count');
+  a.textContent = '(' + igN + ' / 2200)'; a.style.color = igN > 2200 ? 'var(--bad)' : 'var(--muted)';
+  b.textContent = '(' + xN + ' / 280)'; b.style.color = xN > 280 ? 'var(--bad)' : 'var(--muted)';
+}
+function spUseText(which) {
+  // The one last written for it; else what's in the report box, if it's that kind.
+  var t = SP.texts[which] || '';
+  if (!t) t = document.getElementById('report-output').value || '';
+  if (!t || /^Generating /.test(t)) { spMsg('Generate the ' + (which === 'ig' ? 'match report' : 'social post') + ' in Match Report & Social Posts first.', true); return; }
+  document.getElementById(which === 'ig' ? 'sp-ig-text' : 'sp-x-text').value = t.trim();
+  spCount();
+}
+function spAsk(platform, again, before) {
+  var folder = document.getElementById('sp-folder').value;
+  var text = document.getElementById(platform === 'x' ? 'sp-x-text' : 'sp-ig-text').value.trim();
+  var acc = (SP.accounts || {})[platform] || {};
+  var label = platform === 'x' ? 'X' : 'Instagram';
+  if (!acc.connected) { spMsg('Connect the club\'s ' + label + ' account first (below).', true); return; }
+  var pics = SP.picks.slice();
+  if (platform === 'x' && pics.length > 4) { spMsg('X takes up to 4 pictures: untick ' + (pics.length - 4) + '.', true); return; }
+  if (platform === 'instagram' && !pics.length) { spMsg('Tick at least one picture for Instagram.', true); return; }
+  if (platform === 'x' && spXWeight(text) > 280) { spMsg('The X post is too long: X takes 280 characters.', true); return; }
+  if (platform === 'instagram' && Array.from(text).length > 2200) { spMsg('The caption is too long: Instagram takes 2,200 characters.', true); return; }
+  if (!text && !pics.length) { spMsg('Nothing to post.', true); return; }
+  SP.pending = {platform: platform, folder: folder, files: pics, text: text, again: !!again};
+  var what = pics.length ? pics.length + ' picture' + (pics.length === 1 ? '' : 's') + ' (' + pics.join(', ') + ')' : 'no pictures';
+  var head = (before ? 'This match was already posted to ' + label + ' (' + before + '). Post it again? ' : '') +
+    'Post ' + what + (text ? ' and the text in the box' : ' with no text') + ' to @' + (acc.username || '?') + ' on ' + label + '? It\'s public at once.';
+  document.getElementById('sp-confirm-text').textContent = head;
+  document.getElementById('sp-confirm').style.display = '';
+  spMsg('');
+}
+function spCancel() { SP.pending = null; document.getElementById('sp-confirm').style.display = 'none'; }
+async function spPost() {
+  var p = SP.pending; if (!p) return;
+  var yes = document.getElementById('sp-yes'); yes.disabled = true;
+  document.getElementById('sp-confirm').style.display = 'none';
+  spMsg(p.platform === 'x' ? 'Posting to X…' : 'Posting to Instagram… (this takes up to a minute)');
+  var d = {};
+  try {
+    var r = await apiFetch('/socials/post', {method: 'POST', body: JSON.stringify(p)});
+    d = await r.json();
+  } catch (e) { d = {error: 'Could not reach the server'}; }
+  yes.disabled = false; SP.pending = null;
+  if (d.posted_before) { spAsk(p.platform, true, d.at); return; }
+  if (!d.ok) { spMsg(d.error || 'It didn\'t post.', true); return; }
+  var el = document.getElementById('sp-status');
+  el.textContent = 'Posted: '; el.style.color = 'var(--ok)';
+  var a = document.createElement('a'); a.href = d.url; a.target = '_blank'; a.rel = 'noopener'; a.textContent = d.url; el.appendChild(a);
+}
+async function spSaveKeys(platform) {
+  var keys = platform === 'x' ? ['x_api_key', 'x_api_secret', 'x_access_token', 'x_access_secret'] : ['instagram_token'];
+  var body = {};
+  keys.forEach(function (k) { var el = document.getElementById('sp-' + k); if (el.value.trim()) body[k] = el.value.trim(); });
+  if (!Object.keys(body).length) { spMsg('Paste the ' + (platform === 'x' ? 'keys' : 'token') + ' first.', true); return; }
+  spMsg('Checking with ' + (platform === 'x' ? 'X' : 'Instagram') + '…');
+  var d = {};
+  try { d = await (await apiFetch('/socials/accounts', {method: 'POST', body: JSON.stringify(body)})).json(); } catch (e) { d = {error: 'Could not reach the server'}; }
+  keys.forEach(function (k) { document.getElementById('sp-' + k).value = ''; });
+  if (d.accounts) { SP.accounts = d.accounts; spAccountsLine(); }
+  if (!d.ok) { spMsg(d.error || 'Not saved.', true); return; }
+  var acc = (d.accounts || {})[platform] || {};
+  spMsg(acc.connected ? 'Connected to @' + acc.username + '.' : 'Saved: ' + (platform === 'x' ? 'all four keys are needed.' : 'not checked yet.'));
+}
+async function spForget(platform) {
+  var d = {};
+  try { d = await (await apiFetch('/socials/accounts', {method: 'POST', body: JSON.stringify({clear: platform})})).json(); } catch (e) {}
+  if (d.accounts) { SP.accounts = d.accounts; spAccountsLine(); }
+  spMsg(d.ok ? 'Disconnected: the keys are gone from this laptop.' : (d.error || 'Could not.'), !d.ok);
+}
+
+async function generateReport(type, asked) {
   const out = document.getElementById('report-output');
   const st  = document.getElementById('report-status');
+  if (!asked) {
+    try {
+      const m = (document.getElementById('report-match').value || '').trim();
+      const c = await (await apiFetch('/report/matchfile?match=' + encodeURIComponent(m))).json();
+      if (c.ok && !c.has) {
+        _reportPending = type;
+        document.getElementById('report-ask').style.display = '';
+        st.textContent = ''; return;
+      }
+    } catch (e) {}
+  }
+  _reportPending = null;
+  document.getElementById('report-ask').style.display = 'none';
   out.value = 'Generating ' + (type==='social'?'social post':'match report') + '...';
   st.textContent = ''; st.style.color = 'var(--muted)';
   try {
     const url = '/report/generate' + (type==='social' ? '?type=social' : '');
-    const d = await (await apiFetch(url, {method: 'POST'})).json();
+    const match = (document.getElementById('report-match').value || '').trim();
+    const d = await (await apiFetch(url, {method: 'POST', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(match ? {match: match} : {})})).json();
     if (d.ok) {
       out.value = d.text;
-      st.textContent = 'Generated ' + new Date().toLocaleTimeString() + ' · edit before posting';
+      SP.texts[type === 'social' ? 'x' : 'ig'] = d.text;
+      const from = d.ball_by_ball === "NV Play's match file" ? "with the ball by ball from NV Play's match file"
+                 : d.ball_by_ball ? 'with the ball by ball from ' + d.ball_by_ball + ' (no match file)'
+                 : 'without the ball by ball (no match file)';
+      st.textContent = 'Generated ' + new Date().toLocaleTimeString() + ' ' + from + ' · edit before posting';
       st.style.color = 'var(--ok)';
       if (type==='social') loadSocialPhotos();
     } else {
@@ -3922,6 +4933,24 @@ async function generateReport(type) {
     st.textContent = 'Could not reach server';
     st.style.color = 'var(--bad)';
   }
+}
+
+// An NV Play match file for the report: kept for its PlayCricket match, which then goes in
+// the match box ready for Generate.
+async function uploadMatchFile(input) {
+  const file = input.files && input.files[0]; input.value = '';
+  const st = document.getElementById('matchfile-status');
+  if (!file) return false;
+  st.style.color = 'var(--muted)'; st.textContent = 'Reading ' + file.name + '...';
+  try {
+    const r = await apiFetch('/report/matchfile', {method: 'POST', headers: {'Content-Type': 'application/octet-stream'}, body: file});
+    const d = await r.json();
+    if (!d.ok) throw new Error(d.error || 'Could not read it');
+    document.getElementById('report-match').value = d.match;
+    st.style.color = 'var(--ok)';
+    st.textContent = 'PlayCricket match ' + d.match + ': ' + d.innings.join(', ') + ' (' + d.balls + ' balls). Ready to generate.';
+    return true;
+  } catch (e) { st.style.color = 'var(--bad)'; st.textContent = e.message; return false; }
 }
 
 function copyReport() {
@@ -3956,111 +4985,6 @@ async function loadSocialPhotos() {
       box.innerHTML = '<p class="hint">No photos found in socials folder. Add JPG/PNG files to use with posts.</p>';
     }
   } catch(e) { box.innerHTML = ''; }
-  // Also populate the Instagram backdrop dropdown
-  try {
-    const sel = document.getElementById('ig-photo');
-    if (sel) {
-      const d2 = await (await apiFetch('/social/photos')).json();
-      const cur = sel.value;
-      sel.innerHTML = '<option value="">Newest photo in socials folder</option>'
-        + (d2.photos || []).map(function(p){
-            return '<option value="'+esc(p)+'">'+esc(p)+'</option>'; }).join('');
-      sel.value = cur;
-    }
-  } catch(e) {}
-}
-
-let _matchTeams = {};   // match_id -> team_key (1st/2nd/3rd), for per-team photo folders
-async function loadRecentMatches() {
-  const sel = document.getElementById('ig-match');
-  const status = document.getElementById('ig-status');
-  if (status) { status.textContent = 'Loading recent results from PlayCricket…'; status.style.color = 'var(--accent)'; }
-  try {
-    const d = await (await apiFetch('/social/recent')).json();
-    if (!d.ok) { if (status) { status.textContent = d.error || 'Could not load results'; status.style.color = 'var(--bad)'; } return; }
-    _matchTeams = {};
-    (d.matches || []).forEach(function(m){ _matchTeams[m.id] = m.team_key || ''; });
-    sel.innerHTML = '<option value="">Streamed match (live data)</option>'
-      + (d.matches || []).map(function(m){
-          var tag = m.team_key ? (' [' + m.team_key + ' XI]') : '';
-          return '<option value="' + esc(m.id) + '">' + esc((m.label || m.id) + tag) + '</option>';
-        }).join('');
-    if (status) { status.textContent = (d.matches || []).length + ' recent match(es) loaded — pick one above'; status.style.color = 'var(--ok)'; }
-  } catch(e) { if (status) { status.textContent = 'Could not reach server'; status.style.color = 'var(--bad)'; } }
-}
-
-// When the chosen match changes, reload the backdrop list from that team's photo folder
-async function onMatchPick() {
-  const matchEl = document.getElementById('ig-match');
-  const team = matchEl ? (_matchTeams[matchEl.value] || '') : '';
-  const note = document.getElementById('ig-youth-note');
-  if (note) note.style.display = (team === 'youth') ? 'block' : 'none';
-  try {
-    const sel = document.getElementById('ig-photo');
-    if (!sel) return;
-    const d = await (await apiFetch('/social/photos?team=' + encodeURIComponent(team))).json();
-    const label = team ? ('Newest photo in socials/' + team) : 'Newest photo in socials folder';
-    sel.innerHTML = '<option value="">' + esc(label) + '</option>'
-      + (d.photos || []).map(function(p){ return '<option value="'+esc(p)+'">'+esc(p)+'</option>'; }).join('');
-  } catch(e) {}
-}
-
-async function generateIgGraphic() {
-  const status  = document.getElementById('ig-status');
-  const wrap    = document.getElementById('ig-preview-wrap');
-  const photoEl = document.getElementById('ig-photo');
-  const photo   = photoEl ? photoEl.value : '';
-  const matchEl = document.getElementById('ig-match');
-  const matchId = matchEl ? matchEl.value : '';
-  const team    = matchEl ? (_matchTeams[matchId] || '') : '';
-  if (status) { status.textContent = matchId ? 'Building graphic from PlayCricket result…' : 'Generating graphic (distilling match facts with Claude)...'; status.style.color = '#8060a0'; }
-  try {
-    const params = [];
-    if (photo)   params.push('photo='   + encodeURIComponent(photo));
-    if (matchId) params.push('match_id=' + encodeURIComponent(matchId));
-    if (team)    params.push('team='     + encodeURIComponent(team));
-    const url = '/social/image/generate' + (params.length ? ('?' + params.join('&')) : '');
-    const res = await apiFetch(url);   // GET — the endpoint reads ?photo= and ignores any body
-    // Parse defensively: an empty or non-JSON body should give a readable error,
-    // not a cryptic "Unexpected end of JSON input".
-    const text = await res.text();
-    let d;
-    try {
-      d = JSON.parse(text);
-    } catch (parseErr) {
-      const snippet = (text || '').trim().slice(0, 200);
-      throw new Error('Server returned ' + res.status + ' ' + res.statusText
-        + (snippet ? (' — ' + snippet) : ' (empty response)'));
-    }
-    if (d.ok) {
-      const bust = '/social/image/latest?t=' + Date.now();   // cache-bust the preview
-      const img = document.getElementById('ig-preview');
-      const dl  = document.getElementById('ig-download');
-      const cap = document.getElementById('ig-caption');
-      if (img) img.src = bust;
-      if (dl)  dl.href = bust;
-      if (cap) cap.value = d.caption || '';
-      if (wrap) wrap.style.display = 'block';
-      if (status) {
-        status.textContent = 'Done' + (d.used_photo ? (' — backdrop: ' + d.used_photo) : ' — plain backdrop (no photo found)');
-        status.style.color = 'var(--ok)';
-      }
-    } else {
-      if (status) { status.textContent = 'Error: ' + (d.error || 'unknown'); status.style.color = 'var(--bad)'; }
-    }
-  } catch(e) {
-    if (status) { status.textContent = 'Request failed: ' + e; status.style.color = 'var(--bad)'; }
-  }
-}
-
-function copyIgCaption() {
-  const cap = document.getElementById('ig-caption');
-  if (!cap) return;
-  cap.select();
-  try { document.execCommand('copy'); } catch(e) {}
-  if (navigator.clipboard) { navigator.clipboard.writeText(cap.value).catch(function(){}); }
-  const status = document.getElementById('ig-status');
-  if (status) { status.textContent = 'Caption copied to clipboard'; status.style.color = 'var(--ok)'; }
 }
 
 async function refreshSeasonStats() {
@@ -4253,7 +5177,7 @@ function updateDemoStyle(on) {
   }
 }
 
-async function fetchTodaysMatch() {
+async function fetchTodaysMatch(choose) {
   const key = document.getElementById('playcricket_api_key').value.trim();
   if (!key) { alert('Enter your API key first'); return; }
 
@@ -4268,7 +5192,7 @@ async function fetchTodaysMatch() {
   result_el.style.color  = 'var(--accent)';
 
   try {
-    const res  = await apiFetch('/match/fetch');
+    const res  = await apiFetch('/match/fetch' + (typeof choose === 'string' && choose ? '?choose=' + encodeURIComponent(choose) : ''));
     const data = await res.json();
 
     if (!data.ok) {
@@ -4305,8 +5229,22 @@ async function fetchTodaysMatch() {
     await loadState();
     checkBadges('', '', r.home_team, r.away_team);  // badges re-check after loadState
 
-    if (r.all_today > 1) {
-      result_el.textContent += ` (${r.all_today} matches today — loaded first home match)`;
+    // Several of ours today (a laptop at each): pick this laptop's.
+    const pick = document.getElementById('pc-api-pick'), sel = document.getElementById('pc-api-choose');
+    if (r.choices && r.choices.length > 1) {
+      sel.textContent = '';
+      r.choices.forEach(function (ch) {
+        const o = document.createElement('option'); o.value = ch.id; o.textContent = ch.label;
+        if (String(ch.id) === String(r.match_id)) o.selected = true;
+        sel.appendChild(o);
+      });
+      pick.style.display = 'block';
+      if (!r.settled) {
+        result_el.textContent += ` — ${r.choices.length} of our matches today: check this is this laptop's below`;
+        result_el.style.color = 'var(--warn, #e0a030)';
+      }
+    } else {
+      pick.style.display = 'none';
     }
 
   } catch(e) {
@@ -4323,7 +5261,6 @@ document.getElementById('home_abbrev')?.addEventListener('input',updatePreview);
 document.getElementById('away_abbrev')?.addEventListener('input',updatePreview);
 loadState().then(refreshSideOn);
 loadLogoOptions();
-loadRoster();
 loadDataStatus();
 
 // ── Match-day checklist ──────────────────────────────────────
@@ -4351,9 +5288,18 @@ async function runChecklistAction(action, btn) {
       + 'to anyone with the link (or as your broadcast settings say).')) return;
   if (btn) { btn.disabled = true; btn.textContent = 'Working…'; }
   try {
-    const res = await apiFetch('/checklist/action', { method: 'POST',
-      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: action }) });
-    const d = await res.json().catch(function () { return {}; });
+    const ask = async function (extra) {
+      const res = await apiFetch('/checklist/action', { method: 'POST',
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ action: action }, extra)) });
+      return res.json().catch(function () { return {}; });
+    };
+    let d = await ask({});
+    // Go live asks first about names the stream can't tell apart (players sharing a
+    // surname today): a question, never a stop.
+    if (d.confirm === 'names') {
+      if (!confirm(d.question + '\n\nGo live anyway?')) { refreshChecklist(); return; }
+      d = await ask({ names_checked: true });
+    }
     if (!d.ok && (d.error || d.message)) alertBanner(d.error || d.message);
   } catch (e) { alertBanner('Could not reach the server.'); }
   refreshChecklist();
@@ -4571,6 +5517,14 @@ async function pollHealth() {
     // Thermal (Mac and Windows — hidden where the OS has nothing to show). Windows' limit
     // counts power too, so a laptop off its charger shows here as well.
     var thermItem = document.getElementById('hl-thermal-item');
+    // A name from the scorer the app can't pin to one player (scorernames.go).
+    var nmItem = document.getElementById('hl-names-item'), nms = h.scorer_names || [];
+    nmItem.style.display = nms.length ? '' : 'none';
+    if (nms.length) {
+      hlSet('hl-names', 'hl-warn', nms.length === 1 ? nms[0].text : nms.length + ' unclear — see Players');
+      nmItem.title = nms.map(function (i) { return i.text; }).join('\n') +
+        '\nAsk the scorer to give each their own Scorecard Name, as on PlayCricket (Play-Cricket Scorer: Tools > Edit Database > Player).';
+    }
     if (h.thermal && h.thermal.available) {
       thermItem.style.display = '';
       if (h.thermal.throttled) hlSet('hl-thermal','hl-bad', 'slowed to ' + h.thermal.speed_limit_pct + '% — ' +

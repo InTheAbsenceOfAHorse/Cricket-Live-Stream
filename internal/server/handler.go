@@ -477,6 +477,20 @@ func headshotsFolder(s M) string {
 	return filepath.Join(appDir, "headshots")
 }
 
+// playerCutoutsFolder holds each player's cut-out (their photo with the background
+// removed, a PNG or WebP with see-through edges), named like a headshot. The team sheet
+// stands the featured player on it.
+func playerCutoutsFolder(M) string {
+	return filepath.Join(appDir, "player-cutouts")
+}
+
+// playerSponsorsFolder holds each player's own sponsor's logo, named like a headshot
+// (after the player, or a roster shirt number) and found by the same rules
+// (matchHeadshot), so a name that finds a player's photo finds their sponsor too.
+func playerSponsorsFolder(M) string {
+	return filepath.Join(appDir, "player-sponsors")
+}
+
 // seasonBuiltToday: the season stats exist and are today's.
 func seasonBuiltToday(ss M) bool {
 	return pyval.Truthy(ss["built"]) && ss["date"] == today()
@@ -743,6 +757,10 @@ func (c *ctx) doGET() {
 		}
 		c.json(M{"ok": len(agents) > 0, "agents": agents, "chosen": chosen, "error": errMsg})
 
+	case path == "/report/matchfile":
+		// Whether a report has NV Play's match file to read (reportpc.go).
+		c.json(reportMatchFile(c.q("match")))
+
 	case path == "/report/generate":
 		// It spends Anthropic credit, so it's a POST (handler_post.go): a GET is something
 		// a link, a prefetch or a reload can make.
@@ -775,6 +793,29 @@ func (c *ctx) doGET() {
 		h.Set("Content-Length", strconv.Itoa(len(csvText)))
 		c.w.WriteHeader(200)
 		io.WriteString(c.w, csvText)
+
+	case path == "/fixtures/upcoming":
+		// The club's coming matches, every side (fixturesahead.go), for the pre-match graphics.
+		if c.q("from") != "" || c.q("to") != "" {
+			out, status := fixturesBetween(c.q("from"), c.q("to"), c.q("force") == "1")
+			c.json(out, status)
+			break
+		}
+		days, _ := strconv.Atoi(c.q("days"))
+		out, status := upcomingFixtures(days, c.q("force") == "1")
+		c.json(out, status)
+
+	case path == "/players":
+		// The Players tab (playersheet.go): every club player, their pictures, their
+		// Scorecard Name and who shares it.
+		c.json(PlayersSheet())
+
+	case path == "/socials/accounts":
+		// Which of the club's accounts are connected (social.go): never a key.
+		c.json(SocialStatus())
+
+	case path == "/socials/graphics":
+		c.json(M{"folders": SocialGraphics()})
 
 	case path == "/social/photos":
 		tk := c.q("team")
@@ -872,9 +913,40 @@ func (c *ctx) doGET() {
 	case strings.HasPrefix(path, "/headshot/"):
 		c.headshot()
 
+	case strings.HasPrefix(path, "/player-sponsor/"):
+		// A player's own sponsor's logo (overlay.html's showPlayerSponsor). Open, like
+		// /headshot/: an <img> can't send the login.
+		c.playerPicture(len("/player-sponsor/"), playerSponsorsFolder(LoadState()))
+
+	case path == "/player-sponsors/today":
+		// Our XI's sponsors' logos, for the strip along the top (topsponsors.go).
+		c.playerSponsorsToday()
+
+	case strings.HasPrefix(path, "/player-sponsors/logo/"):
+		c.playerSponsorLogo()
+
 	case path == "/badges/fetch":
 		// How the season's badges fetch is getting on (Pictures tab).
 		c.json(seasonBadgesStatus())
+
+	case path == "/graphics/templates":
+		// Match graphics (matchgraphics.go): the templates, for the panel's editor.
+		if !c.checkToken() {
+			return
+		}
+		c.json(graphicsTemplates())
+
+	case path == "/graphics/background":
+		if !c.checkToken() {
+			return
+		}
+		c.graphicsBackground()
+
+	case path == "/graphics/file":
+		if !c.checkToken() {
+			return
+		}
+		c.graphicsFile()
 
 	case path == "/library":
 		// The Pictures tab's list (player names from the roster: behind the login).
@@ -1629,9 +1701,57 @@ func (c *ctx) socialImageGenerate() {
 }
 
 func (c *ctx) headshot() {
-	rawSeg, err := url.PathUnescape(c.path[10:])
+	// ECB guidance: a child's picture is never paired with their name. In junior match mode
+	// no picture of a player is served, for any card, whatever has been uploaded.
+	if juniorMode(LoadState()) {
+		c.notFound()
+		return
+	}
+	// ?for=batting|bowling|fielding (the highlight cards): one of the player's pictures of
+	// that kind, a photo first, else the headshot as always (playerpics.go). Nothing's
+	// noted as used: the card's picture stays put until a graphic moves the turn on.
+	if action := c.q("for"); action == "batting" || action == "bowling" || action == "fielding" {
+		rawSeg, err := url.PathUnescape(c.path[len("/headshot/"):])
+		if err != nil {
+			rawSeg = c.path[len("/headshot/"):]
+		}
+		name := strings.NewReplacer("/", "", `\`, "", ":", "").Replace(strings.Trim(rawSeg, "/"))
+		if id, _ := whoIs(name, c.q("num")); id != "" {
+			all := playerActionPictures(action, id)
+			var photos []string
+			for _, p := range all {
+				if !isCutoutPicture(p) {
+					photos = append(photos, p)
+				}
+			}
+			if len(photos) == 0 {
+				photos = all // a cut-out in the round frame beats no picture of the kind
+			}
+			if p := leastUsed(photos); p != "" {
+				c.file(p, mimeOfPicture(p), false)
+				return
+			}
+		}
+	}
+	c.playerPicture(len("/headshot/"), headshotsFolder(LoadState()))
+}
+
+func mimeOfPicture(p string) string {
+	switch strings.ToLower(filepath.Ext(p)) {
+	case ".jpg", ".jpeg":
+		return "image/jpeg"
+	case ".webp":
+		return "image/webp"
+	}
+	return "image/png"
+}
+
+// playerPicture serves the picture in hdir for the player named in the path after its
+// first skip bytes (and ?num=): a headshot, or a player's sponsor's logo.
+func (c *ctx) playerPicture(skip int, hdir string) {
+	rawSeg, err := url.PathUnescape(c.path[skip:])
 	if err != nil {
-		rawSeg = c.path[10:]
+		rawSeg = c.path[skip:]
 	}
 	rawSeg = strings.ReplaceAll(strings.Trim(rawSeg, "/"), "..", "")
 	name := strings.NewReplacer("/", "", `\`, "", ":", "").Replace(rawSeg)
@@ -1639,7 +1759,6 @@ func (c *ctx) headshot() {
 	// One method for both sides: a confirmed number wins (file-by-number or roster name),
 	// otherwise fall back to surname matching on the scorebar name.
 	resolved, byNum := resolvePlayer(name, num)
-	hdir := headshotsFolder(LoadState())
 	mimes := map[string]string{"png": "image/png", "jpg": "image/jpeg", "jpeg": "image/jpeg", "webp": "image/webp"}
 	var files []string
 	if entries, err := os.ReadDir(hdir); err == nil {
@@ -1655,7 +1774,17 @@ func (c *ctx) headshot() {
 		}
 	}
 	sort.Strings(files)
-	if f := matchHeadshot(files, resolved, num, byNum); f != "" {
+	// By PlayCricket ID first (whoIs: today's teams, then the club's list), then by name:
+	// the full name whoIs found finds a file named "Milo Nicholls" for "NICHOLLS".
+	id, full := whoIs(name, num)
+	f := pictureByID(files, id)
+	if f == "" {
+		f = matchHeadshot(files, full, num, byNum)
+	}
+	if f == "" && full != resolved {
+		f = matchHeadshot(files, resolved, num, byNum)
+	}
+	if f != "" {
 		ext := strings.ToLower(f[strings.LastIndex(f, ".")+1:])
 		c.file(filepath.Join(hdir, f), mimes[ext], false)
 		return
@@ -1724,6 +1853,10 @@ func (c *ctx) playerStats() {
 	name, num := c.q("name"), c.q("num")
 	// One method for both sides: number→roster if the surname matches, else surname.
 	lookupBy, _ := resolvePlayer(name, num)
+	pid, full := whoIs(name, num)
+	if pid != "" {
+		lookupBy = full // PlayCricket's own spelling: today's "NICHOLLS" is Milo
+	}
 	ss := seasonStatsCopy()
 	// Diagnostic: /player/stats?name=PENBERTHY&debug=1 shows why a name did or didn't match
 	if c.query.Get("debug") != "" {
@@ -1741,9 +1874,10 @@ func (c *ctx) playerStats() {
 		note := ""
 		if len(same) > 1 {
 			note = "more than one player shares this surname, so the surname-only match is " +
-				"suppressed — add them to the roster with shirt numbers"
+				"suppressed — give each their own Scorecard Name in Play-Cricket Scorer"
 		}
-		c.json(M{"query": name, "shirt_num": num, "resolved": lookupBy,
+		c.json(M{"query": name, "shirt_num": num, "resolved": lookupBy, "playcricket_id": pid,
+			"by_id":    pid != "" && len(gm(gm(ss, "by_id"), pid)) > 0,
 			"keys":     M{"full": k.full, "initsur": k.initsur, "surname": k.surname},
 			"full_hit": fullHit, "initsur_hit": initHit, "surname_hit": surHit,
 			"players_with_this_surname": same, "built": ss["built"], "note": note})
@@ -1762,7 +1896,14 @@ func (c *ctx) playerStats() {
 		return
 	}
 	out := M{"ready": true}
-	if rec := lookupSeasonStats(lookupBy); rec != nil {
+	// The player's own record by his PlayCricket ID, whatever he's called; else by name.
+	var rec M
+	if r := gm(gm(ss, "by_id"), pid); pid != "" && len(r) > 0 {
+		rec = M{"avg": gs(r, "avg", "—"), "hs": gs(r, "hs", "—"), "inn": gs(r, "inn", "—")}
+	} else {
+		rec = lookupSeasonStats(lookupBy)
+	}
+	if rec != nil {
 		for k, v := range rec {
 			out[k] = v
 		}
@@ -1775,11 +1916,22 @@ func (c *ctx) playerStats() {
 }
 
 func (c *ctx) matchFetch() {
-	// Today's match from the PlayCricket API, auto-filling state
+	// Today's match from the PlayCricket API, auto-filling state. With ?choose=<id>, the
+	// operator's pick of today's matches for this laptop (todaysmatch.go), kept for the day.
+	if id := trim(c.q("choose")); id != "" {
+		UpdateState(func(st M) { st["follow_match"] = time.Now().Format("2006-01-02") + ":" + id })
+	}
 	s := LoadState()
 	result := FetchTodaysMatch(trim(gs(s, "playcricket_api_key", "")), trim(gs(s, "home_club_id", "")))
 	if _, failed := result["error"]; !failed {
 		updates := M{}
+		if trim(c.q("choose")) != "" && pyval.Truthy(result["our_team"]) {
+			updates["follow_team"] = result["our_team"] // offered first next time
+		}
+		// A sponsor given to this match in Fixtures ahead is today's match sponsor.
+		if sp := trim(gs(gm(s, "fixture_sponsors"), pyval.Str(orNil(result["match_id"])), "")); sp != "" {
+			updates["sponsor_id"], updates["sponsor_name"] = sp, FixtureSponsorName(s, sp)
+		}
 		// The CLUB name ("Rivals CC"), not PlayCricket's team label ("1st XI", "Under 15")
 		// — the label alone reached the overlay, report and card.
 		opp := result["away_club"]
@@ -1817,6 +1969,8 @@ func (c *ctx) matchFetch() {
 		// A club with no badge yet gets the one from PlayCricket's match page (badgefetch.go).
 		fetchTodaysBadges(pyval.Str(orNil(result["match_id"])), pyval.Str(orNil(result["home_club_id"])),
 			pyval.Str(orNil(result["away_club_id"])), gs(s, "home_team", ""), pyval.Str(orNil(opp)))
+		// And the club's players (IDs for photos and sponsors) once a week.
+		RefreshClubPlayers()
 	}
 	_, failed := result["error"]
 	c.json(M{"ok": !failed, "result": result})
@@ -1925,6 +2079,8 @@ func (c *ctx) health() {
 			"badges": pyval.Truthy(s["home_club_id"]) && pyval.Truthy(s["away_club_id"])},
 		"watchdog":     M{"last_run_sec_ago": wdAgo, "runs": valOr(wd, "runs", 0), "fixes_applied": fixes},
 		"server":       selfMetrics(),
+		"scorer_names": ScorerNameIssues(),
+		"social_only":  socialOnly(s),
 		"thermal":      thermalState(),
 		"obs_bitrate":  obsBitrateSanityCheck(s),
 		"obs_recovery": obsGuardStatus(),
@@ -1955,7 +2111,9 @@ func (c *ctx) live(mutate bool) {
 	// unpin) is a side effect, so it belongs to the overlay's /live only — a panel poll
 	// observing a cleared match_url must not drop the overlay's cached widget state.
 	if mutate {
-		overlayPolled()
+		if !isSocialPoll(c.r) { // the server's own poll isn't the overlay (socialmode.go)
+			overlayPolled()
+		}
 		pcFromURL := 0
 		if mu := trim(gs(s, "match_url", "")); mu != "" {
 			pcFromURL, _ = strconv.Atoi(extractPCMatchID(mu))
@@ -2032,6 +2190,14 @@ func (c *ctx) live(mutate bool) {
 		pcsState["home_abbrev"] = strings.ToUpper(trim(gs(s, "home_abbrev", "")))
 		pcsState["away_abbrev"] = strings.ToUpper(trim(gs(s, "away_abbrev", "")))
 		pcsState["winPredictor"] = safeWinPrediction(pcsState, s)
+		if !juniorMode(s) {
+			addShortNames(pcsState) // "NICHOLLS MA" / "NICHOLLS MI" when two play today
+		}
+		LearnOurSide(pcsState)     // whose innings it is, from today's team sheets (ourside.go)
+		CheckScorerNames(pcsState) // a name that could be two players, or nobody (scorernames.go)
+		if team := trim(gs(pcsState, "battingTeamName", "")); team != "" {
+			pcsState["ourBatting"] = isOurTeam(team, s) // ourside.go: the overlay's colours and cards follow it
+		}
 		events := []M{}
 		if mutate {
 			notePlay(pcsState) // when a quality step up may restart the stream
@@ -2045,6 +2211,7 @@ func (c *ctx) live(mutate bool) {
 				LogBallData(pcsState)       // our own ball-by-ball database
 				LogLiveFigures(pcsState)    // the scorer's totals, for the report/card
 				LogMoments(pcsState)        // wickets and milestones, for the video's chapters
+				MakeLiveGraphics(pcsState)  // wicket and innings graphics (livegraphics.go)
 				LogClubMilestones(pcsState) // "passes 1,000 runs for the club" (career.go)
 			}()
 			// Hand buffered events to the overlay and clear — under the lock, so an

@@ -60,7 +60,7 @@ installer, no command windows: download one file, double-click it, and it sets i
 - [Control panel](#control-panel)
 - [Features at a glance](#features-at-a-glance)
 - [Player photos](#player-photos-new-in-v2)
-- [Squad roster](#squad-roster-new-in-v2)
+- [Scorecard Names](#scorecard-names)
 - [Club badges](#club-badges)
 - [Platform support](#platform-support)
 - [File structure](#file-structure)
@@ -467,7 +467,7 @@ You do not need to re-enter them manually.
 It lets you:
 - Set opposition name and kit colour
 - **Pick club badges** for either team from a dropdown (no need to name files perfectly)
-- **Edit the squad roster** — map shirt numbers to full player names so cards resolve correctly
+- **Players tab** — every club player from PlayCricket with their photo and sponsor, and who shares a surname
 - Turn individual graphics on or off
 - Test and configure replays
 - Enter your Anthropic API key (powers commentary, player-card stats prose, match reports, and social posts)
@@ -481,8 +481,10 @@ It lets you:
 - Cut between camera angles from the pinned bar (or press `C`)
 - Upload a sponsor logo from your phone and make its background transparent
 
-The panel has five tabs — **Match day**, **Graphics & sponsor**, **After the match**,
-**Pictures** (badges, player photos, sponsor logos and match photos) and **Setup** — under a
+The panel has six tabs — **Match day**, **Graphics & sponsor**, **Social Media** (graphics
+on your own templates before, during and after the game, the report, posting to Instagram
+and X, the clips and the match page), **Players** (each player's photo and sponsor, who's new,
+and who shares a surname), **Pictures** (badges and sponsor logos) and **Setup** — under a
 pinned bar with the live status, Save, the camera buttons and the match-day checklist.
 Drag a tile by the grip in its title to put each tab in your own order.
 
@@ -498,7 +500,7 @@ Drag a tile by the grip in its title to put each tab in your own order.
 | Fall-of-wicket card with dismissal detail | NV Play output file |
 | Player card with photo + season stats | NV Play output file + player photos (Pictures tab) + PlayCricket API key |
 | Opposition player stats | PlayCricket API key |
-| Squad roster (resolves brothers / duplicate accounts) | Set in control panel |
+| Scorecard Names (tell brothers / shared surnames apart) | Play-Cricket Scorer (the Players tab flags who needs one) |
 | Over summary / partnership / worm panels | NV Play output file |
 | Player milestones (50s/100s) | NV Play output file |
 | Boundary & six flashes | NV Play output file |
@@ -539,18 +541,10 @@ Drag a tile by the grip in its title to put each tab in your own order.
 
 Player cards show a circular headshot next to the batter's name and season stats.
 
-**Setup:** control panel → **Pictures** → Player photos → **Add photos…**, naming each
-after the player. With the squad roster entered, the tab lists who still needs a photo,
-with an **Add photo…** button beside each. Because NV Play provides surnames only, the
-overlay matches names loosely, so you don't have to be exact — any of these names will
-match a batter shown as "Smith":
-
-```
-Smith.jpg
-smith.png
-J_Smith.jpg
-JOHN_SMITH.png
-```
+**Setup:** control panel → **Players**: every player at the club, from PlayCricket, with
+**Add photo…** and **Add sponsor…** beside each. Photos are saved under the player's
+PlayCricket ID, so the scorebar, highlight cards and graphics all find them. Photos named
+after a player ("John Walker.jpg") in the photos folder still work too.
 
 Square images around 400x400 work best. Supported formats: JPG, PNG, WebP. No restart
 needed — add a photo and it appears the next time that batter comes in. If no photo is
@@ -559,35 +553,38 @@ found, the card simply shows initials instead.
 The photos are kept in `headshots/` beside CricketStream; a club that keeps them elsewhere
 can point Setup → **Where pictures are kept** at that folder.
 
-For players who share a surname (brothers are common at club level), you can also name a
-photo by **shirt number** — `21.png`, `28.jpg` — and the squad roster (below) will pin it
-to the right player.
-
 ---
 
-## Squad roster (new in v2)
+## Social media mode (when you can't stream)
 
-NV Play only sends surnames, so two brothers both show as "Smith", and a player with two
-PlayCricket accounts can appear twice in the stats. The squad roster solves both.
+For an away match, or a day with no camera: start match day and choose **Social media
+only** under "Are we streaming today?". OBS and YouTube stay closed. The scorer's feed is
+read as usual (NV Play on the laptop or the scorer's, or scoring by hand), and the live
+graphics are made from it: a wicket we take, a wicket we lose and the change of innings.
+Tick **Post each graphic to Instagram / X** to post each one as it's made (the accounts are
+set up in the Social Media tab); either way they're saved in the graphics folder. The
+ball-by-ball log and the match figures carry on too, so the match report works afterwards.
+It lasts for that day only: the next match day streams as normal.
 
-In the control panel, open **Squad Roster** and enter one player per line, mapping their
-**shirt number** to their **full name**:
+## Scorecard Names
 
-```
-21 = Steve Smith
-28 = John Smith
-14 = Paul Smith
-```
+NV Play sends the name the scorer has for each player, its **Scorecard Name**, which is
+usually just the surname, so two brothers both show as "SMITH". The **Players** tab flags
+the players who share a surname. If two of them play in the same match, give each their
+own Scorecard Name in Play-Cricket Scorer (Tools → Edit Database → Player), as their full
+name or initial and surname ("STEVE SMITH" or "S SMITH"). The app matches that to the team
+on PlayCricket, so it knows exactly who each one is for their photo, sponsor, season stats,
+milestones, the live graphics and whose innings it is. Once is enough; it carries over from
+match to match.
 
-The PCS Pro template sends each batter's shirt number alongside their name, so the overlay
-uses the number to look up the correct full name — and from there the correct photo and the
-correct season stats. Brothers no longer get mixed up, and where a player has more than one
-PlayCricket account the stats use their most-played (regular) account automatically.
-
-You only need to do this once per season, and only for players whose surname is shared or
-ambiguous. Everyone else resolves fine by surname alone. For this to work, the scorer's
-NV Play / PCS Pro squad must have shirt numbers assigned, and you must deploy the v2
-`scoreboard.template` (see the upgrade notes in `CHANGELOG.md`).
+The pre-match check names any players sharing a surname in today's match, and **Go live**
+asks about them before the stream starts (answer "go live anyway" if the scorer has already
+done it: it never stops the stream). During the match, a name the app can't pin to one
+player (it could be two, or it's on neither team sheet), batter, bowler or the fielder in a
+dismissal, puts a box on top of every window on the scorer's laptop (on Windows) with the
+fix: the streaming laptop, or the scoring laptop in two-laptop mode. It doesn't take the
+keyboard, so a key pressed for the next ball still goes to Play-Cricket Scorer. It's also on
+the Health bar and the Players tab.
 
 **Checking a player's stats match.** If a card shows a photo but no stats (or you suspect
 the wrong record), open this in a browser while the server is running:
@@ -803,7 +800,7 @@ a control-panel health strip and a quickstart pre-flight check; threaded server;
 security (secrets no longer readable from the browser, atomic state writes, escaped names).
 
 **v2.0** — Broadcast layer release. Player cards with photos and live PlayCricket season
-stats for both sides; squad roster (shirt numbers) to resolve brothers, shared surnames,
+stats for both sides; squad roster (shirt numbers, since replaced by the scorer's own Scorecard Names) to resolve brothers, shared surnames,
 and duplicate PlayCricket accounts; cumulative worm chart in team colours; full-word
 dismissals on the wicket card; AI over commentary, match reports, and social posts (Claude);
 automatic club-badge matching by PlayCricket club ID with a manual picker; drinks-break
@@ -877,8 +874,8 @@ It talks to these services, only to do what you've asked it to:
 | YouTube (Google) | Only if you sign in to YouTube from the control panel | The stream title and settings you choose |
 | Anthropic (Claude) | Only if you add an AI key and use the AI features | Match facts and figures for commentary and reports; with the camera spotter switched on, camera snapshots |
 | Open-Meteo | The weather graphic | Your ground's location |
-| Cloudflare | The upload speed test; a Cloudflare Tunnel only if you switch one on | Test data; the control panel's traffic through the tunnel |
-| GitHub | Checking for a newer version | Nothing beyond the request itself |
+| Cloudflare | The upload speed test; a Cloudflare Tunnel only if you switch one on; for the minute an Instagram post takes | Test data; the control panel's traffic through the tunnel; that post's pictures, to Instagram |
+| GitHub | Checking for a newer version; fetching Cloudflare's tunnel program (when Instagram posting or a tunnel needs it) and OBS's installer (Install OBS, where Windows has no winget) | Nothing beyond the request itself |
 | Discord | Only if you paste a webhook link into Settings → Alerts on Discord | The alert's words and your club's name |
 | RainViewer, OpenStreetMap | The rain radar, when it's shown | Your ground's location (as map tiles) |
 

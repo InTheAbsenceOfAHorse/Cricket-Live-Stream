@@ -424,6 +424,13 @@ func mergedMatchFacts() (M, M) {
 // there are any. hasData is false until an innings has actually started — callers must
 // refuse rather than let the model invent a match.
 func buildMatchSummary(cfg M) (string, bool) {
+	summary, has, _ := buildMatchSummarySource(cfg)
+	return summary, has
+}
+
+// buildMatchSummarySource is buildMatchSummary, and where its ball by ball came from
+// (matchFlow's source; "" for none).
+func buildMatchSummarySource(cfg M) (string, bool, string) {
 	snap := matchLogCopy()
 	db, innings := mergedMatchFacts()
 	// The DB names every wicket; the memory list starts afresh at a restart.
@@ -449,6 +456,9 @@ func buildMatchSummary(cfg M) (string, bool) {
 		head += " (" + comp + ")"
 	}
 	lines := []string{head}
+	if juniorMode(cfg) {
+		lines = append(lines, juniorReportNote)
+	}
 	tops := gm(db, "top_scorers")
 	for _, k := range sortedKeys(innings) {
 		r := innings[k].(M)
@@ -462,6 +472,14 @@ func buildMatchSummary(cfg M) (string, bool) {
 			lines = append(lines, "  Top scorers: "+strings.Join(s, "; "))
 		}
 	}
+	// How each innings went, from the scorer's ball by ball (ballflow.go): the story the
+	// totals can't tell.
+	teams := map[int]string{}
+	for _, k := range sortedKeys(innings) {
+		teams[atoiOr0(k)] = gs(innings[k].(M), "batting_team", "")
+	}
+	flow, source := matchFlow(CurrentMatchID(), teams, juniorMode(cfg))
+	lines = append(lines, flow...)
 	if len(fow) > 0 {
 		lines = append(lines, "Wickets:")
 		for i, w := range fow {
@@ -493,7 +511,7 @@ func buildMatchSummary(cfg M) (string, bool) {
 		}
 		lines = append(lines, "Key moments: "+strings.Join(s, " | "))
 	}
-	return strings.Join(lines, "\n"), len(innings) > 0
+	return strings.Join(lines, "\n"), len(innings) > 0, source
 }
 
 // GenerateMatchReport writes an AI match report ("report") or short social post
@@ -504,25 +522,40 @@ var GenerateMatchReport = func(reportType string) M {
 	if key == "" {
 		return M{"ok": false, "error": "No Anthropic API key set"}
 	}
-	summary, hasData := buildMatchSummary(cfg)
+	summary, hasData, source := buildMatchSummarySource(cfg)
 	if !hasData {
 		return M{"ok": false, "error": NoMatchDataError}
 	}
-	home := gsOr(cfg, "home_team", gs(cfg, "name", "Home"))
+	out := writeMatchReport(reportType, summary, gsOr(cfg, "home_team", gs(cfg, "name", "Home")), key)
+	out["ball_by_ball"] = source
+	return out
+}
+
+// reportNoSources keeps the facts' plumbing out of what's posted: the summary names where its
+// ball by ball came from ("NV Play's match file", "the live feed"), and a reader of the club's
+// website should never see that.
+const reportNoSources = "Never mention where these facts came from or that you were given them: " +
+	"no scorer's software, NV Play, match file, live feed, PlayCricket, scorecard or ball-by-ball data. "
+
+// writeMatchReport asks the AI for the report or social post from the facts in summary.
+func writeMatchReport(reportType, summary, home, key string) M {
 	var prompt string
 	var maxTok int64
 	if reportType == "social" {
 		prompt = fmt.Sprintf("You are running the social media for a village cricket club, %s. ", home) +
 			"Write a short, upbeat match-result post for Twitter/Instagram " +
 			"based on the facts below. Max 60 words. Use the club spirit — warm, proud, a little wit. " +
-			"You may use up to 3 tasteful hashtags and at most 1 emoji. Do NOT invent facts not present below.\n\n" +
+			"You may use up to 3 tasteful hashtags and at most 1 emoji. Do NOT invent facts not present below. " +
+			reportNoSources + "\n\n" +
 			summary + "\n\nPost:"
 		maxTok = 200
 	} else {
 		prompt = fmt.Sprintf("You are a cricket correspondent writing a match report for %s's club website. ", home) +
 			"Write an engaging, accurate report of 150-250 words " +
 			"based ONLY on the facts below. Cover the key passages of play, standout performers, and the result. " +
-			"Warm local-paper tone, not hyperbole. Do NOT invent statistics or names not present.\n\n" +
+			"Warm local-paper tone, not hyperbole. Do NOT invent statistics or names not present. " +
+			"The ball-by-ball lines say how each innings unfolded; credit runs to a batter only " +
+			"where a line names the batter. " + reportNoSources + "\n\n" +
 			summary + "\n\nMatch report:"
 		maxTok = 600
 	}

@@ -345,25 +345,30 @@ func items(m M) []M {
 // channel's NEWEST broadcast that isn't deleted.
 func findLiveBroadcast(yt *YTClient) (M, string, error) {
 	for _, status := range []string{"active", "upcoming"} {
-		r, err := yt.Get("liveBroadcasts", url.Values{"part": {"id,snippet"}, "broadcastStatus": {status},
+		r, err := yt.Get("liveBroadcasts", url.Values{"part": {"id,snippet,contentDetails"}, "broadcastStatus": {status},
 			"broadcastType": {"all"}, "maxResults": {"10"}})
 		if err != nil {
 			return nil, "", err
 		}
-		if it := items(r); len(it) > 0 {
+		if it := ytOnlyOurs(yt, items(r)); len(it) > 0 { // this laptop's, of several at once (ytmine.go)
 			return it[0], "", nil
 		}
 	}
-	r, err := yt.Get("liveBroadcasts", url.Values{"part": {"id,snippet,status"}, "mine": {"true"},
+	r, err := yt.Get("liveBroadcasts", url.Values{"part": {"id,snippet,status,contentDetails"}, "mine": {"true"},
 		"broadcastType": {"all"}, "maxResults": {"50"}})
 	if err != nil {
 		return nil, "", err
 	}
 	var all []M
-	for _, b := range items(r) {
+	for _, b := range ytOnlyOurs(yt, items(r)) {
 		if gs(gm(b, "status"), "lifeCycleStatus", "") != "revoked" {
 			all = append(all, b)
 		}
+	}
+	if len(all) == 0 && ytOwnStreamID(yt) != "" {
+		return nil, "No broadcast on this laptop's stream key yet. In YouTube Studio, schedule this " +
+			"match's stream on the same key as this laptop's OBS (each laptop streaming a match " +
+			"needs a key of its own).", nil
 	}
 	if len(all) == 0 {
 		return nil, "No broadcast found on this YouTube account — create one in YouTube " +

@@ -12,6 +12,10 @@ talk_tls.pem*
 talk_session.json*
 session_epoch.txt*
 junior_names.json*
+club_players.json*
+player_names.json*
+social_posts.json*
+featured_players.json*
 __pycache__/
 *.pyc
 *.log
@@ -37,6 +41,13 @@ sponsors/
 headshots/
 logos/
 socials/
+player-sponsors/
+player-cutouts/
+player-batting/
+player-bowling/
+player-fielding/
+picture_uses.json*
+graphics-templates/
 
 # Match simulator output (rehearsal only)
 sim_pcs_output/
@@ -114,6 +125,7 @@ match_pages/
 # download / the copy it set aside.
 backups/
 logs/
+tools/
 CricketStream-*.zip
 *.download
 *.old
@@ -123,3 +135,4 @@ CricketStream-*.zip
 /bin/
 /dist/
 autostart_day.txt*
+match-files/

@@ -13,6 +13,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -36,6 +37,7 @@ const (
 var (
 	agentMu           sync.Mutex
 	agentLastMtime    float64
+	agentNames        []url.Values // names to put in a box on the scorer's laptop (tellScorer), oldest first
 	agentLastState    M
 	agentResolved     string // host:port we are currently talking to
 	agentLastError    string // human-readable, surfaced in the control panel
@@ -259,10 +261,17 @@ func ReadAgentFile(s M) M {
 	}
 	agentMu.Lock()
 	since := agentLastMtime
+	names := ""
+	if len(agentNames) > 0 { // a name for a box on the scorer's laptop (tellScorer)
+		names = "&" + agentNames[0].Encode()
+	}
 	agentMu.Unlock()
-	payload, err := agentGet(fmt.Sprintf("http://%s/pcs?since=%s", address, strconv.FormatFloat(since, 'f', -1, 64)), 5*time.Second)
+	payload, err := agentGet(fmt.Sprintf("http://%s/pcs?since=%s%s", address, strconv.FormatFloat(since, 'f', -1, 64), names), 5*time.Second)
 	agentMu.Lock()
 	defer agentMu.Unlock()
+	if err == nil && names != "" && len(agentNames) > 0 {
+		agentNames = agentNames[1:]
+	}
 	if err != nil {
 		agentLastError = fmt.Sprintf("Lost contact with the scorer laptop at %s: %v", address, err)
 		say("  ✗  %s", agentLastError)

@@ -51,6 +51,9 @@ func ChecklistStatus() M {
 	job["messages"] = append([]any{}, gl(checklistJob, "messages")...)
 	checklistJobMu.Unlock()
 	starting := gb(job, "running", false) && gs(job, "action", "") == "start_obs"
+	if socialOnly(st) {
+		return socialChecklist(st, t, job)
+	}
 
 	var res []map[string]any
 	if !local || checklistPortOpen(port) {
@@ -137,7 +140,7 @@ func ChecklistStatus() M {
 	case away != "" && away != "Opposition CC":
 		item("match", "Today's match", "done", "vs "+away+".", "", "")
 	case trim(gs(st, "playcricket_api_key", "")) != "":
-		item("match", "Today's match", "todo", "Opposition not set yet.", "fetch_match", "Fetch today's match")
+		item("match", "Today's match", "todo", "Opposition not set yet.", "fetch_match", "Select Match for Streaming")
 	default:
 		item("match", "Today's match", "todo", "Opposition not set — type it in Match day → Match.", "", "")
 	}
@@ -231,8 +234,18 @@ func checklistRunStartOBS() {
 }
 
 // ChecklistAction does one checklist step: (http status, body).
-func ChecklistAction(action string) (int, M) {
+func ChecklistAction(action string) (int, M) { return checklistAction(action, false) }
+
+// checklistAction is ChecklistAction with Go live's answer to its question about names
+// (namesChecked: asked and answered "go live anyway").
+func checklistAction(action string, namesChecked bool) (int, M) {
 	st := LoadState()
+	if socialOnly(st) {
+		switch action {
+		case "start_obs", "start_replay", "add_camera", "go_live":
+			return 200, M{"ok": false, "error": "Social media mode today: no OBS or YouTube. Start match day again to stream."}
+		}
+	}
 	switch action {
 	case "start_obs":
 		checklistJobMu.Lock()
@@ -263,6 +276,11 @@ func ChecklistAction(action string) (int, M) {
 		}
 		if gb(r[0], "outputActive", false) {
 			return 200, M{"ok": true, "message": "Already live."}
+		}
+		if !namesChecked {
+			if q := goLiveNamesQuestion(st); q != "" {
+				return 200, M{"ok": false, "confirm": "names", "question": q}
+			}
 		}
 		if r = obsCall(st, []obsws.Req{{Type: "StartStream"}}, 8*time.Second); r == nil || r[0] == nil {
 			return 200, M{"ok": false, "error": "OBS wouldn't start the stream — check the stream key (OBS → Settings → Stream)."}

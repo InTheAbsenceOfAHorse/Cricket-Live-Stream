@@ -160,11 +160,11 @@ console.log(JSON.stringify({ out: out, ended: ended }));`
 // pre-match "HOME — 0.0" and P1 until the openers were named.
 func TestScorebarBetweenTheInningsShowsTheReply(t *testing.T) {
 	src := overlayFunctions(t, "isReplyWaiting", "renderReplyWaiting", "renderScorebar", "updateTargetTracker",
-		"oversDisplay", "fmtSurname") + `
+		"oversDisplay", "fmtSurname", "setBarName", "shortName") + `
 var MAX_OVERS = 20, cfg = { home_team: 'Home CC' }, _weatherPrematch = false, _preMatchShow = false;
 function clearShowGraphics() {}
 var els = {};
-function el(id) { return els[id] || (els[id] = { textContent: '', innerHTML: '', className: '', style: {}, classList: { remove: function () {} } }); }
+function el(id) { return els[id] || (els[id] = { textContent: '', innerHTML: '', className: '', style: {}, classList: { remove: function () {}, toggle: function () {} } }); }
 var document = { getElementById: el };
 var gap = { innings: 2, score: 0, wickets: 0, overs: 0, targetRuns: 151, ballsRemaining: 120,
   battingTeamName: 'Rival CC', bowlingTeamName: 'Home CC', statusText: '—',

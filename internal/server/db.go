@@ -491,7 +491,7 @@ func ReconcileMatch(matchID string) M {
 	if !isDigits(matchID) {
 		// CurrentMatchID's date+teams fallback: PlayCricket only answers "404".
 		return M{"ok": false, "error": "This match isn't linked to a PlayCricket fixture " +
-			"(use \"Fetch today's match\" first), so there's no scorecard to check against."}
+			"(use \"Select Match for Streaming\" first), so there's no scorecard to check against."}
 	}
 	det, err := pcGetJSON(fmt.Sprintf("https://play-cricket.com/api/v2/match_detail.json?api_token=%s&match_id=%s", key, matchID), 15*time.Second)
 	if err != nil {

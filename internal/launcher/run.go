@@ -152,6 +152,12 @@ type Options struct {
 	// played through the real overlay once the server is up, to try the set-up with no
 	// scorer. Manual is ignored with it.
 	Practice bool
+	// Social is "social media only": a match we can't stream (away, or no camera). No OBS
+	// and no YouTube; the server polls the scorer's feed itself and the live graphics are
+	// made, and posted where PostInstagram / PostX say (nil = as the Social Media tab has
+	// it). nil = ask. Ignored with Practice: a practice match plays through OBS.
+	Social               *bool
+	PostInstagram, PostX *bool
 	// OpenPanel shows the control panel once the server is up (the app's window passes
 	// its own; nil = the default browser). token is the launcher's own login, "" with no
 	// club password.
@@ -159,6 +165,9 @@ type Options struct {
 	// ServerDown says the quick restarts ran out (true) and a later try answered (false), so
 	// the window can stop showing a control panel that isn't there.
 	ServerDown func(down bool)
+	// Unattended is a scheduled start: nobody to answer a question, so where there'd be one
+	// (which of today's matches) the best guess is taken.
+	Unattended bool
 	// Interrupt stops match day (the app's window sends on it); nil = Ctrl+C.
 	Interrupt <-chan os.Signal
 }
@@ -211,6 +220,25 @@ func Run(o Options) int {
 		log("Remote access mode — server will listen on all network interfaces", "ok")
 	} else {
 		log("Local mode — control panel accessible on this machine only", "ok")
+	}
+	fmt.Println()
+
+	// ── Streaming, or social media only ──
+	social := false
+	switch {
+	case o.Practice:
+	case o.Social != nil:
+		social = *o.Social
+	default:
+		fmt.Println("  What's today?")
+		fmt.Println()
+		fmt.Println("    [1] Stream the match — OBS and YouTube (recommended)")
+		fmt.Println("    [2] Social media only — no stream (an away match): the live graphics are still made and posted")
+		fmt.Println()
+		social = ask("  Enter 1 or 2 [1]: ", "1") == "2"
+	}
+	if social {
+		log("Social media only today — no OBS or YouTube. The scorer's feed makes the live graphics.", "ok")
 	}
 	fmt.Println()
 
@@ -271,6 +299,9 @@ func Run(o Options) int {
 				log(fmt.Sprintf("Skipped getting OBS ready (%v) — open OBS yourself", r), "warn")
 			}
 		}()
+		if social {
+			return
+		}
 		if obs.ManageOBSEnabled(cfgPath) {
 			log("Getting OBS ready...")
 			var wait func(string)
@@ -295,7 +326,23 @@ func Run(o Options) int {
 
 	// ── Today's match ──
 	log("Fetching today's match from PlayCricket API...")
-	match, why := FetchTodaysMatch(apiKey, clubID)
+	match, why := fetchTodaysMatch(apiKey, clubID, social)
+	// More than one of ours today (a laptop at every match): which is this laptop's? A
+	// scheduled start has nobody to ask, so it takes the side this laptop followed last.
+	if match != nil && len(match.Choices) > 1 && !match.Settled && !o.Unattended {
+		labels, def := make([]string, len(match.Choices)), 0
+		for i, c := range match.Choices {
+			labels[i] = c.Label
+			if c.Match.MatchID == match.MatchID {
+				def = i
+			}
+		}
+		if i, ok := console.Choose(fmt.Sprintf("We have %d matches today. Which one is this laptop for?", len(labels)), labels, def); ok {
+			chosen := match.Choices[i].Match
+			chosen.Choices, chosen.Settled = match.Choices, true
+			match = chosen
+		}
+	}
 	if match != nil {
 		log(fmt.Sprintf("Match found: %s vs %s", clubName, match.AwayTeam), "ok")
 		log("Competition: "+match.Competition, "ok")
@@ -312,14 +359,46 @@ func Run(o Options) int {
 
 	// ── match_state.json ──
 	var state M
-	if err := server.ReplaceState(func(exist M) M { state = BuildState(cfg, match, exist); return state }); err != nil {
+	if err := server.ReplaceState(func(exist M) M {
+		state = BuildState(cfg, match, exist)
+		// This laptop's match among today's, kept for the day so a restart doesn't ask again,
+		// and its side offered first next time (todaysmatch.go).
+		if match != nil && len(match.Choices) > 1 && match.Settled {
+			state["follow_match"] = time.Now().Format("2006-01-02") + ":" + match.MatchID
+			if match.Team != "" {
+				state["follow_team"] = match.Team
+			}
+		}
+		// A sponsor given to this match in Fixtures ahead is today's match sponsor.
+		if fs, ok := state["fixture_sponsors"].(map[string]any); ok && match != nil {
+			if sp, ok := fs[match.MatchID].(string); ok && strings.TrimSpace(sp) != "" {
+				state["sponsor_name"] = server.FixtureSponsorName(state, sp)
+				state["sponsor_id"] = sp
+			}
+		}
+		// A date, not a switch: tomorrow's server streams again by itself (socialmode.go).
+		state["social_only"] = ""
+		if social {
+			state["social_only"] = time.Now().Format("2006-01-02")
+		}
+		if o.PostInstagram != nil {
+			state["live_graphics_post_instagram"] = *o.PostInstagram
+		}
+		if o.PostX != nil {
+			state["live_graphics_post_x"] = *o.PostX
+		}
+		return state
+	}); err != nil {
 		console.Die("Couldn't write match_state.json", err.Error())
 	}
 	log("match_state.json written", "ok")
 
 	// ── Configure OBS ──
-	log("Configuring OBS...")
 	func() {
+		if social {
+			return
+		}
+		log("Configuring OBS...")
 		defer func() {
 			if r := recover(); r != nil {
 				log(fmt.Sprintf("OBS setup skipped: %v", r), "warn")
@@ -376,8 +455,10 @@ func Run(o Options) int {
 		console.Die("The stream server wouldn't start", err.Error())
 	}
 
+	// Once the server answers: log in, the season stats, the self-test, then the control
+	// panel (which is what takes the window past "Getting ready").
 	token := ""
-	if WaitForServer(20 * time.Second) {
+	whenUp := func() {
 		token = SessionToken(cfgPath)
 		PullSeasonStats(apiKey, token)
 		scoring := ""
@@ -398,13 +479,37 @@ func Run(o Options) int {
 				log("Stop it any time: control panel → Match day → Practice match", "")
 			}
 		}
-	} else {
-		log("Server didn't respond in time — season stats will load on the first player card", "warn")
-		if practice {
-			log("Start the practice from the control panel: Match day → Practice match", "")
-		}
 	}
-	if tel := startTelemetry(); tel != nil {
+	if WaitForServer(20 * time.Second) {
+		whenUp()
+	} else {
+		// A slow first answer (OBS just opened, the club record loading, a busy laptop)
+		// used to be the end of it: the panel was never opened and the window sat on
+		// "Getting ready" for good, though the server was fine a minute later. Keep
+		// waiting, and carry on the moment it answers.
+		log("The server is slow to answer — still waiting for it...", "warn")
+		go func() {
+			if WaitForServer(10 * time.Minute) {
+				log("The server is answering now", "ok")
+				whenUp()
+				return
+			}
+			log("The server still isn't answering after 10 minutes — stop match day and start it again", "warn")
+		}()
+	}
+	if social {
+		posts := []string{}
+		for _, p := range [][2]string{{"live_graphics_post_instagram", "Instagram"}, {"live_graphics_post_x", "X"}} {
+			if state[p[0]] == true {
+				posts = append(posts, p[1])
+			}
+		}
+		if len(posts) > 0 {
+			log("Each live graphic will be posted to "+strings.Join(posts, " and ")+" as it's made", "ok")
+		} else {
+			log("Live graphics will be made but not posted (switch posting on in Social Media → Live graphics)", "")
+		}
+	} else if tel := startTelemetry(); tel != nil {
 		// Stopped with the launcher: it has no window, so a logger left behind would run
 		// unseen until the laptop is switched off, and the next match day would start a
 		// second one. It flushes every row, so stopping it loses nothing.
@@ -413,7 +518,9 @@ func Run(o Options) int {
 
 	fmt.Println()
 	fmt.Printf("  Control panel: http://localhost:%d/control\n", server.Port)
-	fmt.Printf("  Overlay:       http://127.0.0.1:%d/overlay\n", server.Port)
+	if !social {
+		fmt.Printf("  Overlay:       http://127.0.0.1:%d/overlay\n", server.Port)
+	}
 	if manual {
 		fmt.Printf("  Manual scoring: http://localhost:%d/scoring  ← set the match up here\n", server.Port)
 	}
@@ -1035,43 +1142,12 @@ func ReportSponsorAirtime() string {
 
 // OfferMatchReport offers an AI match report from the still-running server.
 func OfferMatchReport(token string) {
+	// The sponsors' airtime for the day. The match report used to be offered here too, a
+	// second way to do what the control panel's Social Media tab does (and the match page
+	// writes one by itself if there isn't one): it's written there now.
+	_ = token
 	fmt.Println()
-	airtime := ReportSponsorAirtime()
-	yes, ok := console.Confirm("Generate an AI match report for this game?", false)
-	if !ok {
-		return
-	}
-	if !yes {
-		fmt.Println("  No report generated.")
-		return
-	}
-	fmt.Println("  Generating report (needs your Anthropic API key)...")
-	d, err := postJSON("/report/generate", token, 60*time.Second)
-	if err != nil {
-		fmt.Printf("  Report generation failed: %v\n", err)
-		fmt.Println("  Tip: you can still generate it from the control panel (After the match tab) while the server is running.")
-		return
-	}
-	if d["ok"] != true {
-		fmt.Printf("  Could not generate report: %s\n", orStr(str(d, "error"), "unknown"))
-		return
-	}
-	text := str(d, "text")
-	fmt.Println()
-	fmt.Println("  ─── MATCH REPORT ─────────────────")
-	for _, l := range strings.Split(text, "\n") {
-		fmt.Println("  " + l)
-	}
-	fmt.Println("  ────────────────────────────────")
-	// Below the report, not in it: the report is written for the club's website, and an
-	// airtime figure in the middle would read like an advert.
-	if airtime != "" {
-		text += "\n\n---\nSponsor airtime\n" + airtime + "\n"
-	}
-	fn := assets.Join(fmt.Sprintf("match_report_%s.txt", time.Now().Format("2006-01-02")))
-	if os.WriteFile(fn, []byte(text), 0o644) == nil {
-		fmt.Printf("\n  Saved to: %s\n", fn)
-	}
+	ReportSponsorAirtime()
 }
 
 // ── Update check ──

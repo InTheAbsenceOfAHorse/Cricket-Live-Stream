@@ -192,7 +192,7 @@ func (a *App) autoStartTick() bool {
 		return false
 	}
 	remote, _ := homeInfo()["remote"].(bool) // the club's saved choice, as the clubhouse screen uses
-	if err := a.startMatchDay(remote, false, false); err != nil {
+	if err := a.startDay(dayChoice{Remote: remote, Unattended: true}); err != nil {
 		st.mu.Lock()
 		st.lastError = err.Error()
 		st.mu.Unlock()

@@ -53,12 +53,18 @@ func DefaultState() M {
 		"graphics_over_summary":        true,
 		"graphics_partnership_display": true,
 		"graphics_runrate_trend":       true,
-		"graphics_league_table":        true, // /league/table context panel
-		"graphics_h2h":                 true, // head to head in the pre-match show
-		"graphics_rain_radar":          true, // the rain radar in rain delays, and a warning before rain (radar.go)
-		"graphics_club_milestones":     true, // "passes 1,000 runs for the club" (career.go)
-		"graphics_season_leaders":      true, // the club's top run-scorers and wicket-takers, pre-match and at breaks
-		"break_reel":                   true, // replays in breaks (breakshow.go)
+		"graphics_league_table":        true,  // /league/table context panel
+		"graphics_h2h":                 true,  // head to head in the pre-match show
+		"live_graphics_post_instagram": false, // post each wicket / innings graphic as it's made (livegraphics.go)
+		"live_graphics_post_x":         false,
+		"follow_match":                 "",    // "2026-06-27:7435038": the match this laptop follows today (todaysmatch.go)
+		"follow_team":                  "",    // the side it followed last ("2nd XI"), offered first next time
+		"junior_player_graphics":       false, // junior matches get the team sheet and player graphics too (the club's choice)
+		"social_only":                  "",    // today's date in social media mode: no OBS (socialmode.go)
+		"graphics_rain_radar":          true,  // the rain radar in rain delays, and a warning before rain (radar.go)
+		"graphics_club_milestones":     true,  // "passes 1,000 runs for the club" (career.go)
+		"graphics_season_leaders":      true,  // the club's top run-scorers and wicket-takers, pre-match and at breaks
+		"break_reel":                   true,  // replays in breaks (breakshow.go)
 		"graphics_player_card":         false,
 		// Junior match mode (junior.go): first name + initial everywhere, no player cards,
 		// headshots, club records or AI. Today's fixture switches it on for an age-group side.
@@ -137,9 +143,40 @@ func DefaultState() M {
 		"sponsor_name":              "",
 		"social_handle":             "", // shown on vertical social clips, e.g. @YourClubCC
 		"sponsor_id":                "",
-		"home_club_id":              "",
-		"ground_filter":             "",
-		"away_club_id":              "",
+
+		// The sponsor strap at the end of each over (overlay.html's sponsorSlots): the
+		// club's main sponsor and this match's sponsor (sponsor_name/sponsor_id above) on
+		// every strap, then one of the other club sponsors in turn for an adult game, or the
+		// youth sponsor for a youth game (junior_mode). The others are one per line,
+		// "Name | image ID" (clubSponsorLines). Image IDs are sponsors/ files, as sponsor_id.
+		"club_sponsor_name":   "",
+		"club_sponsor_id":     "",
+		"club_sponsors_other": "",
+		"youth_sponsor_name":  "",
+		"youth_sponsor_id":    "",
+		// A player's own sponsor's logo (player-sponsors/, named like a headshot) when they
+		// come in to bat, start a spell, or take part in a wicket in the field.
+		"graphics_player_sponsor": true,
+		// The company that sponsors the stream itself, on the bar along the top.
+		"stream_sponsor_name": "",
+		"stream_sponsor_id":   "",
+		// The bar along the top of the stream, one sponsor at a time (overlay.html's
+		// updateTopSponsors): the main sponsor (the youth sponsor in a junior match), the
+		// streaming sponsor, the match sponsor, and one of our players' in today's XI
+		// (topsponsors.go).
+		"graphics_top_sponsors": true,
+		// After a four, a six or a wicket's replay, the player's card (and their sponsor)
+		// with what they did: "Four", "Caught by", "Bowled by" (overlay.html's highlight
+		// cards). Shown in junior games too, by the club's choice.
+		"graphics_highlight_cards": true,
+
+		// The folder NV Play saves its match files (.cri) in, if this is the scorer's computer:
+		// the match report reads the ball by ball from them (crifile.go).
+		"nvplay_matches_folder": "",
+
+		"home_club_id":  "",
+		"ground_filter": "",
+		"away_club_id":  "",
 		// PlayCricket's numeric competition id for TODAY's match (league_table.json takes an
 		// id, not a name). Auto-filled by the fixture fetch; may be wrong or blank on
 		// cup/friendly days, so the league table is fetched defensively.

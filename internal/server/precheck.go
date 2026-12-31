@@ -26,6 +26,7 @@ import (
 	"time"
 
 	"cricketstream/internal/ai"
+	"cricketstream/internal/cloudflared"
 	"cricketstream/internal/clubhouse"
 	"cricketstream/internal/discord"
 	"cricketstream/internal/ini"
@@ -100,7 +101,7 @@ func pcPlayCricket(st M) CheckResult {
 	key := trim(gs(st, "playcricket_api_key", ""))
 	site := trim(gsOr(st, "home_club_id", ""))
 	if key == "" {
-		return chk("warn", "No PlayCricket API key.", "Fetch today's match, season stats and result cards need one (Setup).")
+		return chk("warn", "No PlayCricket API key.", "Select Match for Streaming, season stats and result cards need one (Setup).")
 	}
 	if !isDigits(site) {
 		return chk("warn", "Key set, but no club ID.", "Enter the club's PlayCricket ID (Setup).")
@@ -149,10 +150,17 @@ func obsIsLocal(st M) bool {
 	return h == "localhost" || h == "127.0.0.1" || h == ""
 }
 
+// obsInstalledForCheck: OBS Studio is installed here (the sandbox says yes).
+var obsInstalledForCheck = func() bool { return obs.FindOBS() != "" }
+
 func pcOBS(st M) CheckResult {
 	port := gi(st, "obs_port", 4455)
 	if port == 0 {
 		port = 4455
+	}
+	if obsIsLocal(st) && !obsInstalledForCheck() {
+		return chk("bad", "OBS Studio isn't installed on this laptop.",
+			"Open CricketStream's own window: the home screen's Install OBS fetches and installs it (Windows asks to allow it).")
 	}
 	if obsIsLocal(st) && !precheckPortOpen(port) {
 		return chk("warn", "OBS isn't open.", "Fine before match day — on the day, the checklist's Start OBS opens it.")
@@ -324,8 +332,15 @@ func pcCameras(st M) CheckResult {
 }
 
 // pcSurnames: two players sharing a surname. The scorer's feed only gives surnames, so
-// season stats are withheld for both unless the roster's shirt numbers tell them apart.
+// season stats are withheld for both unless the scorer's Scorecard Names tell them apart.
 func pcSurnames(st M) CheckResult {
+	// With today's teams on PlayCricket, whoIs tells the rest apart by them: only two
+	// sharing a surname in this match can still be mixed up from a bare surname.
+	if trim(gs(st, "playcricket_api_key", "")) != "" && trim(gs(st, "pc_match_id", "")) != "" {
+		if r := todaysSurnames(st, TodaysLineups()); r != nil {
+			return *r
+		}
+	}
 	seasonStatsMu.Lock()
 	lookup := gm(seasonStats, "lookup")
 	seasonStatsMu.Unlock()
@@ -351,7 +366,7 @@ func pcSurnames(st M) CheckResult {
 		}
 	}
 	rostered := map[string]bool{}
-	for _, v := range gm(st, "roster") {
+	for _, v := range gm(st, "roster") { // the old squad roster, if a club still has one
 		rostered[strings.ToLower(trim(pyval.Str(v)))] = true
 	}
 	var clashes []string
@@ -385,8 +400,67 @@ func pcSurnames(st M) CheckResult {
 		shown, more = shown[:3], " …"
 	}
 	return chk("warn", "Players sharing a surname: "+strings.Join(shown, "; ")+more+".",
-		"Their season stats won't show on player cards until each is in the Squad "+
-			"Roster (Setup) with a shirt number. Only matters for your own players.")
+		"If the scorer shows them only by surname, their season stats won't show on player "+
+			"cards. In Play-Cricket Scorer give each their own Scorecard Name, as their full name "+
+			"or initial and surname (Tools > Edit Database > Player); the app matches it. With "+
+			"today's teams on PlayCricket, only two in the same match need it.")
+}
+
+// todaysSurnames is the surname check against today's two teams, or nil when they aren't
+// on PlayCricket yet.
+func todaysSurnames(st M, lineups M) *CheckResult {
+	bySurname := map[string][]string{}
+	var order []string
+	n := 0
+	for _, side := range []string{"home", "away"} {
+		for _, x := range gl(gm(lineups, side), "players") {
+			p, ok := x.(M)
+			if !ok {
+				continue
+			}
+			name := trim(gs(p, "name", ""))
+			sur := nameKeys(name).surname
+			if sur == "" {
+				continue
+			}
+			n++
+			if bySurname[sur] == nil {
+				order = append(order, sur)
+			}
+			bySurname[sur] = append(bySurname[sur], name)
+		}
+	}
+	if n == 0 {
+		return nil
+	}
+	rostered := map[string]bool{}
+	for _, v := range gm(st, "roster") { // the old squad roster, if a club still has one
+		rostered[strings.ToLower(trim(pyval.Str(v)))] = true
+	}
+	var clashes []string
+	for _, sur := range order {
+		ns := uniqueStrings(bySurname[sur])
+		if len(ns) < 2 {
+			continue
+		}
+		all := true
+		for _, nm := range ns {
+			all = all && rostered[strings.ToLower(nm)]
+		}
+		if !all {
+			sort.Strings(ns)
+			clashes = append(clashes, strings.Join(ns, ", "))
+		}
+	}
+	if len(clashes) == 0 {
+		r := chk("ok", "No surname clashes in today's teams: PlayCricket's team sheets tell everyone apart.", "")
+		return &r
+	}
+	r := chk("warn", "Sharing a surname in today's match: "+strings.Join(clashes, "; ")+".",
+		"Fine if the scorer already has them by full name or initial and surname. If not, "+
+			"give each their own Scorecard Name in Play-Cricket Scorer (Tools > Edit Database > "+
+			"Player; once is enough), and the app matches it to today's teams on PlayCricket.")
+	return &r
 }
 
 func pcFixture(st M) CheckResult {
@@ -411,7 +485,7 @@ func pcBadge(st M) CheckResult {
 	cid := trim(gsOr(st, "away_club_id", ""))
 	opp := gsOr(st, "away_team", "the opposition")
 	if !isDigits(cid) {
-		return chk("skip", "No opposition club ID yet.", "Fetch today's match fills it in on match morning.")
+		return chk("skip", "No opposition club ID yet.", "Select Match for Streaming fills it in on match morning.")
 	}
 	if badgeFile(logosFolder(st), cid) != "" {
 		return chk("ok", fmt.Sprintf("Badge found for %s.", opp), "")
@@ -764,6 +838,34 @@ var Prechecks = []struct {
 	{"clubhouse", "Clubhouse screen", pcClubhouse},
 	{"clubhouse_version", "Clubhouse screen's version", pcScreenVersion},
 	{"discord", "Discord alerts", pcDiscord},
+	{"tunnel", "Cloudflare's tunnel program", pcTunnel},
+}
+
+// pcTunnel: cloudflared, where something needs it (Instagram posts collect their pictures
+// through it; remote access can use it). It's fetched by itself, so missing is a warning.
+func pcTunnel(st M) CheckResult {
+	ig := gb(gm(SocialStatus(), "instagram"), "connected", false)
+	if !ig && !CloudflareTunnel {
+		return chk("skip", "Nothing needs it.", "")
+	}
+	need := "Instagram posts"
+	if !ig {
+		need = "Remote access"
+	} else if CloudflareTunnel {
+		need = "Instagram posts and remote access"
+	}
+	if cloudflaredFound() {
+		return chk("ok", "Here, for "+strings.ToLower(need[:1])+need[1:]+".", "")
+	}
+	if fetching, why := cloudflared.Status(); fetching {
+		return chk("warn", "Being fetched now (from Cloudflare's own release).", "")
+	} else if why != "" {
+		return chk("warn", need+" need it, and fetching it failed: "+why+".",
+			"It's tried again at every start, so check the internet. Or install it from "+
+				"https://developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/")
+	}
+	prefetchCloudflared(need + " need it")
+	return chk("warn", "Not on this laptop yet: fetching it now.", "Run this check again in a minute.")
 }
 
 var (

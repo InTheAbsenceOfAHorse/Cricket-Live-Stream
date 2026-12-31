@@ -125,3 +125,23 @@ func TestPromptsGoToTheWindowWhenThereIsOne(t *testing.T) {
 		}
 	}
 }
+
+// Choose at the console: a numbered list, the default on a blank or odd answer.
+func TestChooseAtTheConsole(t *testing.T) {
+	for _, c := range []struct {
+		in   string
+		want int
+		ok   bool
+	}{{"2\n", 1, true}, {"\n", 2, true}, {"9\n", 2, true}, {"", 2, false}} {
+		withInput(t, c.in)
+		var got int
+		var ok bool
+		out := captureStdout(t, func() { got, ok = Choose("Which match?", []string{"1st XI", "2nd XI", "U13"}, 2) })
+		if got != c.want || ok != c.ok {
+			t.Errorf("%q: %d %v", c.in, got, ok)
+		}
+		if !strings.Contains(out, "    2) 2nd XI\n") || !strings.HasSuffix(out, "Type its number [3]: ") {
+			t.Errorf("prompt %q", out)
+		}
+	}
+}

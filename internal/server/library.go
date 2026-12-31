@@ -30,6 +30,16 @@ var libraryKinds = map[string]libraryKind{
 	"headshots": {"player photo", headshotsFolder, []string{"png", "jpg", "jpeg", "webp"}},
 	"sponsors":  {"sponsor logo", func(M) string { return SponsorDir }, sponsorImageExts},
 	"photos":    {"match photo", func(M) string { return socialsRoot() }, []string{"jpg", "jpeg", "png", "webp"}},
+
+	// A player's cut-out (see-through around them, so PNG or WebP), named like their photo.
+	"player_cutouts": {"player cut-out", playerCutoutsFolder, []string{"png", "webp"}},
+	// A player's batting, bowling and fielding pictures: as many as the club has, each
+	// a photo or a cut-out (playerpics.go), named <id>, <id>-2, <id>-3…
+	"player_batting":  {"batting picture", func(M) string { return playerActionFolder("batting") }, []string{"png", "jpg", "jpeg", "webp"}},
+	"player_bowling":  {"bowling picture", func(M) string { return playerActionFolder("bowling") }, []string{"png", "jpg", "jpeg", "webp"}},
+	"player_fielding": {"fielding picture", func(M) string { return playerActionFolder("fielding") }, []string{"png", "jpg", "jpeg", "webp"}},
+	// A player's own sponsor, named after the player like their photo.
+	"player_sponsors": {"player's sponsor logo", playerSponsorsFolder, []string{"png", "jpg", "jpeg", "webp"}},
 }
 
 var photoTeam = regexp.MustCompile(`^(youth|[1-9][0-9]?(st|nd|rd|th))$`)
@@ -144,9 +154,10 @@ func LibraryList(kind string) (M, error) {
 				it["who"] = "away"
 			}
 		}
-	case "headshots":
-		// The squad roster's players, and whether the scorebar would find a photo for
-		// each — by the same rules it uses (matchHeadshot), so the two never disagree.
+	case "headshots", "player_sponsors", "player_cutouts":
+		// The squad roster's players, and whether the scorebar would find a photo (or a
+		// sponsor's logo) for each — by the same rules it uses (matchHeadshot), so the two
+		// never disagree.
 		var squad []M
 		for num, v := range gm(st, "roster") {
 			name, _ := v.(string)
@@ -158,6 +169,34 @@ func LibraryList(kind string) (M, error) {
 		}
 		sort.Slice(squad, func(i, j int) bool { return gs(squad[i], "name", "") < gs(squad[j], "name", "") })
 		out["squad"] = squad
+		// The club's players from PlayCricket, and whether each has one: saved under their
+		// ID, or under a name that can only be them (the Link button renames those).
+		out["players_stale"] = clubPlayersStale()
+		if players := ClubPlayers(); len(players) > 0 {
+			names := map[string]string{}
+			list := []M{}
+			for _, p := range players {
+				names[p.ID] = p.Name
+				by := ""
+				if pictureByID(files, p.ID) != "" {
+					by = "id"
+				} else if f := matchHeadshot(files, p.Name, "", false); f != "" {
+					if stem, _, _ := hasExt(f, k.exts); !isDigits(stem) {
+						if q, ok := pickPlayer(players, stem, false); ok && q.ID == p.ID {
+							by = "name"
+						}
+					}
+				}
+				list = append(list, M{"id": p.ID, "name": p.Name, "has": by != "", "by": by})
+			}
+			out["players"] = list
+			out["players_fetched"] = clubPlayersRead().Fetched
+			for _, it := range items {
+				if n := names[gs(it, "name", "")]; n != "" {
+					it["player"] = n
+				}
+			}
+		}
 	case "sponsors":
 		out["current"] = trim(gs(st, "sponsor_id", ""))
 	}
@@ -180,6 +219,13 @@ func LibrarySave(kind, name string, data []byte) (string, error) {
 		return "", fmt.Errorf("a %s can't be a %s — use PNG, JPEG or WebP", k.label, strings.ToUpper(ext))
 	}
 	stem := libraryName(name)
+	if kind == "headshots" || kind == "player_sponsors" || kind == "player_cutouts" || isActionKind(kind) {
+		// A club player's picture is saved under their PlayCricket ID, so it follows them
+		// whatever the scorer calls them.
+		if id := playerIDForUpload(stem); id != "" {
+			stem = id
+		}
+	}
 	if kind == "sponsors" && stem == "" {
 		ok, id := saveSponsorLogo(data)
 		if !ok {
@@ -197,7 +243,15 @@ func LibrarySave(kind, name string, data []byte) (string, error) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return "", err
 	}
-	removeStem(dir, stem, k.exts) // replacing: the old one may be another format
+	if strings.HasPrefix(kind, "player_") && isActionKind(kind) {
+		// Another picture of the player, never in place of one: <id>-2, <id>-3…
+		if !isDigits(stem) {
+			return "", fmt.Errorf("a %s is saved under the player's PlayCricket ID: add it from the Players tab", k.label)
+		}
+		stem = nextActionStem(dir, stem)
+	} else {
+		removeStem(dir, stem, k.exts) // replacing: the old one may be another format
+	}
 	file := stem + "." + ext
 	p := filepath.Join(dir, file)
 	if err := os.WriteFile(p+".tmp", data, 0o644); err != nil {
@@ -207,6 +261,11 @@ func LibrarySave(kind, name string, data []byte) (string, error) {
 		return "", err
 	}
 	return file, nil
+}
+
+// isActionKind: a player's batting, bowling or fielding pictures (several each).
+func isActionKind(kind string) bool {
+	return kind == "player_batting" || kind == "player_bowling" || kind == "player_fielding"
 }
 
 func anyLetter(s string) bool {

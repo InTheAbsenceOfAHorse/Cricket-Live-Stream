@@ -50,10 +50,14 @@ func persistControlToken(token string) bool {
 	return true
 }
 
-// persistAuthValue sets one key of config.ini's [Auth] section, editing the line in place
+// persistAuthValue sets one key of config.ini's [Auth] section (persistConfigValue).
+func persistAuthValue(key, value string) error { return persistConfigValue("Auth", key, value) }
+
+// persistConfigValue sets one key of a config.ini section, editing the line in place
 // (a whole-file rewrite would strip every comment) and atomically. The value is written
 // as it is: it must hold no '%' (the INI reader's escape) and no line break.
-func persistAuthValue(key, value string) error {
+func persistConfigValue(section, key, value string) error {
+	head := "[" + section + "]"
 	keyLine := regexp.MustCompile(`^\s*` + regexp.QuoteMeta(key) + `\s*=`)
 	b, err := os.ReadFile(ConfigFile)
 	if err != nil {
@@ -67,7 +71,7 @@ func persistAuthValue(key, value string) error {
 	for i, line := range lines {
 		s := strings.TrimSpace(line)
 		if strings.HasPrefix(s, "[") && strings.HasSuffix(s, "]") {
-			inAuth = s == "[Auth]"
+			inAuth = s == head
 			continue
 		}
 		if inAuth && keyLine.MatchString(line) {
@@ -82,13 +86,13 @@ func persistAuthValue(key, value string) error {
 		// got appended every restart.
 		at := -1
 		for i, l := range lines {
-			if strings.TrimSpace(l) == "[Auth]" {
+			if strings.TrimSpace(l) == head {
 				at = i
 				break
 			}
 		}
 		if at < 0 {
-			lines = append(lines, "\n[Auth]\n", key+" = "+value+"\n")
+			lines = append(lines, "\n"+head+"\n", key+" = "+value+"\n")
 		} else {
 			lines = append(lines[:at+1], append([]string{key + " = " + value + "\n"}, lines[at+1:]...)...)
 		}

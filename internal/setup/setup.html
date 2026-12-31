@@ -357,6 +357,32 @@ button:disabled{opacity:.6;cursor:default}
     <p class="result" id="result_move" role="status"></p>
   </section>
 
+  <section id="share" class="hidden">
+    <h2>Share the club's set-up between laptops</h2>
+    <p class="hint">With a laptop at every match, keep one as the <b>master</b>: set the club up there
+    (settings, sponsors, templates, fonts, badges, every player's pictures) and press <b>Publish</b>.
+    The others install it by themselves each time CricketStream opens, and as match day starts, never
+    during a match. What goes is the club's: never passwords or API keys, never this laptop's own
+    stream key, OBS or folders, never the match it's following today.</p>
+    <p class="hint">It goes through a <b>private</b> GitHub repository of the club's (make one with a
+    README). Each laptop needs a GitHub fine-grained token for that one repository: <b>Contents: Read</b>
+    on the others, <b>Contents: Read and write</b> on the master.</p>
+    <div class="field"><label for="sync_repo">Repository</label>
+      <input type="text" id="sync_repo" placeholder="OurClubCC/cricketstream-setup" autocomplete="off" spellcheck="false"></div>
+    <div class="field"><label for="sync_token">This laptop's GitHub token</label>
+      <input type="password" id="sync_token" placeholder="github_pat_…" autocomplete="off" spellcheck="false">
+      <p class="hint" id="sync_token_note" style="margin:4px 0 0"></p></div>
+    <label class="check"><input type="checkbox" id="sync_master"> This is the master laptop: its set-up is the club's</label>
+    <div class="field-row" style="margin-top:10px">
+      <button type="button" class="small" id="sync_save">Save</button>
+      <button type="button" class="small" id="sync_publish">Publish the club's set-up</button>
+      <button type="button" class="small" id="sync_check">Check now</button>
+      <button type="button" class="small" id="sync_back">Go back to the one before</button>
+    </div>
+    <p class="hint" id="sync_state" style="margin:8px 0 0"></p>
+    <p class="result" id="result_sync" role="status"></p>
+  </section>
+
   <section id="files" class="hidden">
     <h2>Your files</h2>
     <p class="hint">Club badges, player photos, sponsor logos and match photos are added in the
@@ -456,6 +482,8 @@ function showForRole() {
   $('name').required = (r === 'streaming');
   $('files').classList.toggle('hidden', !(MODE === 'settings' && info.folders && r === 'streaming'));
   $('move').classList.toggle('hidden', !(APP && MODE === 'setup' && info.have_config && r === 'streaming'));
+  $('share').classList.toggle('hidden', !(APP && MODE === 'setup' && info.have_config && r === 'streaming'));
+  if (APP && MODE === 'setup' && info.have_config && r === 'streaming') syncCall('status');
   if (MODE === 'settings') {
     $('save').textContent = 'Save settings';
     $('role_note').classList.toggle('hidden', !info.existing || info.existing.role === r);
@@ -838,6 +866,54 @@ $('move_import').addEventListener('change', function () {
       setTimeout(function () { location.href = d.next || '/'; }, 2500);
     })
     .catch(function (e) { moveResult('bad', String(e)); });
+});
+
+// ── Share the club's set-up between laptops (internal/clubsync, through the window) ──
+function syncResult(kind, text) { var r = $('result_sync'); r.className = 'result ' + kind; r.textContent = text; }
+function syncShow(s) {
+  if (!s) return;
+  if (document.activeElement !== $('sync_repo')) $('sync_repo').value = s.repo || '';
+  $('sync_master').checked = !!s.master;
+  $('sync_token_note').textContent = s.has_token ? 'A token is saved on this laptop (it\'s never shown). Type a new one to replace it.' : 'No token saved yet.';
+  $('sync_publish').style.display = s.master ? '' : 'none';
+  $('sync_check').style.display = s.master ? 'none' : '';
+  $('sync_back').style.display = (!s.master && (s.local || []).length > 1) ? '' : 'none';
+  $('sync_state').textContent = !s.on ? 'Off on this laptop.' :
+    s.master ? 'This is the master laptop' + (s.installed_when ? ': last published ' + s.installed_when + '.' : '.') :
+    (s.installed_when ? 'This laptop has the club\'s set-up from ' + s.installed_when + '.' : 'Nothing installed from the master yet.');
+}
+function syncCall(action, extra) {
+  var body = Object.assign({action: action}, extra || {});
+  return fetch('/setup/sync', {method: 'POST', headers: {'Content-Type': 'application/json', 'X-App-Key': appKey()}, body: JSON.stringify(body)})
+    .then(function (r) { return r.json(); })
+    .then(function (d) { syncShow(d.status); return d; });
+}
+$('sync_save').addEventListener('click', function () {
+  syncResult('busy', 'Saving…');
+  syncCall('save', {repo: $('sync_repo').value.trim(), token: $('sync_token').value.trim(), master: $('sync_master').checked}).then(function (d) {
+    if (!d.ok) { syncResult('bad', d.error); return; }
+    $('sync_token').value = '';
+    syncResult('ok', 'Saved.');
+  }).catch(function (e) { syncResult('bad', String(e)); });
+});
+$('sync_publish').addEventListener('click', function () {
+  syncResult('busy', 'Making the club file and sending it to GitHub (photos and all: this can take a minute)…');
+  syncCall('publish').then(function (d) {
+    if (!d.ok) { syncResult('bad', d.error); return; }
+    var p = d.published, n = 0, pics = (p.summary && p.summary.pictures) || {};
+    Object.keys(pics).forEach(function (k) { n += pics[k]; });
+    syncResult('ok', 'Published: the settings and ' + n + ' pictures, templates and fonts (' + (p.bytes / 1048576).toFixed(1) + ' MB). The other laptops install it the next time CricketStream opens or match day starts.');
+  }).catch(function (e) { syncResult('bad', String(e)); });
+});
+$('sync_check').addEventListener('click', function () {
+  syncResult('busy', 'Looking on GitHub…');
+  syncCall('check').then(function (d) { syncResult(d.ok ? 'ok' : 'bad', d.ok ? d.result.message : d.error); })
+    .catch(function (e) { syncResult('bad', String(e)); });
+});
+$('sync_back').addEventListener('click', function () {
+  syncResult('busy', 'Putting back the one before…');
+  syncCall('rollback').then(function (d) { syncResult(d.ok ? 'ok' : 'bad', d.ok ? d.result.message : d.error); })
+    .catch(function (e) { syncResult('bad', String(e)); });
 });
 
 function msg(text, kind) { var m = $('msg'); m.textContent = text; m.className = kind === true ? 'bad' : (kind || ''); }

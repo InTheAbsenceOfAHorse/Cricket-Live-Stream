@@ -179,9 +179,23 @@ func TestPrecheckAnthropicRejectedKey(t *testing.T) {
 
 func withPortOpen(t *testing.T, open bool) {
 	t.Helper()
-	saved := precheckPortOpen
+	saved, savedHere := precheckPortOpen, obsInstalledForCheck
 	precheckPortOpen = func(int) bool { return open }
-	t.Cleanup(func() { precheckPortOpen = saved })
+	obsInstalledForCheck = func() bool { return true }
+	t.Cleanup(func() { precheckPortOpen, obsInstalledForCheck = saved, savedHere })
+}
+
+// OBS not installed at all is wrong now, not "fine days before".
+func TestPrecheckOBSNotInstalled(t *testing.T) {
+	withPortOpen(t, false)
+	obsInstalledForCheck = func() bool { return false }
+	if r := pcOBS(M{"obs_host": "localhost"}); r.Status != "bad" || !strings.Contains(r.Fix, "Install OBS") {
+		t.Fatal(r)
+	}
+	// OBS on another computer: this laptop needn't have it.
+	if r := pcOBS(M{"obs_host": "10.0.0.9"}); strings.Contains(r.Detail, "isn't installed") {
+		t.Fatal(r)
+	}
 }
 
 func TestPrecheckOBSClosedIsFineDaysBefore(t *testing.T) {
