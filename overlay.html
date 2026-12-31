@@ -1589,18 +1589,22 @@ body.sb-custom.style-scoreboard #player-card .pc-stat-val, body.sb-custom.style-
 #sponsor-strap.multi .sponsor-strap-logo { height: 130px; max-height: none; width: auto; max-width: 360px; }
 #sponsor-strap.multi .sponsor-strap-name { font-size: 42px; max-width: 520px; }
 
-/* Sponsors along the top (updateTopSponsors): one at a time, on a bar of the scorebar's own
-   colour. It comes in from off the right, stands still, then fades. --ts-* are set from the
+/* Sponsors along the top (updateTopSponsors): a bar the full width of the picture, in the
+   scorebar's own colour, that stays put while the sponsors take turns on it. Each comes in
+   from off the right to the left-hand end, stands still, then fades. --ts-* are set from the
    scorebar's by dressTopSponsors, so every style and picked colour is followed. */
 #top-sponsors {
-  position: absolute; top: 14px; left: 50%; height: 64px; box-sizing: border-box;
-  display: flex; align-items: center; gap: 20px; max-width: 1500px; padding: 0 30px;
+  position: absolute; top: 0; left: 0; width: 1920px; height: 64px; box-sizing: border-box; overflow: hidden;
   color: var(--ts-ink, #fff); background: var(--ts-bg, #111a26); border-bottom: 4px solid var(--ts-hl, #fff);
-  border-radius: 4px; box-shadow: 0 4px 16px rgba(0,0,0,0.35); white-space: nowrap;
-  transform: translateX(1920px); opacity: 0; pointer-events: none;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.35); opacity: 0; transition: opacity 0.7s; pointer-events: none;
 }
-#top-sponsors.in { transform: translateX(-50%); opacity: 1; transition: transform 1s cubic-bezier(0.16,0.84,0.34,1); }
-#top-sponsors.out { transform: translateX(-50%); opacity: 0; transition: opacity 0.7s; }
+#top-sponsors.on { opacity: 1; }
+#top-sponsor-item {
+  display: flex; align-items: center; gap: 20px; height: 100%; box-sizing: border-box; padding: 0 40px;
+  white-space: nowrap; transform: translateX(1920px); opacity: 0;
+}
+#top-sponsor-item.in { transform: none; opacity: 1; transition: transform 1s cubic-bezier(0.16,0.84,0.34,1); }
+#top-sponsor-item.out { transform: none; opacity: 0; transition: opacity 0.7s; }
 .top-sponsor-label { flex: none; font-size: 21px; font-weight: 700; letter-spacing: 0.6px; color: var(--ts-label, #fff); }
 .top-sponsor-logo { flex: none; height: 46px; max-width: 200px; object-fit: contain; }
 /* A dark logo on a dark bar goes on a white plate (an outline alone was hard to read); a light
@@ -1610,7 +1614,7 @@ body.sb-custom.style-scoreboard #player-card .pc-stat-val, body.sb-custom.style-
 .top-sponsor-name { min-width: 0; font-size: 28px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; }
 /* What else sits up there comes down below the strip while it's on. */
 body.top-sponsors-on #club-strap, body.top-sponsors-on #replay-banner,
-body.top-sponsors-on #weather-widget, body.top-sponsors-on #talk-strap { top: 92px; }
+body.top-sponsors-on #weather-widget, body.top-sponsors-on #talk-strap { top: 80px; }
 
 /* A player's own sponsor -- top left, under where clubs keep their own logos in OBS, for a
    few seconds when that player comes in to bat, starts a spell or takes part in a wicket. */
@@ -2496,7 +2500,7 @@ body.style-neon #sb-marks, body.style-scoreboard #sb-marks {
 
 <!-- Sponsors along the top, through play, one at a time: the main or junior sponsor, the
      streaming sponsor, the match sponsor, one of our XI's sponsors (updateTopSponsors). -->
-<div id="top-sponsors"></div>
+<div id="top-sponsors"><div id="top-sponsor-item"></div></div>
 
 <!-- A player's own sponsor (queuePlayerSponsor): in the corner when they come in to bat,
      start a spell, or take part in a wicket in the field. -->
@@ -4101,14 +4105,15 @@ function updateTopSponsors() {
 function stopTopSponsors() {
   _topShow++;
   if (_topTimer) { clearTimeout(_topTimer); _topTimer = null; }
-  var box = el('top-sponsors');
-  if (box && box.classList.contains('in')) box.className = box.className.replace(/\bin\b/, 'out');
+  el('top-sponsors').classList.remove('on');
+  var item = el('top-sponsor-item');
+  if (item.className === 'in') item.className = 'out';
 }
 function runTopSponsors() {
   _topTimer = null;
   var next = topSponsorsOn() && !_topAway && nextTopSponsor(cfg, _topPlayers, _topNext, _topPlayerTurn);
   if (!next) return;   // the next poll starts it again
-  var show = ++_topShow, box = el('top-sponsors'), item = next.item;
+  var show = ++_topShow, bar = el('top-sponsors'), box = el('top-sponsor-item'), item = next.item;
   box.className = '';   // off the right again, without sliding there
   box.innerHTML = '';
   var add = function(cls, text) {
@@ -4126,12 +4131,13 @@ function runTopSponsors() {
       box.appendChild(logo);
     }
     if (item.name) add('top-sponsor-name', item.name);
-    dressTopSponsors(box);
+    dressTopSponsors(bar);
+    bar.classList.add('on');
     void box.offsetWidth;   // the start of the slide has to be laid out for it to be a slide
-    box.classList.add('in');
+    box.className = 'in';
     // Its turn is used once it has stood its time: one a graphic cut short comes again.
     _topTimer = setTimeout(function() {
-      box.classList.remove('in'); box.classList.add('out');
+      box.className = 'out';
       _topNext = next.place + 1;
       if (next.player) _topPlayerTurn++;
       _topTimer = setTimeout(runTopSponsors, TOP_SPONSOR_OUT_MS + TOP_SPONSOR_GAP_MS);

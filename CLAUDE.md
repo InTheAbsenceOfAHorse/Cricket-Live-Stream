@@ -604,8 +604,8 @@ problem + what to do + pause) or print and `console.Pause()`.
   player who can only be one club member is saved as `<id>.<ext>`; `/players/link` renames the
   old ones. One man can still have two IDs (see `careerMerge`): the ID on today's team sheet
   is the one used, and his name-named files still find him.
-- **The sponsors along the top** (`topsponsors.go`, overlay's `updateTopSponsors`): one at a time in
-  `TOP_SPONSOR_ORDER`: main (youth in junior mode, never main in its place), streaming
+- **The sponsors along the top** (`topsponsors.go`, overlay's `updateTopSponsors`): a full-width bar that
+  stays up while `#top-sponsor-item` slides in and fades, one at a time in `TOP_SPONSOR_ORDER`: main (youth in junior mode, never main in its place), streaming
   (`stream_sponsor_*`), match, one of our XI's. In a junior match `/player-sponsors/today`
   gives players by `juniorLabeller`, and logos are always addressed by hash: never a full name or
   ID. `dressTopSponsors` copies the scorebar's look, so a new style needs only its
