@@ -291,6 +291,16 @@ func inList(list []string, s string) bool {
 // graphic names the graphic being made for real ("<match>/<file>"; "" for a preview): its
 // picture's use is noted, and the same graphic made again keeps it.
 func playerPictures(pics map[string]image.Image, st M, t matchgraphics.Template, c matchgraphics.Card, graphic string) {
+	// ECB's photo, video and live-streaming guidance: a child's picture is never paired with
+	// their name. A junior match's graphics may name a child (junior_player_graphics, the
+	// club's choice: scorecard data) but never show one: no picture of the child is chosen
+	// (their sponsor's logo, if the club added one, still goes on).
+	if juniorMode(st) {
+		if p := playerPictureFile(playerSponsorsFolder(st), c.Player, c.PlayerID); p != "" {
+			pics["sponsor"] = matchgraphics.DecodeImage(p)
+		}
+		return
+	}
 	wantCutout := false
 	for _, b := range t.Boxes {
 		if b.Type == "image" && b.Image == "cutout" {

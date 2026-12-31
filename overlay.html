@@ -4142,8 +4142,9 @@ function playerSponsorEvents(state, dWickets) {
 // replay asked for has finished: obsops.go's replayFinished), with a time limit in case it
 // never comes. With replays off they follow the ball (after the four/six animation).
 // Shown in junior games too, by the club's choice: the server has already given every name
-// its junior label (junior.go), and a junior's photo or sponsor shows only if the club has
-// added one. A sponsor shows only for a home player, as in the corner (playerSponsorEvents).
+// its junior label (junior.go). Never a junior's photo, though: ECB guidance is that a child's
+// picture isn't paired with their name (a sponsor still shows, if the club added one). A sponsor
+// shows only for a home player, as in the corner (playerSponsorEvents).
 var HIGHLIGHT_CARD_MS = 3000;
 var _hlItems = [];        // highlights waiting for their replay: {kind, who, sigBefore, asked, readyAt}
 var _hlCards = [];        // cards ready to show, in order
@@ -4329,7 +4330,9 @@ function showHighlightCard(c, done) {
     }, HIGHLIGHT_CARD_MS);
   }
   var hs = el('hl-headshot');
-  load(hs, hs, '/headshot/' + encodeURIComponent(c.name) + q + t + (c.pic ? '&for=' + encodeURIComponent(c.pic) : ''));
+  // A child's picture is never shown with their name (ECB guidance); the server refuses one too.
+  if (cfg && cfg.junior_mode) hs.style.display = 'none';
+  else load(hs, hs, '/headshot/' + encodeURIComponent(c.name) + q + t + (c.pic ? '&for=' + encodeURIComponent(c.pic) : ''));
   var sp = el('hl-sponsor');
   if (c.home) load(el('hl-sponsor-logo'), sp, '/player-sponsor/' + encodeURIComponent(c.name) + q + t);
   else sp.style.display = 'none';

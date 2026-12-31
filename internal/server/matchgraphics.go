@@ -305,12 +305,14 @@ func makeMatchGraphics(d M) (M, int) {
 			warnings = append(warnings, err.Error())
 			continue
 		}
-		if c.Kind == "teamsheet" {
+		// A junior match never features a child or shows a picture of one (ECB guidance:
+		// a child's picture isn't paired with their name); the names stay, as on PlayCricket.
+		if c.Kind == "teamsheet" && !m.Junior {
 			featureTeamSheetPlayer(&c, m.ID, st)
 		}
 		pics := map[string]image.Image{"our_badge": ourBadge, "opp_badge": oppBadge}
 		matchSponsors(pics, st, m.Junior, m.ID)
-		if c.Player != "" && c.Ours {
+		if c.Player != "" && c.Ours && !m.Junior {
 			playerPictures(pics, st, t, c, m.ID+"/"+c.File)
 		}
 		png, err := renderGraphic(s, t, c, pics)

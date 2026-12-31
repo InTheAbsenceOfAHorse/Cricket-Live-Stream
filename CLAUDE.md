@@ -206,8 +206,12 @@ problem + what to do + pause) or print and `console.Pause()`.
   `overlay_live_browser_test.go` runs the real overlay in Chrome: read the scorebar's
   boxes, not the page text (the script holds demo names). One exception, the club's
   choice: the **highlight cards** after a replay (a four, a six, a wicket's fielders) stay on
-  in junior mode, with the server's junior labels and a photo or sponsor only if the club
-  added one. The corner player sponsor (`playerSponsorEvents`) stays off.
+  in junior mode, with the server's junior labels and a sponsor only if the club added one.
+  **Never a child's picture beside their name** (ECB photo, video and live-streaming guidance;
+  it exempts scorecard data over footage): `/headshot/` answers 404 in junior mode, the
+  highlight card skips the photo, `playerPictures` chooses none (the player's sponsor still
+  goes on), and a junior match (`m.Junior`) features no team-sheet player. Consent, the
+  48-hour approvals and the on-site notice are the club's to arrange; the app can't. The corner player sponsor (`playerSponsorEvents`) stays off.
 - **Highlight cards wait for `replay_done`** (`/commands`, set by `replayFinished` in
   `obsops.go` when every replay asked for through POST /replay has finished — counted in
   before the answer, and an unread one dropped at the next ask). The overlay's

@@ -1694,6 +1694,12 @@ func (c *ctx) socialImageGenerate() {
 }
 
 func (c *ctx) headshot() {
+	// ECB guidance: a child's picture is never paired with their name. In junior match mode
+	// no picture of a player is served, for any card, whatever has been uploaded.
+	if juniorMode(LoadState()) {
+		c.notFound()
+		return
+	}
 	// ?for=batting|bowling|fielding (the highlight cards): one of the player's pictures of
 	// that kind, a photo first, else the headshot as always (playerpics.go). Nothing's
 	// noted as used: the card's picture stays put until a graphic moves the turn on.
