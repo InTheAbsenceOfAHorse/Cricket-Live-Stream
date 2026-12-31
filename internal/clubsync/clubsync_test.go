@@ -122,7 +122,7 @@ const otherINI = "[App]\nrole = streaming\n\n[Stream]\nyoutube_stream_key = key-
 func TestPublishThenInstallOnAnotherLaptop(t *testing.T) {
 	gh := newFake(t, "tok-write")
 	m := laptop(t, masterINI)
-	server.SaveState(server.M{"home_team": "Old Buckenham CC", "sponsor_name": "Griffin Hotel"})
+	server.SaveState(server.M{"home_team": "Old Buckenham CC", "club_sponsor_name": "Griffin Hotel"})
 	os.MkdirAll(filepath.Join(m, "player-batting"), 0o755)
 	os.WriteFile(filepath.Join(m, "player-batting", "301.png"), []byte("\x89PNG\r\n\x1a\nbat"), 0o644)
 	p, err := Publish("test", "New sponsor")
@@ -151,7 +151,7 @@ func TestPublishThenInstallOnAnotherLaptop(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(o, "player-batting", "301.png")); err != nil {
 		t.Error("the player's picture didn't arrive")
 	}
-	if server.LoadState()["sponsor_name"] != "Griffin Hotel" {
+	if server.LoadState()["club_sponsor_name"] != "Griffin Hotel" {
 		t.Error("the club's settings didn't arrive")
 	}
 	if Load().Installed != p.Tag {
@@ -167,7 +167,7 @@ func TestRollBackAndKeepingTen(t *testing.T) {
 	gh := newFake(t, "")
 	m := laptop(t, masterINI)
 	pub := func(sponsor string) string {
-		server.SaveState(server.M{"sponsor_name": sponsor})
+		server.SaveState(server.M{"club_sponsor_name": sponsor})
 		if _, err := Publish("test", ""); err != nil {
 			t.Fatal(err)
 		}
@@ -194,13 +194,13 @@ func TestRollBackAndKeepingTen(t *testing.T) {
 	if r, err := Check(); err != nil || !r.Installed {
 		t.Fatal(r, err)
 	}
-	if server.LoadState()["sponsor_name"] != "Second" {
+	if server.LoadState()["club_sponsor_name"] != "Second" {
 		t.Fatal("second not installed")
 	}
 	if _, err := RollBack(); err != nil {
 		t.Fatal(err)
 	}
-	if server.LoadState()["sponsor_name"] != "First" {
+	if server.LoadState()["club_sponsor_name"] != "First" {
 		t.Error("not rolled back")
 	}
 	if r, _ := Check(); r.Installed {
