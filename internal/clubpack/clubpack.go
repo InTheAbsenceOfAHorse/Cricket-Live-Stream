@@ -95,7 +95,7 @@ var stateMachine = []string{"obs_password", "control_token", "obs_host", "obs_po
 // its own), never shared between laptops (clubsync), though a move to a new laptop carries them.
 var stateMatch = []string{"away_team", "away_abbrev", "away_colour", "away_club_id", "competition_name",
 	"competition_id", "umpire1_name", "umpire2_name", "scorer1_name", "pc_match_id", "match_time",
-	"junior_mode", "match_notes", "sponsor_id", "demo_mode"}
+	"junior_mode", "match_notes", "sponsor_id", "sponsor_name", "demo_mode"}
 
 // templateExts are the files of the club's graphics templates and their fonts.
 var templateExts = []string{"png", "jpg", "jpeg", "webp", "json", "ttf", "otf"}

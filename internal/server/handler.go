@@ -918,6 +918,13 @@ func (c *ctx) doGET() {
 		// /headshot/: an <img> can't send the login.
 		c.playerPicture(len("/player-sponsor/"), playerSponsorsFolder(LoadState()))
 
+	case path == "/player-sponsors/today":
+		// Our XI's sponsors' logos, for the strip along the top (topsponsors.go).
+		c.playerSponsorsToday()
+
+	case strings.HasPrefix(path, "/player-sponsors/logo/"):
+		c.playerSponsorLogo()
+
 	case path == "/badges/fetch":
 		// How the season's badges fetch is getting on (Pictures tab).
 		c.json(seasonBadgesStatus())
@@ -1923,7 +1930,7 @@ func (c *ctx) matchFetch() {
 		}
 		// A sponsor given to this match in Fixtures ahead is today's match sponsor.
 		if sp := trim(gs(gm(s, "fixture_sponsors"), pyval.Str(orNil(result["match_id"])), "")); sp != "" {
-			updates["sponsor_id"] = sp
+			updates["sponsor_id"], updates["sponsor_name"] = sp, FixtureSponsorName(s, sp)
 		}
 		// The CLUB name ("Rivals CC"), not PlayCricket's team label ("1st XI", "Under 15")
 		// — the label alone reached the overlay, report and card.

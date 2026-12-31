@@ -423,7 +423,7 @@ func (c *ctx) doPOST() {
 	case path == "/fixtures/sponsor":
 		// A match's own sponsor, chosen in Fixtures ahead (featured.go).
 		b := jsonObject(body)
-		c.json(setFixtureSponsor(trim(gs(b, "match", "")), trim(gs(b, "sponsor", ""))))
+		c.json(setFixtureSponsorNamed(trim(gs(b, "match", "")), trim(gs(b, "sponsor", "")), b["name"]))
 
 	case path == "/graphics/fixture_list":
 		if !c.rateLimit(path) {
@@ -540,6 +540,11 @@ func (c *ctx) doPOST() {
 			return
 		}
 		c.json(M{"ok": true, "players": n})
+
+	case path == "/players/sponsor":
+		// The name of a player's sponsor, said beside its logo on the bar along the top.
+		b := jsonObject(body)
+		c.json(setPlayerSponsorName(gs(b, "id", ""), gs(b, "name", "")))
 
 	case path == "/players/link":
 		// Photos (or sponsors) saved under a player's name, renamed to the player's ID.

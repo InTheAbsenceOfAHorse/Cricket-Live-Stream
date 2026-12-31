@@ -32,29 +32,9 @@ func surnameOf(full string) string {
 func PlayersSheet() M {
 	st := LoadState()
 	players := ClubPlayers()
-	files := func(dir string) ([]string, map[string]int64) {
-		var out []string
-		mt := map[string]int64{}
-		entries, _ := os.ReadDir(dir)
-		for _, e := range entries {
-			if e.IsDir() {
-				continue
-			}
-			n := strings.ToLower(e.Name())
-			for _, ext := range []string{".png", ".jpg", ".jpeg", ".webp"} {
-				if strings.HasSuffix(n, ext) {
-					out = append(out, e.Name())
-					if info, err := e.Info(); err == nil {
-						mt[e.Name()] = info.ModTime().Unix()
-					}
-				}
-			}
-		}
-		sort.Strings(out)
-		return out, mt
-	}
-	photos, photoT := files(headshotsFolder(st))
-	sponsors, sponsorT := files(playerSponsorsFolder(st))
+	sponsorNames := gm(st, "player_sponsor_names")
+	photos, photoT := pictureFiles(headshotsFolder(st))
+	sponsors, sponsorT := pictureFiles(playerSponsorsFolder(st))
 	// Several each: batting, bowling and fielding pictures, by ID only (playerpics.go).
 	actionPics := func(p pcPlayer) M {
 		out := M{}
@@ -73,17 +53,7 @@ func PlayersSheet() M {
 	}
 	// A picture is the player's if it's named by their ID, or by a name only they have.
 	picture := func(list []string, mt map[string]int64, p pcPlayer) M {
-		f := pictureByID(list, p.ID)
-		by := "id"
-		if f == "" {
-			if g := matchHeadshot(list, p.Name, "", false); g != "" {
-				if stem, _, _ := hasExt(g, []string{".png", ".jpg", ".jpeg", ".webp"}); !isDigits(stem) {
-					if q, ok := pickPlayer(players, stem, false); ok && q.ID == p.ID {
-						f, by = g, "name"
-					}
-				}
-			}
-		}
+		f, by := ownPicture(list, players, p)
 		if f == "" {
 			return nil
 		}
@@ -121,6 +91,7 @@ func PlayersSheet() M {
 		if sp := picture(sponsors, sponsorT, p); sp != nil {
 			row["sponsor"] = sp
 		}
+		row["sponsor_name"] = gs(sponsorNames, p.ID, "")
 		list = append(list, row)
 	}
 	sort.SliceStable(list, func(i, j int) bool {
