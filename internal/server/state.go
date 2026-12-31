@@ -80,15 +80,20 @@ func DefaultState() M {
 		// keeps whatever's picked readable (applyScorebarColours).
 		"scorebar_colour":    "",
 		"scorebar_highlight": "",
-		"replay_enabled":     true,
-		"replay_on_fifty":    false,
-		"obs_host":           "localhost",
-		"obs_port":           4455,
-		"obs_password":       "", // match day writes OBS's own password here; see oldOBSPasswordDefault
-		"obs_main_scene":     "Main",
-		"camera_rtsp_url":    "",
-		"obs_camera_name":    "Cricket Camera",
-		"obs_replay_scene":   "Replay",
+		// The stream's fonts: what's drawn over the picture, and the cards that take it over
+		// (overlay.html's applyFonts). "" is the scorebar style's own; else a built-in font's
+		// name or the file name of one the club added.
+		"font_overlays":    "",
+		"font_cutscenes":   "",
+		"replay_enabled":   true,
+		"replay_on_fifty":  false,
+		"obs_host":         "localhost",
+		"obs_port":         4455,
+		"obs_password":     "", // match day writes OBS's own password here; see oldOBSPasswordDefault
+		"obs_main_scene":   "Main",
+		"camera_rtsp_url":  "",
+		"obs_camera_name":  "Cricket Camera",
+		"obs_replay_scene": "Replay",
 		// Optional second (bowler-end) camera for a hard cut between two angles. Blank
 		// camera2_rtsp_url means "not configured": the whole feature is a no-op.
 		"camera2_rtsp_url": "",
@@ -463,6 +468,8 @@ var configStateMap = []configMapping{
 	{"Graphics", "scorebar_size", "scorebar_size", false},
 	{"Graphics", "scorebar_colour", "scorebar_colour", false},
 	{"Graphics", "scorebar_highlight", "scorebar_highlight", false},
+	{"Graphics", "font_overlays", "font_overlays", false},
+	{"Graphics", "font_cutscenes", "font_cutscenes", false},
 	{"Stream", "youtube_title", "youtube_title_template", false},
 	{"Stream", "max_overs", "max_overs", true},
 }

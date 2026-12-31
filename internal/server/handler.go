@@ -626,7 +626,17 @@ func (c *ctx) doGET() {
 
 	case strings.HasPrefix(path, "/fonts/"):
 		// The built-in fonts (OFL), for the overlay's scorebar styles: the same type on
-		// every laptop, whatever fonts it has.
+		// every laptop, whatever fonts it has. /fonts/added/ is the club's own, added in the
+		// panel for the match graphics and offered for the stream too.
+		if name, ok := strings.CutPrefix(path, "/fonts/added/"); ok {
+			name, _ = url.PathUnescape(name) // "Our Font.ttf"
+			if full := graphicsStore().FontPath(name); full != "" {
+				c.file(full, "font/"+strings.ToLower(filepath.Ext(name)[1:]), false)
+			} else {
+				c.notFoundEmpty()
+			}
+			return
+		}
 		if name := basenameOf(path[len("/fonts/"):]); strings.HasSuffix(name, ".ttf") && !strings.HasPrefix(name, ".") {
 			c.asset("fonts/"+name, "font/ttf", false)
 		} else {

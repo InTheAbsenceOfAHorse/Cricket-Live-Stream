@@ -379,6 +379,11 @@ problem + what to do + pause) or print and `console.Pause()`.
   the report the club wrote (`saveReport`/`savedReport`, `match-files/report-<id>.txt`, kept by
   POST `/report/generate`) and writes one only when there's none. The panel's tab is "Social
   Media" (`data-tab="after"`, kept for saved tab orders), in before/during/after/set-up order.
+- **The stream's fonts have two halves** (`font_overlays`, `font_cutscenes`, overlay.html's
+  `applyFonts`): the cut scenes are a named list of cards in the CSS (the ones that take over
+  the picture, in four selectors), and everything else is an overlay. A new full-screen card
+  must be added to all four, or it's drawn in the overlays' font. A font goes on only once
+  it's loaded, so a missing file leaves the scorebar style's own.
 - **The graphics delay holds whole frames, in order** (`applyLiveFrame`, `_heldFrames`).
   Everything that follows from a `/live` frame is drawn in `applyLiveFrame`; `poll()` only
   fetches and queues. Draw nothing from a frame in `poll()` itself, or it shows early with

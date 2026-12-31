@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"sort"
 	"strings"
 )
@@ -390,6 +391,15 @@ func (s Store) Fonts() []string {
 	}
 	sort.Strings(added)
 	return append(out, added...)
+}
+
+// FontPath is the file of a font the club added, by the name Fonts gives it; "" if there's
+// no such font. It's matched against the folder's own list, so a name can't reach outside it.
+func (s Store) FontPath(name string) string {
+	if slices.Contains(s.Fonts()[len(BuiltinFonts):], name) {
+		return filepath.Join(s.FontDir(), name)
+	}
+	return ""
 }
 
 // Sample is made-up data for a kind's preview, from its fields' examples.

@@ -1050,6 +1050,14 @@
       <p class="hint" id="scorebar_colours" style="margin-top:10px;">Scorebar colours:
         <span id="scorebar_colours_now">the style's own</span>. To change them, open
         <strong>Settings</strong> in CricketStream's window on the laptop.</p>
+      <label for="font_overlays" style="margin-top:12px;">Font for the overlays</label>
+      <select id="font_overlays"></select>
+      <p class="hint">Everything drawn over the live picture: the scorebar, player cards, wickets, fours and sixes, sponsors.</p>
+      <label for="font_cutscenes" style="margin-top:12px;">Font for the cut scenes</label>
+      <select id="font_cutscenes"></select>
+      <p class="hint">The cards that take over the picture between play: pre-match, team sheets, breaks, the scorecard,
+        the end of an over, and INSTANT REPLAY. To use a font that isn't listed, add it in
+        <strong>Social Media</strong> with <strong>Add a font</strong>, and it's listed here too.</p>
       <!-- Live preview: the REAL overlay in ?preview=1 mode (one static frame of demo
            data, no polling — it must never call /live or /commands, both of which have
            side effects). Scaled 1920->full width so it shows the actual CSS rather than a
@@ -1062,6 +1070,13 @@
                     border-radius:6px;background:#11161f;border:1px solid #21344a;">
           <iframe id="scorebar-preview" title="Scorebar preview" scrolling="no"
                   style="position:absolute;top:0;left:0;width:1920px;height:72px;border:0;
+                         transform-origin:top left;"></iframe>
+        </div>
+        <div id="cutscene-preview-wrap"
+             style="position:relative;width:100%;height:0;padding-bottom:56.25%;overflow:hidden;margin-top:8px;
+                    border-radius:6px;background:#11161f;border:1px solid #21344a;">
+          <iframe id="cutscene-preview" title="Cut scene preview" scrolling="no"
+                  style="position:absolute;top:0;left:0;width:1920px;height:1080px;border:0;
                          transform-origin:top left;"></iframe>
         </div>
         <p class="hint" style="margin-top:6px;">Sample match data — your own team names and
@@ -1974,6 +1989,7 @@ async function loadGraphicsTemplates() {
     var r = await apiFetch('/graphics/templates');
     if (!r.ok) return;
     MG = await r.json();
+    setAddedFonts(MG.fonts);
   } catch (e) { mgMsg('mg-status', 'Could not reach the server.', true); return; }
   var box = document.getElementById('mg-kinds');
   box.textContent = '';
@@ -2639,6 +2655,10 @@ function showTab(name) {
   // hidden; re-measure when it becomes visible. (Defined in the main script below; a
   // click can only happen after that has run.)
   if (name === 'graphics' && typeof scaleScorebarPreview === 'function') scaleScorebarPreview();
+  if (name === 'graphics') {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { loadAddedFonts(); }, {once: true});
+    else loadAddedFonts();
+  }
   // On page load this runs before the main script (apiFetch) exists: wait for it.
   if (name === 'pictures') {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { loadAllPictures(); }, {once: true});
@@ -3685,7 +3705,7 @@ const FIELDS = ['social_handle','home_team','away_team','home_abbrev','away_abbr
   'pcs_output_folder','pcs_bridge_url','pcs_bridge_token','pcs_source','agent_host','match_url','match_notes','replay_folder',
   'obs_host','obs_password','obs_main_scene','obs_replay_scene','camera_rtsp_url','obs_camera_name',
   'camera2_rtsp_url','obs_camera2_name','obs_bowler_scene',
-  'youtube_title_template','youtube_description','youtube_privacy','youtube_category','anthropic_api_key','playcricket_api_key','ground_filter','umpire1_name','umpire2_name','competition_name','pc_match_id','replay_motto','logos_folder','headshots_folder','socials_folder','nvplay_matches_folder','sponsor_name','sponsor_id','club_sponsor_name','club_sponsor_id','club_sponsors_other','youth_sponsor_name','youth_sponsor_id','stream_sponsor_name','stream_sponsor_id','scorebar_style','scorebar_size'];
+  'youtube_title_template','youtube_description','youtube_privacy','youtube_category','anthropic_api_key','playcricket_api_key','ground_filter','umpire1_name','umpire2_name','competition_name','pc_match_id','replay_motto','logos_folder','headshots_folder','socials_folder','nvplay_matches_folder','sponsor_name','sponsor_id','club_sponsor_name','club_sponsor_id','club_sponsors_other','youth_sponsor_name','youth_sponsor_id','stream_sponsor_name','stream_sponsor_id','font_overlays','font_cutscenes','scorebar_style','scorebar_size'];
 const NUM_FIELDS = ['camera_spotter_minutes','max_overs','poll_interval','obs_port','replay_duration','max_clips',
   'camera_over_hold','camera_walkout_hold'];
 const DECIMAL_FIELDS = ['graphics_delay_seconds'];   // numbers that may have a decimal point
@@ -3768,7 +3788,13 @@ async function applyBadgePick(side) {
 const PREVIEW_CANVAS_H = 1080;
 let _previewBarTop = 1008;
 let _previewBarH = 72;
+function scaleCutscenePreview() {
+  const wrap = document.getElementById('cutscene-preview-wrap');
+  const frame = document.getElementById('cutscene-preview');
+  if (wrap && frame && wrap.clientWidth) frame.style.transform = 'scale(' + (wrap.clientWidth / 1920) + ')';
+}
 function scaleScorebarPreview() {
+  scaleCutscenePreview();
   const wrap = document.getElementById('scorebar-preview-wrap');
   const frame = document.getElementById('scorebar-preview');
   if (!wrap || !frame) return;
@@ -3794,17 +3820,49 @@ function scaleScorebarPreview() {
   frame.addEventListener('load', scaleScorebarPreview);
 })();
 
+// The stream's fonts. The built-in names are overlay.html's STREAM_FONTS; the club's own are
+// the files added for the match graphics (GET /graphics/templates), which can arrive before
+// or after the saved settings do. So a saved or picked font is always kept in its list, or
+// a Save in between would quietly clear it.
+const STREAM_FONTS = ['Bebas Neue', 'Playfair Display', 'Barlow Condensed'];
+const FONT_PICKS = ['font_overlays', 'font_cutscenes'];
+let _addedFonts = [];
+function fillFontPick(id, value) {
+  const pick = document.getElementById(id);
+  const names = STREAM_FONTS.concat(_addedFonts);
+  if (value && names.indexOf(value) < 0) names.push(value);
+  pick.textContent = '';
+  pick.appendChild(new Option("The scorebar style's own", ''));
+  names.forEach(function (n) { pick.appendChild(new Option(n.replace(/\.(ttf|otf)$/i, ''), n)); });
+  pick.value = value || '';
+}
+function setAddedFonts(fonts) {
+  _addedFonts = (fonts || []).filter(function (f) { return /\.(ttf|otf)$/i.test(f); });
+  FONT_PICKS.forEach(function (id) { fillFontPick(id, document.getElementById(id).value); });
+}
+
+async function loadAddedFonts() {
+  try {
+    const r = await apiFetch('/graphics/templates');
+    if (r.ok) setAddedFonts((await r.json()).fonts);
+  } catch (e) { /* the built-in fonts are still there */ }
+}
+
 function refreshScorebarPreview() {
   const frame = document.getElementById('scorebar-preview');
   const picker = document.getElementById('scorebar_style');
   if (!frame || !picker) return;
   // Cache-bust so switching back to a style already shown still re-renders it.
   const size = document.getElementById('scorebar_size');
-  frame.src = '/overlay?preview=1&style=' + encodeURIComponent(picker.value || 'classic')
+  const src = '/overlay?preview=1&style=' + encodeURIComponent(picker.value || 'classic')
             + '&size=' + encodeURIComponent((size && size.value) || 'medium')
             + '&bar=' + encodeURIComponent(_sbSaved.bar)
             + '&hl=' + encodeURIComponent(_sbSaved.hl)
+            + '&font=' + encodeURIComponent(document.getElementById('font_overlays').value)
+            + '&cutfont=' + encodeURIComponent(document.getElementById('font_cutscenes').value)
             + '&t=' + Date.now();
+  frame.src = src;
+  document.getElementById('cutscene-preview').src = src + '&graphic=break';
   scaleScorebarPreview();
 }
 
@@ -3837,10 +3895,12 @@ function showScorebarColours(s) {
   if (picker) picker.addEventListener('change', refreshScorebarPreview);
   const size = document.getElementById('scorebar_size');
   if (size) size.addEventListener('change', refreshScorebarPreview);
+  FONT_PICKS.forEach(function (id) { document.getElementById(id).addEventListener('change', refreshScorebarPreview); });
 })();
 
 async function loadState() {
   const s = await (await apiFetch('/state')).json();
+  FONT_PICKS.forEach(id => fillFontPick(id, s[id]||''));
   FIELDS.forEach(id => { const el=document.getElementById(id); if(el) el.value=s[id]||''; });
   showScorebarColours(s);
   NUM_FIELDS.forEach(id => { const el=document.getElementById(id); if(el) el.value=s[id]||''; });

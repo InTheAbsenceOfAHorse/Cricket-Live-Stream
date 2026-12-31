@@ -21,6 +21,7 @@
 //	go run ./scripts/renderscorebar -size large      # at another scorebar_size
 //	go run ./scripts/renderscorebar -long-names      # long surnames and club names
 //	go run ./scripts/renderscorebar -bar '#0b6e4f' -hl '#ffd23f'   # with a club's own colours
+//	go run ./scripts/renderscorebar -panels -font 'Bebas Neue' -cutscene-font 'Playfair Display'
 //
 // Needs Chrome or Edge installed; no running server.
 package main
@@ -52,6 +53,9 @@ var size = "medium"
 
 // barColour and hlColour are -bar and -hl: the scorebar_colour and scorebar_highlight.
 var barColour, hlColour string
+
+// overlayFont and cutsceneFont are -font and -cutscene-font: font_overlays and font_cutscenes.
+var overlayFont, cutsceneFont string
 
 var browsers = []string{
 	`C:\Program Files\Google\Chrome\Application\chrome.exe`,
@@ -86,6 +90,7 @@ func state(style string) map[string]any {
 		"home_colour": "#1a3a5c", "away_colour": "#7b2d2d",
 		"max_overs": 20, "scorebar_style": style, "scorebar_size": size,
 		"scorebar_colour": barColour, "scorebar_highlight": hlColour,
+		"font_overlays": overlayFont, "font_cutscenes": cutsceneFont,
 		"home_club_id": "", "away_club_id": "",
 		"sponsor_name": "", "sponsor_id": "", "anthropic_key_set": false,
 		"camera2_configured": false, "drinks_over": 0, "replay_enabled": false,
@@ -276,9 +281,11 @@ func main() {
 	flag.StringVar(&size, "size", "medium", "the scorebar_size to render at: small, medium or large")
 	flag.StringVar(&barColour, "bar", "", "a scorebar_colour (#rrggbb) to render with")
 	flag.StringVar(&hlColour, "hl", "", "a scorebar_highlight (#rrggbb) to render with")
+	flag.StringVar(&overlayFont, "font", "", "a built-in font for the overlays, such as 'Bebas Neue'")
+	flag.StringVar(&cutsceneFont, "cutscene-font", "", "a built-in font for the cut scenes, such as 'Playfair Display'")
 	longNames := flag.Bool("long-names", false, "two long batter surnames, a long bowler and long club names: the widest the bar gets")
 	flag.Usage = func() {
-		fmt.Fprintf(os.Stderr, "usage: go run ./scripts/renderscorebar [-out-dir DIR] [-full] [-panels] [-size SIZE] [-long-names] [-bar #RRGGBB] [-hl #RRGGBB] [style ...]\n  styles: %s\n", strings.Join(styles, ", "))
+		fmt.Fprintf(os.Stderr, "usage: go run ./scripts/renderscorebar [-out-dir DIR] [-full] [-panels] [-size SIZE] [-long-names] [-bar #RRGGBB] [-hl #RRGGBB] [-font NAME] [-cutscene-font NAME] [style ...]\n  styles: %s\n", strings.Join(styles, ", "))
 	}
 	flag.Parse()
 	if _, ok := sizes[size]; !ok {
@@ -299,6 +306,12 @@ func main() {
 	}
 	if hlColour != "" {
 		suffix += "-hl" + strings.TrimPrefix(hlColour, "#")
+	}
+
+	for _, f := range []string{overlayFont, cutsceneFont} {
+		if f != "" {
+			suffix += "-" + strings.ToLower(strings.ReplaceAll(f, " ", ""))
+		}
 	}
 
 	browser := findBrowser()
