@@ -1930,7 +1930,7 @@ func (c *ctx) matchFetch() {
 		}
 		// A sponsor given to this match in Fixtures ahead is today's match sponsor.
 		if sp := trim(gs(gm(s, "fixture_sponsors"), pyval.Str(orNil(result["match_id"])), "")); sp != "" {
-			updates["sponsor_id"] = sp
+			updates["sponsor_id"], updates["sponsor_name"] = sp, FixtureSponsorName(s, sp)
 		}
 		// The CLUB name ("Rivals CC"), not PlayCricket's team label ("1st XI", "Under 15")
 		// — the label alone reached the overlay, report and card.

@@ -1,9 +1,9 @@
 package server
 
-// The player sponsors on the strip along the top of the stream (overlay.html's
-// updateTopSponsors): the sponsors' logos of our players in today's XI, from PlayCricket's
-// team sheet. The answer says nothing about whose each one is, so the strip can run in a
-// junior match: a logo's address is a hash of its file, never the player's name or ID.
+// The bar of sponsors along the top of the stream (overlay.html's updateTopSponsors): the
+// sponsors of our players in today's XI, from PlayCricket's team sheet, and the names that
+// go beside the logos. In a junior match a player is the stream's label ("Patrick E"), and a
+// logo's address is a hash of its file, never the player's name or ID.
 
 import (
 	"crypto/sha256"
@@ -61,64 +61,147 @@ func pictureToken(file string, mtime int64) string {
 	return hex.EncodeToString(sum[:8])
 }
 
-// todaysPlayerSponsors are the sponsors' logos of our players in today's XI, in the team
-// sheet's order, as token -> path. Empty until the XI's been fetched (todaysSides starts
-// that in the background, so the overlay's next ask has it).
-func todaysPlayerSponsors() (tokens []string, paths map[string]string) {
-	tokens, paths = []string{}, map[string]string{}
-	ours, _ := todaysSides()
-	dir := playerSponsorsFolder(LoadState())
+// playerSponsor is one player's sponsor as the bar shows it.
+type playerSponsor struct {
+	player, name string // the player as the stream names them; the sponsor, "" if not typed in
+	token, path  string // the logo, "" if there isn't one
+}
+
+// todaysPlayerSponsors are the sponsors of our players in today's XI, in the team sheet's
+// order: those with a logo, a sponsor's name, or both. Empty until the XI's been fetched
+// (todaysSides starts that in the background, so the overlay's next ask has it).
+func todaysPlayerSponsors() []playerSponsor {
+	st := LoadState()
+	ours, theirs := todaysSides()
+	if len(ours) == 0 {
+		return nil
+	}
+	dir := playerSponsorsFolder(st)
 	files, mt := pictureFiles(dir)
-	if len(ours) == 0 || len(files) == 0 {
-		return tokens, paths
+	names := gm(st, "player_sponsor_names")
+	label := func(n string) string { return n }
+	if juniorMode(st) {
+		// Never a child's surname: the label the scorebar gives them, from the same names.
+		var known []string
+		for _, p := range append(append([]pcPlayer{}, ours...), theirs...) {
+			known = append(known, p.Name)
+		}
+		label = juniorLabeller(CurrentMatchID(), known)
 	}
 	// The whole club is who a name could be, so a brother who isn't playing doesn't lend
 	// his sponsor; plus anyone in the XI who isn't on the club's list yet.
 	pool := append([]pcPlayer{}, ClubPlayers()...)
-	known := map[string]bool{}
+	listed := map[string]pcPlayer{}
 	for _, p := range pool {
-		known[p.ID] = true
+		listed[p.ID] = p
 	}
 	for _, p := range ours {
-		if p.ID == "" || !known[p.ID] {
+		if _, ok := listed[p.ID]; p.ID == "" || !ok {
 			pool = append(pool, p)
 		}
 	}
+	var out []playerSponsor
+	seen := map[pcPlayer]bool{}
 	for _, p := range ours {
-		for _, q := range pool {
-			if p.ID != "" && q.ID == p.ID {
-				p.Name = q.Name // the team sheet can spell them another way
-				break
-			}
+		if seen[p] {
+			continue // listed twice (a team sheet's 12th man)
 		}
-		f, _ := ownPicture(files, pool, p)
-		if f == "" {
-			continue
+		seen[p] = true
+		find := p
+		if q, ok := listed[p.ID]; ok && p.ID != "" {
+			find = q // the team sheet can spell them another way
 		}
-		tok := pictureToken(f, mt[f])
-		if _, dup := paths[tok]; dup {
-			continue
+		s := playerSponsor{player: label(p.Name)}
+		if p.ID != "" {
+			s.name = trim(gs(names, p.ID, ""))
 		}
-		tokens = append(tokens, tok)
-		paths[tok] = filepath.Join(dir, f)
+		if f, _ := ownPicture(files, pool, find); f != "" {
+			s.token, s.path = pictureToken(f, mt[f]), filepath.Join(dir, f)
+		}
+		if s.name != "" || s.token != "" {
+			out = append(out, s)
+		}
 	}
-	return tokens, paths
+	return out
 }
 
-// playerSponsorsToday answers GET /player-sponsors/today: the logos' addresses.
+// setPlayerSponsorName saves the name of a player's sponsor ("" takes it off), by the
+// player's PlayCricket ID, as the logo is filed.
+func setPlayerSponsorName(id, name string) M {
+	if id = trim(id); !isDigits(id) {
+		return M{"ok": false, "error": "Which player?"}
+	}
+	setNameIn("player_sponsor_names", id, name)
+	return M{"ok": true}
+}
+
+// setNameIn sets one entry of a map of names in the state, or removes it.
+func setNameIn(key, id, name string) {
+	name = truncRunes(trim(name), 100)
+	UpdateState(func(st M) {
+		m := M{}
+		for k, v := range gm(st, key) {
+			m[k] = v
+		}
+		if name == "" {
+			delete(m, id)
+		} else {
+			m[id] = name
+		}
+		st[key] = m
+	})
+}
+
+// sponsorImageName is the name of the sponsor whose logo is image id: as typed in Fixtures
+// ahead, else as it is on the Graphics tab for the same logo. "" when nobody's said.
+func sponsorImageName(st M, id string) string {
+	if n := trim(gs(gm(st, "sponsor_names"), id, "")); n != "" {
+		return n
+	}
+	for _, k := range []string{"club_sponsor", "stream_sponsor", "youth_sponsor"} {
+		if trim(gs(st, k+"_id", "")) == id && trim(gs(st, k+"_name", "")) != "" {
+			return trim(gs(st, k+"_name", ""))
+		}
+	}
+	for _, l := range clubSponsorLines(gs(st, "club_sponsors_other", "")) {
+		if l[1] == id && l[0] != "" {
+			return l[0]
+		}
+	}
+	return ""
+}
+
+// FixtureSponsorName is the match sponsor's name to go with a fixture's own logo. The bar
+// says the name beside the logo, so last week's name must never stay with this week's logo:
+// a different logo with no known name has none.
+func FixtureSponsorName(st M, id string) string {
+	if n := sponsorImageName(st, id); n != "" {
+		return n
+	}
+	if trim(gs(st, "sponsor_id", "")) == id {
+		return gs(st, "sponsor_name", "")
+	}
+	return ""
+}
+
+// playerSponsorsToday answers GET /player-sponsors/today.
 func (c *ctx) playerSponsorsToday() {
-	tokens, _ := todaysPlayerSponsors()
-	c.json(M{"ok": true, "logos": tokens})
+	list := []M{}
+	for _, s := range todaysPlayerSponsors() {
+		list = append(list, M{"player": s.player, "name": s.name, "logo": s.token})
+	}
+	c.json(M{"ok": true, "sponsors": list})
 }
 
 // playerSponsorLogo answers GET /player-sponsors/logo/<token>.
 func (c *ctx) playerSponsorLogo() {
-	_, paths := todaysPlayerSponsors()
-	p := paths[strings.TrimPrefix(c.path, "/player-sponsors/logo/")]
-	if p == "" {
-		c.notFoundEmpty()
-		return
-	}
 	mimes := map[string]string{".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".webp": "image/webp"}
-	c.file(p, mimes[strings.ToLower(filepath.Ext(p))], false)
+	tok := strings.TrimPrefix(c.path, "/player-sponsors/logo/")
+	for _, s := range todaysPlayerSponsors() {
+		if tok != "" && s.token == tok {
+			c.file(s.path, mimes[strings.ToLower(filepath.Ext(s.path))], false)
+			return
+		}
+	}
+	c.notFoundEmpty()
 }

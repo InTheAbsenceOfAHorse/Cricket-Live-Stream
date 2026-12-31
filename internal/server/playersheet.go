@@ -32,6 +32,7 @@ func surnameOf(full string) string {
 func PlayersSheet() M {
 	st := LoadState()
 	players := ClubPlayers()
+	sponsorNames := gm(st, "player_sponsor_names")
 	photos, photoT := pictureFiles(headshotsFolder(st))
 	sponsors, sponsorT := pictureFiles(playerSponsorsFolder(st))
 	// Several each: batting, bowling and fielding pictures, by ID only (playerpics.go).
@@ -90,6 +91,7 @@ func PlayersSheet() M {
 		if sp := picture(sponsors, sponsorT, p); sp != nil {
 			row["sponsor"] = sp
 		}
+		row["sponsor_name"] = gs(sponsorNames, p.ID, "")
 		list = append(list, row)
 	}
 	sort.SliceStable(list, func(i, j int) bool {

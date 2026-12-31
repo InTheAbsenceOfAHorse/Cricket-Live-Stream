@@ -144,12 +144,19 @@ func matchSponsors(pics map[string]image.Image, st M, junior bool, matchID strin
 // setFixtureSponsor gives a match its own sponsor ("" takes it off): the state's
 // fixture_sponsors (match ID -> sponsor's picture name). Today's match's goes on the
 // stream too, as today's match sponsor.
-func setFixtureSponsor(match, sponsor string) M {
+func setFixtureSponsor(match, sponsor string) M { return setFixtureSponsorNamed(match, sponsor, nil) }
+
+// setFixtureSponsorNamed also saves the sponsor's name, for that logo wherever it's used
+// (nil: leave it as it is).
+func setFixtureSponsorNamed(match, sponsor string, name any) M {
 	if match == "" || strings.ContainsAny(match+sponsor, `/\`) {
 		return M{"ok": false, "error": "Which match, and which sponsor?"}
 	}
 	if sponsor != "" && findSponsorImage(sponsor) == "" {
 		return M{"ok": false, "error": "There's no sponsor logo called " + sponsor + " (Pictures, Sponsors)."}
+	}
+	if n, ok := name.(string); ok && sponsor != "" {
+		setNameIn("sponsor_names", sponsor, n)
 	}
 	UpdateState(func(st M) {
 		fs := M{}
@@ -163,8 +170,9 @@ func setFixtureSponsor(match, sponsor string) M {
 		}
 		st["fixture_sponsors"] = fs
 		if sponsor != "" && trim(gs(st, "pc_match_id", "")) == match {
+			st["sponsor_name"] = FixtureSponsorName(st, sponsor)
 			st["sponsor_id"] = sponsor
 		}
 	})
-	return M{"ok": true}
+	return M{"ok": true, "name": sponsorImageName(LoadState(), sponsor)}
 }

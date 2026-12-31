@@ -165,6 +165,7 @@ var routes = []route{
 	{"POST", "/library/rename", false, accSession},
 	{"POST", "/players/fetch", false, accSession},
 	{"POST", "/players/link", false, accSession},
+	{"POST", "/players/sponsor", false, accSession},
 	{"POST", "/library/upload", false, accSession},
 	{"POST", "/report/matchfile", false, accSession},
 	{"POST", "/socials/accounts", false, accSession},

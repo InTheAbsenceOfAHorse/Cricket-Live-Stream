@@ -58,6 +58,7 @@
   .pl-pic .pl-thumb{width:48px;height:48px;border-radius:6px;background:var(--surface-2);border:1px dashed rgba(255,255,255,0.15);flex:0 0 auto;object-fit:cover;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--muted)}
   .pl-pic.sp img.pl-thumb{object-fit:contain;background:#fff}
   .pl-pic .pl-acts{display:flex;flex-direction:column;gap:3px}
+  .pl-pic .pl-spname{font:inherit;font-size:11px;padding:3px 6px;width:110px;min-width:0;border-radius:5px;background:var(--surface-2);color:var(--text);border:1px solid var(--line)}
   .pl-pic button{font:inherit;font-size:11px;padding:3px 8px;border-radius:5px;cursor:pointer;background:var(--surface-2);color:var(--text);border:1px solid var(--line)}
   .pl-many{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
   .pl-many .pl-one{position:relative}
@@ -1100,7 +1101,7 @@
     </div>
     <div class="toggle-row">
       <div><div class="toggle-label">Sponsors along the top</div>
-           <div class="toggle-desc">A small see-through strip at the top of the stream, up all match: the main sponsor (the youth sponsor in junior match mode), the match sponsor, and the sponsors of our players in today's XI, taking turns. It needs today's team on PlayCricket for the player sponsors, and never names a player. Anything not set is left out. It steps aside for full-screen graphics.</div></div>
+           <div class="toggle-desc">A small bar in the scorebar's colours at the top of the stream, one sponsor at a time: the main sponsor (the junior sponsor in junior match mode), the streaming sponsor, the match sponsor, then one of our players' sponsors from today's team on PlayCricket. Each slides in from the right, stays 10 seconds and fades. Any not set are left out. Players' sponsors and their names are on the Players tab.</div></div>
       <label class="toggle"><input type="checkbox" id="graphics_top_sponsors"><span class="track"></span></label>
     </div>
     <div class="toggle-row">
@@ -1180,6 +1181,14 @@
       <input type="text" id="club_sponsor_id" placeholder="e.g. 1 — matches sponsors/1.png">
     </div>
     <div class="field" style="margin-top:8px;">
+      <label>Streaming sponsor name</label>
+      <input type="text" id="stream_sponsor_name" placeholder="e.g. Moor Broadband — on the bar along the top">
+    </div>
+    <div class="field" style="margin-top:8px;">
+      <label>Streaming sponsor image ID</label>
+      <input type="text" id="stream_sponsor_id" placeholder="e.g. 2 — matches sponsors/2.png">
+    </div>
+    <div class="field" style="margin-top:8px;">
       <label>Match sponsor name</label>
       <input type="text" id="sponsor_name" placeholder="e.g. Acme Builders — this match's sponsor">
     </div>
@@ -1237,7 +1246,7 @@
     <div class="field" style="margin-top:8px;">
       <label>Sponsor airtime today</label>
       <div id="sponsor-airtime" style="font-size:12px;color:var(--text-2);">—</div>
-      <p class="hint">How long each sponsor has been on the strap while the stream was live, to pass on to them (the strip along the top isn't counted; each sponsor on a strap is counted for the whole time it's up). Time on screen before going live isn't counted. If YouTube is connected (Setup), it also estimates viewer-minutes from YouTube's live viewer count. Past days: <code>/sponsor/airtime?date=YYYY-MM-DD</code></p>
+      <p class="hint">How long each sponsor has been on the strap while the stream was live, to pass on to them (the bar along the top isn't counted; each sponsor on a strap is counted for the whole time it's up). Time on screen before going live isn't counted. If YouTube is connected (Setup), it also estimates viewer-minutes from YouTube's live viewer count. Past days: <code>/sponsor/airtime?date=YYYY-MM-DD</code></p>
     </div>
   </div>
   <div class="card">
@@ -2099,13 +2108,24 @@ async function fxLoad(force) {
     }
     sp.value = f.sponsor || '';
     sp.onclick = function (e) { e.stopPropagation(); };
-    sp.onchange = async function () {
-      var r = await apiFetch('/fixtures/sponsor', {method: 'POST', body: JSON.stringify({match: f.id, sponsor: sp.value})});
+    // Its name, said beside the logo on the stream. It belongs to the logo, so it shows on
+    // every fixture that has the same one.
+    var spn = document.createElement('input'); spn.type = 'text'; spn.className = 'fx-sponsor fx-spname'; spn.maxLength = 100;
+    spn.placeholder = 'Sponsor\'s name'; spn.title = 'The sponsor\'s name, shown beside the logo on the stream';
+    spn.value = f.sponsor_name || ''; spn.dataset.sponsor = f.sponsor || ''; spn.style.display = f.sponsor ? '' : 'none';
+    spn.onclick = function (e) { e.preventDefault(); e.stopPropagation(); spn.focus(); };
+    var save = async function (body) {
+      var r = await apiFetch('/fixtures/sponsor', {method: 'POST', body: JSON.stringify(Object.assign({match: f.id, sponsor: sp.value}, body))});
       var dd = {}; try { dd = await r.json(); } catch (e) {}
-      if (r.ok && dd.ok) { f.sponsor = sp.value; mgMsg('fx-status', sp.value ? 'Sponsor ' + sp.value + ' for ' + f.team + ' v ' + f.opp + '.' : 'No match sponsor for ' + f.team + ' v ' + f.opp + '.'); }
-      else { sp.value = f.sponsor || ''; mgMsg('fx-status', dd.error || 'Could not save that.', true); }
+      if (!r.ok || !dd.ok) { sp.value = f.sponsor || ''; spn.value = f.sponsor_name || ''; mgMsg('fx-status', dd.error || 'Could not save that.', true); return; }
+      f.sponsor = sp.value; f.sponsor_name = dd.name || '';
+      spn.dataset.sponsor = f.sponsor; spn.style.display = f.sponsor ? '' : 'none';
+      list.querySelectorAll('.fx-spname').forEach(function (i) { if (i.dataset.sponsor === f.sponsor) i.value = f.sponsor_name; });
+      mgMsg('fx-status', f.sponsor ? 'Sponsor ' + (f.sponsor_name || f.sponsor) + ' for ' + f.team + ' v ' + f.opp + '.' : 'No match sponsor for ' + f.team + ' v ' + f.opp + '.');
     };
-    row.appendChild(cb); row.appendChild(what); row.appendChild(sp); row.appendChild(b);
+    sp.onchange = function () { save({}); };
+    spn.onchange = function () { save({name: spn.value}); };
+    row.appendChild(cb); row.appendChild(what); row.appendChild(sp); row.appendChild(spn); row.appendChild(b);
     list.appendChild(row);
   });
   mgMsg('fx-status', FX.length ? FX.length + ' match' + (FX.length === 1 ? '' : 'es') + (d.later ? ' (' + d.later + ' more after that)' : '') + '.'
@@ -3665,7 +3685,7 @@ const FIELDS = ['social_handle','home_team','away_team','home_abbrev','away_abbr
   'pcs_output_folder','pcs_bridge_url','pcs_bridge_token','pcs_source','agent_host','match_url','match_notes','replay_folder',
   'obs_host','obs_password','obs_main_scene','obs_replay_scene','camera_rtsp_url','obs_camera_name',
   'camera2_rtsp_url','obs_camera2_name','obs_bowler_scene',
-  'youtube_title_template','youtube_description','youtube_privacy','youtube_category','anthropic_api_key','playcricket_api_key','ground_filter','umpire1_name','umpire2_name','competition_name','pc_match_id','replay_motto','logos_folder','headshots_folder','socials_folder','nvplay_matches_folder','sponsor_name','sponsor_id','club_sponsor_name','club_sponsor_id','club_sponsors_other','youth_sponsor_name','youth_sponsor_id','scorebar_style','scorebar_size'];
+  'youtube_title_template','youtube_description','youtube_privacy','youtube_category','anthropic_api_key','playcricket_api_key','ground_filter','umpire1_name','umpire2_name','competition_name','pc_match_id','replay_motto','logos_folder','headshots_folder','socials_folder','nvplay_matches_folder','sponsor_name','sponsor_id','club_sponsor_name','club_sponsor_id','club_sponsors_other','youth_sponsor_name','youth_sponsor_id','stream_sponsor_name','stream_sponsor_id','scorebar_style','scorebar_size'];
 const NUM_FIELDS = ['camera_spotter_minutes','max_overs','poll_interval','obs_port','replay_duration','max_clips',
   'camera_over_hold','camera_walkout_hold'];
 const DECIMAL_FIELDS = ['graphics_delay_seconds'];   // numbers that may have a decimal point
@@ -4650,6 +4670,21 @@ function plPicCell(p, kind, label) {
       plLoad();
     };
     acts.appendChild(rm);
+  }
+  if (kind === 'player_sponsors') {
+    // Said beside the logo on the bar along the top: "Sam Penberthy Sponsored By ...".
+    var nm = document.createElement('input'); nm.type = 'text'; nm.className = 'pl-spname'; nm.maxLength = 100;
+    nm.placeholder = 'Sponsor\'s name'; nm.value = p.sponsor_name || '';
+    nm.title = 'The name of ' + p.name + '\'s sponsor, shown on the stream';
+    nm.onchange = async function () {
+      try {
+        var j = await (await apiFetch('/players/sponsor', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({id: p.id, name: nm.value})})).json();
+        if (!j.ok) throw new Error(j.error || 'Could not save it');
+        p.sponsor_name = nm.value.trim();
+        plMsg(p.sponsor_name ? 'Sponsor\'s name saved for ' + p.name + '.' : 'Sponsor\'s name removed for ' + p.name + '.');
+      } catch (e) { nm.value = p.sponsor_name || ''; plMsg(e.message, true); }
+    };
+    acts.appendChild(nm);
   }
   cell.appendChild(acts);
   return cell;

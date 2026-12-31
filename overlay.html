@@ -1589,25 +1589,25 @@ body.sb-custom.style-scoreboard #player-card .pc-stat-val, body.sb-custom.style-
 #sponsor-strap.multi .sponsor-strap-logo { height: 130px; max-height: none; width: auto; max-width: 360px; }
 #sponsor-strap.multi .sponsor-strap-name { font-size: 42px; max-width: 520px; }
 
-/* Sponsors along the top (updateTopSponsors): a small strip that stays up through play. No
-   background: only the words and the logos, with a shadow so they read on a bright sky.
-   Each slot is the same width, so a player's sponsor changing never moves the others. */
+/* Sponsors along the top (updateTopSponsors): one at a time, on a bar of the scorebar's own
+   colour. It comes in from off the right, stands still, then fades. --ts-* are set from the
+   scorebar's by dressTopSponsors, so every style and picked colour is followed. */
 #top-sponsors {
-  position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
-  display: flex; align-items: flex-start; gap: 36px;
-  opacity: 0; transition: opacity 0.4s; pointer-events: none;
+  position: absolute; top: 14px; left: 50%; height: 64px; box-sizing: border-box;
+  display: flex; align-items: center; gap: 20px; max-width: 1500px; padding: 0 30px;
+  color: var(--ts-ink, #fff); background: var(--ts-bg, #111a26); border-bottom: 4px solid var(--ts-hl, #fff);
+  border-radius: 4px; box-shadow: 0 4px 16px rgba(0,0,0,0.35); white-space: nowrap;
+  transform: translateX(1920px); opacity: 0; pointer-events: none;
 }
-#top-sponsors.show { opacity: 1; }
-#top-sponsors.away { opacity: 0; }
-.top-sponsor { width: 210px; display: flex; flex-direction: column; align-items: center; gap: 5px; }
-.top-sponsor-label { font-size: 13px; font-weight: 700; letter-spacing: 1.8px; line-height: 1; color: #fff;
-  text-transform: uppercase; white-space: nowrap; text-shadow: 0 0 3px rgba(0,0,0,0.95), 0 1px 5px rgba(0,0,0,0.8); }
-.top-sponsor-mark { height: 50px; width: 100%; display: flex; align-items: center; justify-content: center;
-  transition: opacity 0.4s; }
-.top-sponsor-mark img { max-height: 50px; max-width: 200px; object-fit: contain;
-  filter: drop-shadow(0 0 2px rgba(0,0,0,0.6)); }
-.top-sponsor-mark span { font-size: 22px; font-weight: 800; line-height: 1.05; color: #fff; text-align: center;
-  max-height: 50px; overflow: hidden; text-shadow: 0 0 3px rgba(0,0,0,0.95), 0 1px 6px rgba(0,0,0,0.8); }
+#top-sponsors.in { transform: translateX(-50%); opacity: 1; transition: transform 1s cubic-bezier(0.16,0.84,0.34,1); }
+#top-sponsors.out { transform: translateX(-50%); opacity: 0; transition: opacity 0.7s; }
+.top-sponsor-label { flex: none; font-size: 21px; font-weight: 700; letter-spacing: 0.6px; color: var(--ts-label, #fff); }
+.top-sponsor-logo { flex: none; height: 46px; max-width: 200px; object-fit: contain; }
+/* A dark logo on a dark bar goes on a white plate (an outline alone was hard to read); a light
+   one on a light bar gets an edge it can be seen by. */
+#top-sponsors.dark .top-sponsor-logo.ink { box-sizing: border-box; padding: 5px 10px; background: #fff; border-radius: 4px; }
+#top-sponsors.light .top-sponsor-logo { filter: drop-shadow(0 0 1px rgba(0,0,0,0.55)); }
+.top-sponsor-name { min-width: 0; font-size: 28px; font-weight: 800; overflow: hidden; text-overflow: ellipsis; }
 /* What else sits up there comes down below the strip while it's on. */
 body.top-sponsors-on #club-strap, body.top-sponsors-on #replay-banner,
 body.top-sponsors-on #weather-widget, body.top-sponsors-on #talk-strap { top: 92px; }
@@ -2494,8 +2494,8 @@ body.style-neon #sb-marks, body.style-scoreboard #sb-marks {
   <div class="sponsor-strap-row" id="sponsor-strap-row"></div>
 </div>
 
-<!-- Sponsors along the top, through play (updateTopSponsors): the main or youth sponsor, the
-     match sponsor, and our XI's sponsors in turn. The slots are built there. -->
+<!-- Sponsors along the top, through play, one at a time: the main or junior sponsor, the
+     streaming sponsor, the match sponsor, one of our XI's sponsors (updateTopSponsors). -->
 <div id="top-sponsors"></div>
 
 <!-- A player's own sponsor (queuePlayerSponsor): in the corner when they come in to bat,
@@ -4036,113 +4036,149 @@ function showSponsorStripFor(panelId) {
 }
 
 // ── Sponsors along the top ───────────────────────────────
-// A small strip that's up through play (cfg.graphics_top_sponsors): the main sponsor, or
-// the youth sponsor in a junior match (never the main one in its place: a club may not want
-// a pub's logo on a children's game), the match sponsor, and the sponsors of our players in
-// today's XI taking turns. The server gives only their logos, never whose they are, which is
-// why this one runs in junior mode. A slot with nothing to show isn't there.
-var TOP_SPONSOR_TURN_MS = 8000;
-var TOP_SPONSOR_ASK_MS = 60000;    // how often the XI's logos are asked for
-var _topSponsorsKey = '';          // what's drawn now: redrawn only when it changes
-var _topPlayers = [];              // the XI's logos (tokens)
+// One bar, one sponsor at a time (cfg.graphics_top_sponsors): the main sponsor (the youth
+// sponsor in a junior match, never the main one in its place: a club may not want a pub's
+// logo on a children's game), the streaming sponsor, the match sponsor, then one player's
+// from today's XI, a different player each time round. Each is words, logo and name; it
+// slides in from the right, stands still for TOP_SPONSOR_HOLD_MS and fades. One that isn't
+// set is left out. The players' names come from the server ready for the match: the
+// stream's own short labels in a junior one.
+var TOP_SPONSOR_IN_MS = 1000, TOP_SPONSOR_HOLD_MS = 10000, TOP_SPONSOR_OUT_MS = 700, TOP_SPONSOR_GAP_MS = 500;
+var TOP_SPONSOR_ASK_MS = 60000;    // how often today's players' sponsors are asked for
+var TOP_SPONSOR_ORDER = ['club', 'stream', 'match', 'player'];
+var _topPlayers = [];              // {player, name, logo} (logo a token, '' for none)
 var _topPlayersAt = 0;
-var _topTurn = 0;
-var _topTimer = null;
+var _topNext = 0;                  // the place in TOP_SPONSOR_ORDER to look from next
+var _topPlayerTurn = 0;
+var _topTimer = null;              // the one step still to come; null: nothing's running
+var _topAway = false;              // a graphic is over the top of the picture
+var _topShow = 0;                  // counts showings, so a logo that loads late isn't believed
 
 function topSponsorsOn() {
   return !!cfg && cfg.graphics_top_sponsors !== false && !SPONSOR_PREVIEW;
 }
-function topSponsorSlots() {
-  var c = cfg || {}, slots = [];
-  function add(label, name, id) {
+// What a place in the order shows: {label, name, src}, or null when it isn't set.
+function topSponsorItem(kind, c, players, turn) {
+  function item(label, name, id) {
     name = String(name || '').trim(); id = String(id || '').trim();
-    if (name || id) slots.push({label: label, name: name, id: id});
+    return name || id ? {label: label, name: name, src: id ? '/sponsor/' + encodeURIComponent(id) : ''} : null;
   }
-  if (c.junior_mode) add('Junior sponsor', c.youth_sponsor_name, c.youth_sponsor_id);
-  else add('Main sponsor', c.club_sponsor_name, c.club_sponsor_id);
-  add('Match sponsor', c.sponsor_name, c.sponsor_id);
-  return slots;
+  if (kind === 'club') return c.junior_mode ? item('Junior Sponsor', c.youth_sponsor_name, c.youth_sponsor_id)
+                                            : item('Main Sponsor', c.club_sponsor_name, c.club_sponsor_id);
+  if (kind === 'stream') return item('Streaming Sponsor', c.stream_sponsor_name, c.stream_sponsor_id);
+  if (kind === 'match') return item('Match Sponsor', c.sponsor_name, c.sponsor_id);
+  if (!players.length) return null;
+  var p = players[turn % players.length];
+  return {label: p.player + ' Sponsored By', name: p.name || '', src: p.logo ? '/player-sponsors/logo/' + p.logo : ''};
+}
+// The next one set, from place at on: {item, place, player: it was a player's}, or null.
+function nextTopSponsor(c, players, at, turn) {
+  for (var i = 0; i < TOP_SPONSOR_ORDER.length; i++) {
+    var place = (at + i) % TOP_SPONSOR_ORDER.length;
+    var item = topSponsorItem(TOP_SPONSOR_ORDER[place], c, players, turn);
+    if (item) return {item: item, place: place, player: TOP_SPONSOR_ORDER[place] === 'player'};
+  }
+  return null;
 }
 // Called on every poll, before anything that can return early or fail.
 function updateTopSponsors() {
-  var box = el('top-sponsors');
-  if (!box) return;
   var on = topSponsorsOn();
   if (on && Date.now() - _topPlayersAt > TOP_SPONSOR_ASK_MS) {
     _topPlayersAt = Date.now();
     fetch(SERVER + '/player-sponsors/today').then(function(r) { return r.json(); }).then(function(d) {
       if (!d || !d.ok) return;
-      _topPlayers = d.logos || [];
+      _topPlayers = d.sponsors || [];
       // The team sheet's fetched in the background: ask again soon until it's there.
       if (!_topPlayers.length) _topPlayersAt = Date.now() - TOP_SPONSOR_ASK_MS + 15000;
-      drawTopSponsors();
+      updateTopSponsors();   // a player's may be the only one set
     }).catch(function() {});
   }
-  drawTopSponsors();
-}
-function drawTopSponsors() {
-  var box = el('top-sponsors');
-  var on = topSponsorsOn();
-  var slots = on ? topSponsorSlots() : [];
-  var players = on ? _topPlayers : [];
-  var key = JSON.stringify([slots, players]);
-  if (key === _topSponsorsKey) return;
-  _topSponsorsKey = key;
-  if (_topTimer) { clearInterval(_topTimer); _topTimer = null; }
-  box.innerHTML = '';
-  slots.forEach(function(sp) {
-    fillTopSponsor(addTopSponsor(box, sp.label), sp.id ? '/sponsor/' + encodeURIComponent(sp.id) + '?t=' + Date.now() : '', sp.name);
-  });
-  if (players.length) {
-    var mark = addTopSponsor(box, 'Player sponsor');
-    // The turn carries on where it was when the XI changes, so a redraw doesn't favour
-    // whoever's first on the team sheet.
-    var show = function() { fillTopSponsor(mark, '/player-sponsors/logo/' + players[_topTurn % players.length], ''); };
-    show();
-    if (players.length > 1) {
-      _topTimer = setInterval(function() {
-        _topTurn = (_topTurn + 1) % players.length;
-        mark.style.opacity = '0';
-        setTimeout(function() { show(); mark.style.opacity = ''; }, 420);
-      }, TOP_SPONSOR_TURN_MS);
-    }
-  }
-  var any = slots.length > 0 || players.length > 0;
-  box.classList.toggle('show', any);
+  var any = on && !!nextTopSponsor(cfg, _topPlayers, 0, 0);
   document.body.classList.toggle('top-sponsors-on', any);
+  if (!any) stopTopSponsors();
+  else if (!_topTimer && !_topAway) _topTimer = setTimeout(runTopSponsors, TOP_SPONSOR_GAP_MS);
 }
-function addTopSponsor(box, label) {
-  var tile = document.createElement('div'), l = document.createElement('div'), mark = document.createElement('div');
-  tile.className = 'top-sponsor';
-  l.className = 'top-sponsor-label';
-  l.textContent = label;
-  mark.className = 'top-sponsor-mark';
-  tile.appendChild(l); tile.appendChild(mark);
-  box.appendChild(tile);
-  return mark;
+function stopTopSponsors() {
+  _topShow++;
+  if (_topTimer) { clearTimeout(_topTimer); _topTimer = null; }
+  var box = el('top-sponsors');
+  if (box && box.classList.contains('in')) box.className = box.className.replace(/\bin\b/, 'out');
 }
-// The logo, or the name when there isn't one (or it won't load).
-function fillTopSponsor(mark, src, name) {
-  mark.innerHTML = '';
-  var words = function() {
+function runTopSponsors() {
+  _topTimer = null;
+  var next = topSponsorsOn() && !_topAway && nextTopSponsor(cfg, _topPlayers, _topNext, _topPlayerTurn);
+  if (!next) return;   // the next poll starts it again
+  var show = ++_topShow, box = el('top-sponsors'), item = next.item;
+  box.className = '';   // off the right again, without sliding there
+  box.innerHTML = '';
+  var add = function(cls, text) {
     var s = document.createElement('span');
-    s.textContent = name;   // text, never markup: it's whatever the operator typed
-    mark.innerHTML = '';
-    mark.appendChild(s);
+    s.className = cls;
+    s.textContent = text;   // text, never markup: it's whatever the operator typed
+    box.appendChild(s);
   };
-  if (!src) { words(); return; }
-  var img = document.createElement('img');
+  add('top-sponsor-label', item.label);
+  var go = function(logo) {
+    if (show !== _topShow) return;
+    clearTimeout(_topTimer);
+    if (logo) {
+      logo.className = 'top-sponsor-logo' + (badgeLooks(logo).ink ? ' ink' : '');
+      box.appendChild(logo);
+    }
+    if (item.name) add('top-sponsor-name', item.name);
+    dressTopSponsors(box);
+    void box.offsetWidth;   // the start of the slide has to be laid out for it to be a slide
+    box.classList.add('in');
+    // Its turn is used once it has stood its time: one a graphic cut short comes again.
+    _topTimer = setTimeout(function() {
+      box.classList.remove('in'); box.classList.add('out');
+      _topNext = next.place + 1;
+      if (next.player) _topPlayerTurn++;
+      _topTimer = setTimeout(runTopSponsors, TOP_SPONSOR_OUT_MS + TOP_SPONSOR_GAP_MS);
+    }, TOP_SPONSOR_IN_MS + TOP_SPONSOR_HOLD_MS);
+  };
+  // No logo that loads and no name: nothing to say who it is, so on to the next.
+  var without = function() {
+    if (show !== _topShow) return;
+    if (item.name) { go(null); return; }
+    clearTimeout(_topTimer);
+    _topNext = next.place + 1;
+    if (next.player) _topPlayerTurn++;
+    _topTimer = setTimeout(runTopSponsors, 1000);
+  };
+  if (!item.src) { without(); return; }
+  var img = new Image();
   img.alt = '';
-  img.onerror = words;
-  img.src = src;
-  mark.appendChild(img);
+  img.onload = function() { img.onerror = null; go(img); };
+  img.onerror = without;
+  _topTimer = setTimeout(function() { img.onload = img.onerror = null; without(); }, 5000);
+  img.src = item.src + '?t=' + Date.now();
+}
+// The scorebar's own background, highlight and type, whatever its style or picked colours.
+function dressTopSponsors(box) {
+  var own = STYLE_COLOURS[cfg.scorebar_style] || STYLE_COLOURS.classic;
+  var bar = _sbRgb(cfg.scorebar_colour) || _sbRgb(own.bar), hl = _sbRgb(cfg.scorebar_highlight) || _sbRgb(own.hl);
+  var ink = _sbInk(bar), look = getComputedStyle(el('scorebar'));
+  // Classic's bar has no background of its own: its boxes have.
+  box.style.setProperty('--ts-bg', look.backgroundImage !== 'none' ? look.backgroundImage : _sbCss(bar));
+  box.style.setProperty('--ts-ink', _sbCss(ink));
+  box.style.setProperty('--ts-label', _sbCss(_sbText(hl, bar)));
+  box.style.setProperty('--ts-hl', _sbCss(hl));
+  box.style.fontFamily = look.fontFamily;
+  box.classList.toggle('dark', ink === _SB_WHITE);
+  box.classList.toggle('light', ink !== _SB_WHITE);
 }
 // Out of the way while a graphic that reaches the top of the picture is up (the end-of-over
-// panels fill it, and have the sponsors on their own strap). null: none is.
+// panels fill it, and have the sponsors on their own strap); the one that was showing comes
+// round again from the start. null: no graphic is up.
 function topSponsorsClear(panel) {
   try {
     var box = el('top-sponsors');
-    if (box) box.classList.toggle('away', !!panel && panel.offsetTop < box.offsetTop + box.offsetHeight);
+    var away = !!panel && !!box && panel.offsetTop < box.offsetTop + box.offsetHeight;
+    if (away === _topAway) return;
+    _topAway = away;
+    if (away) stopTopSponsors();
+    else updateTopSponsors();
   } catch(e) { console.warn('top sponsors error:', e); }
 }
 

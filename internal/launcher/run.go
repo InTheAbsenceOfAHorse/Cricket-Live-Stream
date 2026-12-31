@@ -372,6 +372,7 @@ func Run(o Options) int {
 		// A sponsor given to this match in Fixtures ahead is today's match sponsor.
 		if fs, ok := state["fixture_sponsors"].(map[string]any); ok && match != nil {
 			if sp, ok := fs[match.MatchID].(string); ok && strings.TrimSpace(sp) != "" {
+				state["sponsor_name"] = server.FixtureSponsorName(state, sp)
 				state["sponsor_id"] = sp
 			}
 		}

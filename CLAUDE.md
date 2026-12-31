@@ -604,12 +604,17 @@ problem + what to do + pause) or print and `console.Pause()`.
   player who can only be one club member is saved as `<id>.<ext>`; `/players/link` renames the
   old ones. One man can still have two IDs (see `careerMerge`): the ID on today's team sheet
   is the one used, and his name-named files still find him.
-- **The sponsors along the top** (`topsponsors.go`, overlay's `updateTopSponsors`): main (youth in
-  junior mode, never main in its place) + match + our XI's player sponsors in turn. It runs in
-  junior matches because nothing says whose a logo is: `/player-sponsors/today` gives hashes
-  only. Keep names and IDs out of it. Whatever else sits at the top of the overlay comes down
-  under `body.top-sponsors-on`; `topSponsorsClear` hides the strip for a panel that reaches the
-  top. Not counted in the airtime (`SponsorShowMaxSec` is for the strap).
+- **The sponsors along the top** (`topsponsors.go`, overlay's `updateTopSponsors`): one at a time in
+  `TOP_SPONSOR_ORDER`: main (youth in junior mode, never main in its place), streaming
+  (`stream_sponsor_*`), match, one of our XI's. In a junior match `/player-sponsors/today`
+  gives players by `juniorLabeller`, and logos are always addressed by hash: never a full name or
+  ID. `dressTopSponsors` copies the scorebar's look, so a new style needs only its
+  `STYLE_COLOURS` line. Whatever else sits at the top comes down under `body.top-sponsors-on`;
+  `topSponsorsClear` hides the bar for a panel that reaches the top, and the sponsor it cut
+  short comes again. Names: a player's sponsor's in the state's `player_sponsor_names` (by ID),
+  a logo's in `sponsor_names`; anything that sets `sponsor_id` from a fixture must set
+  `sponsor_name` with `FixtureSponsorName`, or last week's name is said beside this week's logo.
+  Not counted in the airtime (`SponsorShowMaxSec` is for the strap).
 - **The Players tab** (`playersheet.go`, GET `/players`): the club list with each player's
   photo/sponsor (`pictureByID`, else a name only they can have) and who shares their surname
   (`clash`), with the fix in words: a Scorecard Name of their own in Play-Cricket Scorer, full
