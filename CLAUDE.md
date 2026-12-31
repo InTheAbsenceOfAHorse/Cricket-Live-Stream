@@ -604,6 +604,12 @@ problem + what to do + pause) or print and `console.Pause()`.
   player who can only be one club member is saved as `<id>.<ext>`; `/players/link` renames the
   old ones. One man can still have two IDs (see `careerMerge`): the ID on today's team sheet
   is the one used, and his name-named files still find him.
+- **The sponsors along the top** (`topsponsors.go`, overlay's `updateTopSponsors`): main (youth in
+  junior mode, never main in its place) + match + our XI's player sponsors in turn. It runs in
+  junior matches because nothing says whose a logo is: `/player-sponsors/today` gives hashes
+  only. Keep names and IDs out of it. Whatever else sits at the top of the overlay comes down
+  under `body.top-sponsors-on`; `topSponsorsClear` hides the strip for a panel that reaches the
+  top. Not counted in the airtime (`SponsorShowMaxSec` is for the strap).
 - **The Players tab** (`playersheet.go`, GET `/players`): the club list with each player's
   photo/sponsor (`pictureByID`, else a name only they can have) and who shares their surname
   (`clash`), with the fix in words: a Scorecard Name of their own in Play-Cricket Scorer, full

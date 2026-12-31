@@ -157,6 +157,10 @@ func DefaultState() M {
 		// A player's own sponsor's logo (player-sponsors/, named like a headshot) when they
 		// come in to bat, start a spell, or take part in a wicket in the field.
 		"graphics_player_sponsor": true,
+		// The small strip along the top of the stream (overlay.html's updateTopSponsors): the
+		// main sponsor (the youth sponsor in a junior match), the match sponsor, and the
+		// sponsors of our players in today's XI in turn (topsponsors.go).
+		"graphics_top_sponsors": true,
 		// After a four, a six or a wicket's replay, the player's card (and their sponsor)
 		// with what they did: "Four", "Caught by", "Bowled by" (overlay.html's highlight
 		// cards). Shown in junior games too, by the club's choice.

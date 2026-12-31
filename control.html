@@ -1099,6 +1099,11 @@
       <label class="toggle"><input type="checkbox" id="graphics_player_sponsor"><span class="track"></span></label>
     </div>
     <div class="toggle-row">
+      <div><div class="toggle-label">Sponsors along the top</div>
+           <div class="toggle-desc">A small see-through strip at the top of the stream, up all match: the main sponsor (the youth sponsor in junior match mode), the match sponsor, and the sponsors of our players in today's XI, taking turns. It needs today's team on PlayCricket for the player sponsors, and never names a player. Anything not set is left out. It steps aside for full-screen graphics.</div></div>
+      <label class="toggle"><input type="checkbox" id="graphics_top_sponsors"><span class="track"></span></label>
+    </div>
+    <div class="toggle-row">
       <div><div class="toggle-label">Highlight cards after a replay</div>
            <div class="toggle-desc">Once a four's, six's or wicket's replay ends, the player's card and their sponsor for 3 seconds, saying what they did: the batter with a 4 or a 6; for a catch the catcher ("Caught by") and then the bowler ("Bowled by"). Shown in junior games too. Without replays, straight after the ball.</div></div>
       <label class="toggle"><input type="checkbox" id="graphics_highlight_cards"><span class="track"></span></label>
@@ -1232,7 +1237,7 @@
     <div class="field" style="margin-top:8px;">
       <label>Sponsor airtime today</label>
       <div id="sponsor-airtime" style="font-size:12px;color:var(--text-2);">—</div>
-      <p class="hint">How long each sponsor has been on the strap while the stream was live, to pass on to them (each sponsor on a strap is counted for the whole time it's up). Time on screen before going live isn't counted. If YouTube is connected (Setup), it also estimates viewer-minutes from YouTube's live viewer count. Past days: <code>/sponsor/airtime?date=YYYY-MM-DD</code></p>
+      <p class="hint">How long each sponsor has been on the strap while the stream was live, to pass on to them (the strip along the top isn't counted; each sponsor on a strap is counted for the whole time it's up). Time on screen before going live isn't counted. If YouTube is connected (Setup), it also estimates viewer-minutes from YouTube's live viewer count. Past days: <code>/sponsor/airtime?date=YYYY-MM-DD</code></p>
     </div>
   </div>
   <div class="card">
@@ -3666,7 +3671,7 @@ const NUM_FIELDS = ['camera_spotter_minutes','max_overs','poll_interval','obs_po
 const DECIMAL_FIELDS = ['graphics_delay_seconds'];   // numbers that may have a decimal point
 const BOOL_FIELDS = ['demo_mode','junior_mode','graphics_fow','graphics_partnership',
   'graphics_lineup','graphics_boundary_flash','graphics_milestones',
-  'graphics_innings_summary','graphics_commentary_over','graphics_over_summary','graphics_partnership_display','graphics_runrate_trend','graphics_league_table','graphics_win_predictor','graphics_player_card','graphics_player_sponsor','graphics_highlight_cards','graphics_voice_commentary','graphics_camera_auto_cut','graphics_delay','graphics_h2h','graphics_club_milestones','break_reel','youtube_chapters','youtube_thumbnail','youtube_highlights','graphics_season_leaders','graphics_rain_radar','camera_spotter','replay_enabled','replay_on_fifty','use_widget','stream_auto_downshift','backup_recording','stream_av_watch','camera_walkout','replay_side_on','live_graphics_post_instagram','live_graphics_post_x','junior_player_graphics'];
+  'graphics_innings_summary','graphics_commentary_over','graphics_over_summary','graphics_partnership_display','graphics_runrate_trend','graphics_league_table','graphics_win_predictor','graphics_player_card','graphics_player_sponsor','graphics_top_sponsors','graphics_highlight_cards','graphics_voice_commentary','graphics_camera_auto_cut','graphics_delay','graphics_h2h','graphics_club_milestones','break_reel','youtube_chapters','youtube_thumbnail','youtube_highlights','graphics_season_leaders','graphics_rain_radar','camera_spotter','replay_enabled','replay_on_fifty','use_widget','stream_auto_downshift','backup_recording','stream_av_watch','camera_walkout','replay_side_on','live_graphics_post_instagram','live_graphics_post_x','junior_player_graphics'];
 
 function badgeError(side) {
   document.getElementById('badge-'+side+'-img').style.display = 'none';

@@ -106,7 +106,7 @@ var openRoutes = []string{
 	"GET /player/stats", "GET /data/status", "GET /weather", "GET /weather/radar",
 	"GET /weather/radar/frame/*", "GET /talk/onair",
 	// Pictures the overlay and the pages draw.
-	"GET /logo/*", "GET /logos/list", "GET /headshot/*", "GET /player-sponsor/*", "GET /sponsor/*", "GET /library/file",
+	"GET /logo/*", "GET /logos/list", "GET /headshot/*", "GET /player-sponsor/*", "GET /player-sponsors/logo/*", "GET /player-sponsors/today", "GET /sponsor/*", "GET /library/file",
 	"GET /social/photos",
 	// Things made to be shared.
 	"GET /match/page/latest", "GET /social/image/latest", "GET /social/clips/file/*",

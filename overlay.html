@@ -1589,6 +1589,29 @@ body.sb-custom.style-scoreboard #player-card .pc-stat-val, body.sb-custom.style-
 #sponsor-strap.multi .sponsor-strap-logo { height: 130px; max-height: none; width: auto; max-width: 360px; }
 #sponsor-strap.multi .sponsor-strap-name { font-size: 42px; max-width: 520px; }
 
+/* Sponsors along the top (updateTopSponsors): a small strip that stays up through play. No
+   background: only the words and the logos, with a shadow so they read on a bright sky.
+   Each slot is the same width, so a player's sponsor changing never moves the others. */
+#top-sponsors {
+  position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: flex-start; gap: 36px;
+  opacity: 0; transition: opacity 0.4s; pointer-events: none;
+}
+#top-sponsors.show { opacity: 1; }
+#top-sponsors.away { opacity: 0; }
+.top-sponsor { width: 210px; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.top-sponsor-label { font-size: 13px; font-weight: 700; letter-spacing: 1.8px; line-height: 1; color: #fff;
+  text-transform: uppercase; white-space: nowrap; text-shadow: 0 0 3px rgba(0,0,0,0.95), 0 1px 5px rgba(0,0,0,0.8); }
+.top-sponsor-mark { height: 50px; width: 100%; display: flex; align-items: center; justify-content: center;
+  transition: opacity 0.4s; }
+.top-sponsor-mark img { max-height: 50px; max-width: 200px; object-fit: contain;
+  filter: drop-shadow(0 0 2px rgba(0,0,0,0.6)); }
+.top-sponsor-mark span { font-size: 22px; font-weight: 800; line-height: 1.05; color: #fff; text-align: center;
+  max-height: 50px; overflow: hidden; text-shadow: 0 0 3px rgba(0,0,0,0.95), 0 1px 6px rgba(0,0,0,0.8); }
+/* What else sits up there comes down below the strip while it's on. */
+body.top-sponsors-on #club-strap, body.top-sponsors-on #replay-banner,
+body.top-sponsors-on #weather-widget, body.top-sponsors-on #talk-strap { top: 92px; }
+
 /* A player's own sponsor -- top left, under where clubs keep their own logos in OBS, for a
    few seconds when that player comes in to bat, starts a spell or takes part in a wicket. */
 #player-sponsor {
@@ -2471,6 +2494,10 @@ body.style-neon #sb-marks, body.style-scoreboard #sb-marks {
   <div class="sponsor-strap-row" id="sponsor-strap-row"></div>
 </div>
 
+<!-- Sponsors along the top, through play (updateTopSponsors): the main or youth sponsor, the
+     match sponsor, and our XI's sponsors in turn. The slots are built there. -->
+<div id="top-sponsors"></div>
+
 <!-- A player's own sponsor (queuePlayerSponsor): in the corner when they come in to bat,
      start a spell, or take part in a wicket in the field. -->
 <div id="player-sponsor">
@@ -2728,13 +2755,14 @@ function nextGraphic() {
   // end-of-over graphic depends on, whatever happens with it.
   try { hideSponsorStrap(); } catch(e) { console.warn('sponsor strap error:', e); }
 
-  if (!queue.length) { graphicActive = false; return; }
+  if (!queue.length) { graphicActive = false; topSponsorsClear(null); return; }
   graphicActive = true;
   const { id, duration } = queue.shift();
   const panel = document.getElementById(id);
   if (!panel) { nextGraphic(); return; }
   requestAnimationFrame(() => requestAnimationFrame(() => {
     panel.classList.add('show');
+    topSponsorsClear(panel);
     try { showSponsorStripFor(id); } catch(e) { console.warn('sponsor strap error:', e); }
     if (id === 'over-commentary-display') {
       fetch('/commentary/over').then(function(r){return r.json();})
@@ -4005,6 +4033,117 @@ function showSponsorStripFor(panelId) {
   // overlapping -- see .sponsor-space-reserved (CSS above).
   var p = document.getElementById(panelId);
   if (p) p.classList.add('sponsor-space-reserved');
+}
+
+// ── Sponsors along the top ───────────────────────────────
+// A small strip that's up through play (cfg.graphics_top_sponsors): the main sponsor, or
+// the youth sponsor in a junior match (never the main one in its place: a club may not want
+// a pub's logo on a children's game), the match sponsor, and the sponsors of our players in
+// today's XI taking turns. The server gives only their logos, never whose they are, which is
+// why this one runs in junior mode. A slot with nothing to show isn't there.
+var TOP_SPONSOR_TURN_MS = 8000;
+var TOP_SPONSOR_ASK_MS = 60000;    // how often the XI's logos are asked for
+var _topSponsorsKey = '';          // what's drawn now: redrawn only when it changes
+var _topPlayers = [];              // the XI's logos (tokens)
+var _topPlayersAt = 0;
+var _topTurn = 0;
+var _topTimer = null;
+
+function topSponsorsOn() {
+  return !!cfg && cfg.graphics_top_sponsors !== false && !SPONSOR_PREVIEW;
+}
+function topSponsorSlots() {
+  var c = cfg || {}, slots = [];
+  function add(label, name, id) {
+    name = String(name || '').trim(); id = String(id || '').trim();
+    if (name || id) slots.push({label: label, name: name, id: id});
+  }
+  if (c.junior_mode) add('Junior sponsor', c.youth_sponsor_name, c.youth_sponsor_id);
+  else add('Main sponsor', c.club_sponsor_name, c.club_sponsor_id);
+  add('Match sponsor', c.sponsor_name, c.sponsor_id);
+  return slots;
+}
+// Called on every poll, before anything that can return early or fail.
+function updateTopSponsors() {
+  var box = el('top-sponsors');
+  if (!box) return;
+  var on = topSponsorsOn();
+  if (on && Date.now() - _topPlayersAt > TOP_SPONSOR_ASK_MS) {
+    _topPlayersAt = Date.now();
+    fetch(SERVER + '/player-sponsors/today').then(function(r) { return r.json(); }).then(function(d) {
+      if (!d || !d.ok) return;
+      _topPlayers = d.logos || [];
+      // The team sheet's fetched in the background: ask again soon until it's there.
+      if (!_topPlayers.length) _topPlayersAt = Date.now() - TOP_SPONSOR_ASK_MS + 15000;
+      drawTopSponsors();
+    }).catch(function() {});
+  }
+  drawTopSponsors();
+}
+function drawTopSponsors() {
+  var box = el('top-sponsors');
+  var on = topSponsorsOn();
+  var slots = on ? topSponsorSlots() : [];
+  var players = on ? _topPlayers : [];
+  var key = JSON.stringify([slots, players]);
+  if (key === _topSponsorsKey) return;
+  _topSponsorsKey = key;
+  if (_topTimer) { clearInterval(_topTimer); _topTimer = null; }
+  box.innerHTML = '';
+  slots.forEach(function(sp) {
+    fillTopSponsor(addTopSponsor(box, sp.label), sp.id ? '/sponsor/' + encodeURIComponent(sp.id) + '?t=' + Date.now() : '', sp.name);
+  });
+  if (players.length) {
+    var mark = addTopSponsor(box, 'Player sponsor');
+    // The turn carries on where it was when the XI changes, so a redraw doesn't favour
+    // whoever's first on the team sheet.
+    var show = function() { fillTopSponsor(mark, '/player-sponsors/logo/' + players[_topTurn % players.length], ''); };
+    show();
+    if (players.length > 1) {
+      _topTimer = setInterval(function() {
+        _topTurn = (_topTurn + 1) % players.length;
+        mark.style.opacity = '0';
+        setTimeout(function() { show(); mark.style.opacity = ''; }, 420);
+      }, TOP_SPONSOR_TURN_MS);
+    }
+  }
+  var any = slots.length > 0 || players.length > 0;
+  box.classList.toggle('show', any);
+  document.body.classList.toggle('top-sponsors-on', any);
+}
+function addTopSponsor(box, label) {
+  var tile = document.createElement('div'), l = document.createElement('div'), mark = document.createElement('div');
+  tile.className = 'top-sponsor';
+  l.className = 'top-sponsor-label';
+  l.textContent = label;
+  mark.className = 'top-sponsor-mark';
+  tile.appendChild(l); tile.appendChild(mark);
+  box.appendChild(tile);
+  return mark;
+}
+// The logo, or the name when there isn't one (or it won't load).
+function fillTopSponsor(mark, src, name) {
+  mark.innerHTML = '';
+  var words = function() {
+    var s = document.createElement('span');
+    s.textContent = name;   // text, never markup: it's whatever the operator typed
+    mark.innerHTML = '';
+    mark.appendChild(s);
+  };
+  if (!src) { words(); return; }
+  var img = document.createElement('img');
+  img.alt = '';
+  img.onerror = words;
+  img.src = src;
+  mark.appendChild(img);
+}
+// Out of the way while a graphic that reaches the top of the picture is up (the end-of-over
+// panels fill it, and have the sponsors on their own strap). null: none is.
+function topSponsorsClear(panel) {
+  try {
+    var box = el('top-sponsors');
+    if (box) box.classList.toggle('away', !!panel && panel.offsetTop < box.offsetTop + box.offsetHeight);
+  } catch(e) { console.warn('top sponsors error:', e); }
 }
 
 // ── Player sponsors ──────────────────────────────────────
@@ -5829,6 +5968,8 @@ async function poll() {
   // the real side after the /live fetch caused a visible flicker each poll in the 2nd innings,
   // because the await let the browser paint the wrong colours in between.
   applyColours(cfg.home_colour||'#1a3a5c',cfg.away_colour||'#7b2d2d', _lastHomeBatting);
+
+  try { updateTopSponsors(); } catch(e) { console.warn('top sponsors error:', e); }
 
   if (cfg.demo_mode){runDemoTick(home,away);return;}
 
